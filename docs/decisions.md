@@ -4,6 +4,12 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | Slice 0 built on Next.js 16 (App Router, `src/` folder), Tailwind 4, Drizzle, postgres.js, zod, Vitest 5, Playwright; SQL migrations are the source of truth and Drizzle mirrors them | current stable versions; integration tests catch any mismatch |
+| 2026-11-10 | `transition()` reads guard facts (venue status, photo checks clear) from the database itself; only the founder may `force`, with a reason, and it's logged | callers can't claim a guard is met; overrides stay auditable |
+| 2026-11-10 | Who may make each move is part of the state machines (e.g. only the founder approves vendors and packages; Mia never holds, books or accepts) | enforces hard rules 1 and 3 in code |
+| 2026-11-10 | RLS is on for every table with no policies yet; the server connects as the database owner; each slice adds narrow policies | safe default: the public API sees nothing |
+| 2026-11-10 | Cancellation maths: work out what the host owes at the moment of cancelling, compare with what they've paid; party-day 30% is the remainder so instalments add up exactly | matches business-rules.md §2 and M1–M6 |
+| 2026-11-10 | `pg_cron` hookup deferred to slice 2 (first real timer); slice 0 ships the runner and its tests | nothing to schedule yet |
 | 2026-11-10 | Meta business verification and the WhatsApp sender wait until the MastiPop LLC is registered (about a month); WhatsApp stays on the fake adapter until slice 4 | verification needs the legal entity's documents |
 | 2026-11-10 | Host intake is venue first: booked → details; not booked → ZIP, occasion, date, time of day, venue options with booking steps or phone, and a tentative pick so intake carries on (flow 02). Hold allowed with a tentative venue; Book needs a booked venue | the venue decides what's possible; hosts shouldn't stall while they book it |
 | 2026-11-10 | Mia listens first: builds around the host's own ideas, suggests only when asked; theme ideas up to 5 with one recommended; gender optional (Boy · Girl · Skip); parents asked for 1st/2nd birthdays | the package must feel like what the host wanted, not Mia's taste |
