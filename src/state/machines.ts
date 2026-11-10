@@ -1,0 +1,157 @@
+// Allowed transitions, copied from the state diagrams in docs/data-model.md.
+// Anything not listed is rejected. Guards add the conditions written on the arrows.
+
+export type Actor = "system" | "host" | "vendor" | "founder" | "mia" | "guest";
+
+export interface TransitionContext {
+  actor: Actor;
+  venueStatus?: "booked" | "tentative" | "pending";
+  photoCheckClear?: boolean;
+  jobOpen?: boolean;
+  beforeLastCall?: boolean;
+  hasComments?: boolean;
+}
+
+type Guard = (ctx: TransitionContext) => string | null; // returns a reason when blocked
+
+interface Edge {
+  from: string;
+  to: string;
+  /** Who may make this move. Omitted = any actor except where a guard says otherwise. */
+  actors?: Actor[];
+  guard?: Guard;
+}
+
+interface Machine {
+  states: string[];
+  initial: string[];
+  edges: Edge[];
+}
+
+const FOUNDER: Actor[] = ["founder"];
+const HOST_TAP: Actor[] = ["host", "founder"];
+const VENDOR_TAP: Actor[] = ["vendor", "founder"];
+
+function define(initial: string[], edges: Edge[]): Machine {
+  const states = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
+  return { states, initial, edges };
+}
+
+export const machines = {
+  vendor_onboarding: define(
+    ["STARTED"],
+    [
+      { from: "STARTED", to: "PROFILE_DRAFT" },
+      { from: "PROFILE_DRAFT", to: "TERMS_ACCEPTED", actors: VENDOR_TAP },
+      { from: "TERMS_ACCEPTED", to: "PRE_VETTED", actors: ["mia", "system", "founder"] },
+      { from: "PRE_VETTED", to: "IN_REVIEW" },
+      { from: "PRE_VETTED", to: "PROFILE_DRAFT" },
+      { from: "IN_REVIEW", to: "APPROVED", actors: FOUNDER },
+      { from: "IN_REVIEW", to: "NEEDS_INFO", actors: FOUNDER },
+      { from: "IN_REVIEW", to: "DECLINED", actors: FOUNDER },
+      { from: "NEEDS_INFO", to: "IN_REVIEW" },
+      { from: "APPROVED", to: "ACTIVE" },
+    ],
+  ),
+
+  booking: define(
+    ["INTAKE"],
+    [
+      { from: "INTAKE", to: "PACKAGE_SHOWN", actors: HOST_TAP },
+      { from: "PACKAGE_SHOWN", to: "HELD", actors: HOST_TAP },
+      { from: "HELD", to: "APPROVED", actors: FOUNDER },
+      { from: "APPROVED", to: "SOURCING", actors: ["system", "founder"] },
+      { from: "SOURCING", to: "CONFIRMED", actors: ["system", "founder"] },
+      { from: "SOURCING", to: "NEEDS_ATTENTION", actors: ["system", "founder"] },
+      { from: "NEEDS_ATTENTION", to: "SOURCING", actors: FOUNDER },
+      {
+        from: "CONFIRMED",
+        to: "BOOKED",
+        actors: HOST_TAP,
+        guard: (c) => (c.venueStatus === "booked" ? null : "venue_not_booked"),
+      },
+      { from: "CONFIRMED", to: "EXPIRED", actors: ["system", "founder"] },
+      { from: "PACKAGE_SHOWN", to: "EXPIRED", actors: ["system", "founder"] },
+      { from: "BOOKED", to: "DETAILS_LOCKED", actors: ["system", "founder"] },
+      { from: "DETAILS_LOCKED", to: "PARTY_DAY", actors: ["system", "founder"] },
+      { from: "PARTY_DAY", to: "COMPLETED", actors: ["system", "founder"] },
+      { from: "COMPLETED", to: "CLOSED", actors: ["system", "founder"] },
+      { from: "BOOKED", to: "CANCELLED", actors: HOST_TAP },
+      { from: "DETAILS_LOCKED", to: "CANCELLED", actors: HOST_TAP },
+      { from: "PARTY_DAY", to: "CANCELLED", actors: HOST_TAP },
+    ],
+  ),
+
+  vendor_request: define(
+    ["ASKED"],
+    [
+      {
+        from: "ASKED",
+        to: "HELD",
+        actors: VENDOR_TAP,
+        guard: (c) => (c.photoCheckClear ? null : "photo_check_not_clear"),
+      },
+      { from: "ASKED", to: "PHOTO_CHECK", actors: VENDOR_TAP },
+      { from: "PHOTO_CHECK", to: "ASKED", actors: ["system", "founder"] },
+      { from: "PHOTO_CHECK", to: "RELEASED", actors: ["system", "founder"] },
+      { from: "ASKED", to: "DECLINED", actors: VENDOR_TAP },
+      { from: "ASKED", to: "PRICE_LOW", actors: VENDOR_TAP },
+      {
+        from: "PRICE_LOW",
+        to: "HELD",
+        actors: VENDOR_TAP,
+        guard: (c) => (!c.jobOpen ? "job_filled" : !c.beforeLastCall ? "last_call_passed" : null),
+      },
+      { from: "PRICE_LOW", to: "CLOSED", actors: ["system", "founder"] },
+      { from: "ASKED", to: "NO_REPLY", actors: ["system", "founder"] },
+      { from: "HELD", to: "BOOKED", actors: ["system", "founder"] },
+      { from: "HELD", to: "RELEASED", actors: ["system", "founder"] },
+      { from: "BOOKED", to: "ARRIVED", actors: VENDOR_TAP },
+      { from: "ARRIVED", to: "DONE", actors: ["vendor", "system", "founder"] },
+    ],
+  ),
+
+  photo_check: define(
+    ["AWAITING_VENDOR", "CLEAR"],
+    [
+      { from: "AWAITING_VENDOR", to: "CLEAR", actors: VENDOR_TAP },
+      {
+        from: "AWAITING_VENDOR",
+        to: "AWAITING_HOST",
+        actors: VENDOR_TAP,
+        guard: (c) => (c.hasComments ? null : "comments_required"),
+      },
+      { from: "AWAITING_HOST", to: "AGREED", actors: HOST_TAP },
+      { from: "AWAITING_HOST", to: "AWAITING_VENDOR", actors: HOST_TAP },
+      { from: "AWAITING_HOST", to: "FAILED", actors: ["host", "system", "founder"] },
+    ],
+  ),
+
+  job: define(
+    ["OPEN"],
+    [
+      { from: "OPEN", to: "SOURCING", actors: ["system", "founder"] },
+      { from: "SOURCING", to: "HELD", actors: ["system", "founder"] },
+      { from: "HELD", to: "BOOKED", actors: ["system", "founder"] },
+      { from: "BOOKED", to: "ARRIVED", actors: ["system", "vendor", "founder"] },
+      { from: "ARRIVED", to: "DONE", actors: ["system", "vendor", "founder"] },
+      { from: "DONE", to: "PAID", actors: ["system", "founder"] },
+      ...["OPEN", "SOURCING", "HELD", "BOOKED", "ARRIVED"].map((from) => ({ from, to: "CANCELLED", actors: FOUNDER })),
+    ],
+  ),
+} satisfies Record<string, Machine>;
+
+export type MachineName = keyof typeof machines;
+
+export type CheckResult = { ok: true } | { ok: false; reason: string };
+
+export function checkTransition(name: MachineName, from: string, to: string, ctx: TransitionContext): CheckResult {
+  const m: Machine = machines[name];
+  if (!m.states.includes(from)) return { ok: false, reason: `unknown_state:${from}` };
+  if (!m.states.includes(to)) return { ok: false, reason: `unknown_state:${to}` };
+  const edge = m.edges.find((e) => e.from === from && e.to === to);
+  if (!edge) return { ok: false, reason: "not_allowed" };
+  if (edge.actors && !edge.actors.includes(ctx.actor)) return { ok: false, reason: `actor_not_allowed:${ctx.actor}` };
+  const blocked = edge.guard?.(ctx);
+  return blocked ? { ok: false, reason: blocked } : { ok: true };
+}
