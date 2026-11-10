@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | Meta business verification and the WhatsApp sender wait until the MastiPop LLC is registered (about a month); WhatsApp stays on the fake adapter until slice 4 | verification needs the legal entity's documents |
 | 2026-11-10 | Host intake is venue first: booked → details; not booked → ZIP, occasion, date, time of day, venue options with booking steps or phone, and a tentative pick so intake carries on (flow 02). Hold allowed with a tentative venue; Book needs a booked venue | the venue decides what's possible; hosts shouldn't stall while they book it |
 | 2026-11-10 | Mia listens first: builds around the host's own ideas, suggests only when asked; theme ideas up to 5 with one recommended; gender optional (Boy · Girl · Skip); parents asked for 1st/2nd birthdays | the package must feel like what the host wanted, not Mia's taste |
 | 2026-11-10 | Priorities (must have · nice to have · don't want · don't mind, plus return-gift style and per-gift range) come before budget; budget shown as 3–4 options from real price lists, "packages usually come to $X–$Y", firm vs flexible saved; "families spent" only after 10 completed parties | honest numbers; the host sees what their wish list costs before naming a figure |
