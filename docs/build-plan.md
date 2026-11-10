@@ -6,7 +6,7 @@ Thin end-to-end slices. Each one ships with its tests (see `CLAUDE.md` § Defini
 
 | # | Slice | Done when | Depends on | Status |
 |---|---|---|---|---|
-| 0 | **Foundations**: scaffold Next.js + Supabase, CI (lint, typecheck, Vitest, Playwright), `config/business-rules.json` loader, money and time helpers, `transition()` + logs, fake adapters (clock, WhatsApp, SMS, email, model), seed script | unit tests for every worked example in `business-rules.md` pass; state-machine tests pass for all diagrams in `data-model.md` | — | 🔍 in review (PR `slice-0-foundations`, Nov 10). P10–P11 move to slice 7 (package builder); `pg_cron` hookup moves to slice 2 (first real timer) |
+| 0 | **Foundations**: scaffold Next.js + Supabase, CI (lint, typecheck, Vitest, Playwright), `config/business-rules.json` loader, money and time helpers, `transition()` + logs, fake adapters (clock, WhatsApp, SMS, email, model), seed script | unit tests for every worked example in `business-rules.md` pass; state-machine tests pass for all diagrams in `data-model.md` | — | ✅ done (accepted and merged Nov 10, PR #1). P10–P11 move to slice 7 (package builder); `pg_cron` hookup moves to slice 2 (first real timer) |
 | 1 | **Waitlist site** (flow 01) | golden path 1 passes; LCP ≤ 2.5 s; deployed to the chosen domain | 0 | ☐ |
 | 2 | **Vendor sign-in + chat onboarding, "I'll just tell you" path** (flows 05, 06) | a vendor completes P0 by chat alone; codes, sessions and lockout tested | 0 | ☐ |
 | 3 | **Onboarding imports + pre-vetting + ops vendor approval** (flows 05, 09) | link, rate card and photos paths draft an editable profile; `source_detect` and `rate_card_extract` evals pass; founder approves in `/ops` | 2 | ☐ |
