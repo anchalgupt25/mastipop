@@ -28,7 +28,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 | 2026-11-10 | mastipop.com is the primary domain (Q3) | the waitlist already uses it |
 | 2026-11-10 | Stack confirmed: Next.js + Supabase + Vercel + Twilio + Resend + Claude API (Q1), with the changes below | |
 | 2026-11-10 | Server code uses Drizzle over a direct Postgres connection; migrations are SQL via the Supabase CLI | `transition()` needs the state change and its log row in one transaction, which the Supabase JS client can't do |
-| 2026-11-10 | Local dev runs Supabase in Docker Desktop; Node 22 LTS + pnpm | tests and dev never touch a cloud database |
+| 2026-11-10 | Local dev runs Supabase in Docker Desktop; Node 24 LTS + pnpm | tests and dev never touch a cloud database |
 | 2026-11-10 | Vercel Hobby while building, Pro ($20/month) before mastipop.com goes public | Hobby is for non-commercial use only |
 | 2026-11-10 | Sign-in is our own auth module: Twilio Verify for SMS codes, Resend for email codes, our code for lockout, rate limits, device sessions, step-up and deep links; server issues Supabase-compatible JWTs so RLS still applies | Supabase's built-in phone login can't do the lockout, per-device 60-day sessions, step-up or single-use job links in `business-rules.md` §7 |
 | 2026-11-10 | Timers use a `scheduled_jobs` table run every minute by Supabase `pg_cron`, not pg-boss; hosting on Vercel | Vercel has no always-on worker for pg-boss; pg_cron is free and built in; one "process due jobs" step is easy to test with a fake clock |
