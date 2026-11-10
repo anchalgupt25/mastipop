@@ -60,12 +60,12 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Logs and ops
 | Table | Key fields |
 |---|---|
-| `transitions` | entity, entity_id, from, to, actor (system · host · vendor · founder · mia), reason, payload, at |
+| `transitions` | entity, entity_id, from, to, actor (system · host · vendor · founder · mia · guest), reason, forced (founder override), payload, at |
 | `messages` | thread (host:{id} · vendor:{id} · guest:{id}), direction, channel (web · whatsapp · sms · email), template?, body, buttons[], media[], intent?, confidence?, at |
 | `approvals` | gate (vendor · package · price_change · free_text · photo_check), entity_id, decision, by, note, at |
 | `model_calls` | role, task, model, input_hash, latency_ms, tokens_in, tokens_out, cost_cents, passed_validation, at |
 | `ops_flags` | kind (quote_above_public · price_too_low_twice · unclassified_text · photo_check_stuck · late_vendor · direct_payment_unconfirmed · host_payment_late …), entity_id, status |
-| `scheduled_jobs` | kind, entity, entity_id, run_at, payload, state (pending · done · cancelled · failed), attempts, last_error; run every minute by `pg_cron` |
+| `scheduled_jobs` | kind, entity, entity_id, run_at, payload, state (pending · running · done · cancelled · failed), attempts, max_attempts, last_error, locked_at, done_at; claimed with `FOR UPDATE SKIP LOCKED`; run every minute by `pg_cron` |
 | `model_config` | role_task (e.g. `host.chat`), provider, model_id, effort, fallback, rollout_pct |
 
 ## State machines
