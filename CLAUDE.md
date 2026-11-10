@@ -52,14 +52,18 @@ GitHub: https://github.com/anchalgupt25/mastipop (private). Work on a branch per
 ## Commands
 
 ```
-pnpm dev            # run locally
-pnpm test           # unit + integration
-pnpm test:e2e       # Playwright
-pnpm eval           # Mia evals, prints the score per suite
-pnpm db:reset       # reset local DB and load seed data
+pnpm db:start       # start local Supabase in Docker (Studio: http://localhost:54323)
+pnpm db:reset       # rebuild local DB from supabase/migrations and load supabase/seed.sql
+pnpm dev            # run locally at http://localhost:3000
+pnpm test           # unit + integration (integration needs db:start)
+pnpm test:unit      # unit only, no database
+pnpm test:e2e       # Playwright on a 390×844 phone; builds the app first
+pnpm eval           # Mia evals, prints the score per suite (--suite name for one)
+pnpm lint           # ESLint
+pnpm typecheck      # Next route types + tsc
 ```
 
-Fill these in when the project is scaffolded, and keep them accurate.
+Layout: `src/app` (pages), `src/config`, `src/money`, `src/time`, `src/state` (machines + `transition()`), `src/db` (Drizzle schema), `src/jobs` (timers), `src/adapters` (email/SMS/WhatsApp), `src/mia` (`callModel`), `supabase/migrations` (SQL, source of truth for tables), `tests/{unit,integration,e2e}`, `evals/`. Next.js 16: read `node_modules/next/dist/docs/` before using an API you're unsure of (see `AGENTS.md`).
 
 ## Hard rules (never break these)
 
