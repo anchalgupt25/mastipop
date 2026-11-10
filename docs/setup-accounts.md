@@ -52,11 +52,11 @@ Your Mac (Apple Silicon, macOS 26) already has git. It still needs Homebrew (an 
    ```
 4. Install Node, pnpm and the GitHub CLI:
    ```bash
-   brew install node@22 pnpm gh
+   brew install node@24 pnpm gh
    ```
-   Then make Node 22 the default:
+   Then make Node 24 the default:
    ```bash
-   brew link --overwrite node@22
+   brew link --overwrite node@24
    ```
 5. Check that they worked. Each line should print a version number:
    ```bash
@@ -91,6 +91,10 @@ Then tell Claude "tools installed". Claude checks everything and pushes the firs
    docker run hello-world
    ```
    You should see "Hello from Docker!"
+   If Terminal says `command not found: docker`, Docker put its tools in a folder Terminal doesn't search. Run this once, then open a new Terminal window:
+   ```bash
+   echo 'export PATH="$HOME/.docker/bin:$PATH"' >> ~/.zprofile
+   ```
 
 Settings: Docker Desktop → Settings → General → leave **Start Docker Desktop when you sign in** ticked. Default memory is fine. Docker must be running whenever you run `pnpm dev`, `pnpm test` or `pnpm db:reset`.
 

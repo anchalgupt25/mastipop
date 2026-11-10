@@ -23,7 +23,7 @@ Slices 2–5 (vendor) and 6–7 (host) can run in parallel once slice 0 is done.
 
 ## Start now (outside approvals take days to weeks)
 Step-by-step instructions for each item: `docs/setup-accounts.md` (section numbers in brackets).
-- [ ] Mac tools: Homebrew, Node 22, pnpm, GitHub CLI signed in (§1), before the first push and slice 0
+- [ ] Mac tools: Homebrew, Node 24, pnpm, GitHub CLI signed in (§1), before the first push and slice 0
 - [ ] Docker Desktop (§2), before slice 0
 - [ ] Domain mastipop.com with DNS access, auto-renew and lock (§3)
 - [ ] Business email on mastipop.com (§4) ⏳
