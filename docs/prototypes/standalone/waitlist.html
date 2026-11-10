@@ -1,0 +1,476 @@
+<title>MastiPop Waitlist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the app's own world. Cream ground, big rounded white cards, pink pills, marigold warmth.
+   Hero = headline + a live Mia chat that builds a package. Then waitlist (host/vendor), then a vendor band.
+   Single light theme on purpose, matching the product prototype. */
+:root{
+  --cream:#FBF7F1;
+  --paper:#FFFFFF;
+  --ink:#2B1A12;
+  --ink-2:#54453B;
+  --muted:#6B5A4E;
+  --line:#EFE7DB;
+  --line-2:#E3D8C8;
+  --pink:#D6336C;
+  --pink-deep:#A81F50;
+  --pink-tint:#FCE7EF;
+  --marigold:#F0A93B;
+  --marigold-tint:#FCE7C3;
+  --green:#5E9E6E;
+  --display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--cream);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.03em;line-height:1.02}
+p{margin:0}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px;border-radius:8px}
+
+/* Wordmark */
+.wm{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1;white-space:nowrap;display:inline-flex;align-items:flex-end;color:var(--ink);text-decoration:none}
+.wm svg{margin:0 .5px;transform:translateY(6px)}
+
+/* Nav */
+nav .wrap{display:flex;align-items:center;justify-content:space-between;padding-block:18px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:700 15.5px/1 var(--body);text-decoration:none;border:0;cursor:pointer;transition:transform .15s,background .15s}
+.pill:active{transform:scale(.97)}
+.pill-pink{background:var(--pink);color:#fff}
+.pill-pink:hover{background:var(--pink-deep)}
+.pill-ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line-2)}
+.pill-ghost:hover{border-color:var(--ink)}
+.pill-ink{background:var(--ink);color:#fff}
+.nav-cta{min-height:42px;padding:0 18px;font-size:14.5px}
+
+/* Hero */
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-block:36px 72px}
+.hero-copy{display:grid;gap:22px;justify-items:start;min-width:0}
+.soon{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.soon i{width:8px;height:8px;border-radius:50%;background:var(--marigold);box-shadow:0 0 0 4px var(--marigold-tint)}
+.hero h1{font-size:clamp(44px,7.4vw,84px);font-weight:800}
+.hero h1 .hl{color:var(--pink)}
+.lede{font-size:clamp(17px,2vw,19.5px);color:var(--ink-2);max-width:31em}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.proof{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted)}
+.proof span{display:inline-flex;align-items:center;gap:7px}
+.proof svg{color:var(--green)}
+
+/* Phone / chat demo */
+.stage{position:relative;display:grid;place-items:center;min-width:0}
+.stage::before{content:"";position:absolute;width:min(520px,110%);aspect-ratio:1;border-radius:50%;background:var(--marigold-tint);z-index:0}
+.balloon{position:absolute;z-index:0}
+.phone{position:relative;z-index:1;width:min(380px,100%);background:var(--paper);border:1px solid var(--line);border-radius:36px;box-shadow:0 30px 60px -28px rgba(43,26,18,.35),0 8px 22px rgba(43,26,18,.05);padding:18px 16px 16px;display:grid;gap:12px}
+.ph-head{display:flex;align-items:center;gap:10px;padding:2px 2px 10px;border-bottom:1px solid var(--line)}
+.mia{position:relative;width:40px;height:40px;flex-shrink:0}
+.mia span{position:absolute;inset:0;border-radius:50%;background:var(--pink);display:grid;place-items:center}
+.mia .ring{animation:ring 2.4s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.6);opacity:0}}
+.ph-name{font:700 16px/1.1 var(--display)}
+.ph-status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.ph-status i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.ex{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--cream);border-radius:999px;padding:4px 9px}
+.chat{display:grid;gap:9px;align-content:start;min-height:384px}
+.msg{max-width:84%;padding:10px 14px;border-radius:20px;font-size:14.5px;line-height:1.4}
+.msg.mia-m{background:var(--cream);border-bottom-left-radius:6px;justify-self:start}
+.msg.me{background:var(--pink);color:#fff;border-bottom-right-radius:6px;justify-self:end}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-self:end;justify-content:flex-end}
+.chips span{font-size:13px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--pink-tint);color:var(--pink-deep)}
+.typing{justify-self:start;background:var(--cream);border-radius:20px;border-bottom-left-radius:6px;padding:12px 14px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bob 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-3px);opacity:1}}
+.pkg{border:1px solid var(--line);border-radius:22px;padding:14px;display:grid;gap:10px;background:var(--paper);box-shadow:0 6px 18px -10px rgba(43,26,18,.2)}
+.pkg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pkg-t{font:700 15.5px/1.2 var(--display)}
+.pkg-tag{font-size:11.5px;font-weight:700;color:var(--pink-deep);background:var(--pink-tint);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.pkg ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.pkg li{display:grid;grid-template-columns:28px 1fr auto;gap:9px;align-items:center;font-size:13.5px}
+.pkg li b{font-weight:600}
+.ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--marigold-tint);color:var(--ink)}
+.pkg .amt{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.pkg-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line-2);padding-top:10px;font-size:13.5px}
+.pkg-foot strong{font:700 18px var(--display);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:91%;background:var(--marigold);border-radius:inherit}
+.composer{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--cream);border-radius:999px;padding:6px 6px 6px 16px;color:var(--muted);font-size:14px}
+.composer span{flex:1}
+.send{width:36px;height:36px;border-radius:50%;background:var(--pink);display:grid;place-items:center;color:#fff}
+/* replay animation (only when JS adds .play) */
+.play .step{opacity:0;transform:translateY(8px)}
+.play .step.in{opacity:1;transform:none;transition:opacity .4s,transform .4s}
+
+/* Sections */
+section.block .wrap{padding-block:72px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pink)}
+.sec-head{display:grid;gap:12px;max-width:640px;margin-bottom:36px}
+.sec-head h2{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+.sec-head p{color:var(--ink-2);font-size:17.5px}
+
+/* How it works */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:24px;display:grid;gap:12px;align-content:start}
+.card .num{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 15px var(--display)}
+.card h3{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.card p{color:var(--ink-2);font-size:15.5px}
+.card .eg{margin-top:4px;font-size:13.5px;color:var(--muted);background:var(--cream);border-radius:14px;padding:10px 12px}
+
+/* Waitlist */
+#join .wrap{padding-block:16px 80px}
+.join{background:var(--paper);border:1px solid var(--line);border-radius:36px;padding:36px;display:grid;grid-template-columns:.85fr 1.15fr;gap:40px;box-shadow:0 20px 50px -34px rgba(43,26,18,.35)}
+.join-side{display:grid;gap:16px;align-content:start}
+.join-side h2{font-size:clamp(32px,4vw,44px);font-weight:800}
+.join-side p{color:var(--ink-2)}
+.perks{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.perks li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.perks svg{flex-shrink:0;margin-top:2px;color:var(--pink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{font:700 14.5px/1.2 var(--body);border:0;border-radius:999px;min-height:44px;padding:0 10px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--ink);color:#fff}
+form{display:grid;gap:16px;margin-top:20px}
+.field{display:grid;gap:6px;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label,.legend{font-weight:600;font-size:14px}
+.opt{font-weight:500;color:var(--muted)}
+input[type=text],input[type=email],input[type=tel],select{font:inherit;font-size:16px;color:var(--ink);background:var(--cream);border:1px solid var(--line-2);border-radius:16px;padding:13px 15px;width:100%;transition:border-color .15s,background .15s}
+input:focus,select:focus{outline:none;border-color:var(--pink);background:var(--paper)}
+input::placeholder{color:#A39484}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:9px;min-width:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{position:relative;font-weight:500}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);font-size:14.5px;cursor:pointer;user-select:none;transition:all .15s}
+.pick span:hover{border-color:var(--ink)}
+.pick input:checked+span{background:var(--pink-tint);border-color:var(--pink);color:var(--pink-deep);font-weight:600}
+.pick input:focus-visible+span{outline:3px solid var(--pink);outline-offset:2px}
+.err{color:var(--pink-deep);font-size:14px;font-weight:600}
+.submit{width:100%;min-height:56px;font-size:16.5px}
+.fine{font-size:13px;color:var(--muted);text-align:center}
+.done{display:grid;gap:12px;justify-items:center;text-align:center;padding:40px 10px;margin-top:12px}
+.done .tick{width:64px;height:64px;border-radius:50%;background:var(--pink);display:grid;place-items:center;color:#fff}
+.done h3{font-size:28px;font-weight:800}
+.done p{color:var(--ink-2);max-width:32ch}
+.linkbtn{font:600 14.5px var(--body);background:none;border:0;color:var(--pink-deep);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
+
+/* Vendor band */
+.vband{background:var(--ink);color:#fff;border-radius:36px;overflow:hidden}
+.vband-in{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:48px}
+.vband h2{font-size:clamp(32px,4.4vw,48px);font-weight:800;color:#fff}
+.vband p{color:#E3D8C8;font-size:17px}
+.vband .kicker{color:var(--marigold)}
+.vcopy{display:grid;gap:16px;justify-items:start;min-width:0}
+.job{background:var(--paper);color:var(--ink);border-radius:28px;padding:20px;display:grid;gap:14px;max-width:400px;justify-self:center;width:100%;transform:rotate(-1.5deg);box-shadow:0 30px 50px -20px rgba(0,0,0,.5)}
+.job-top{display:flex;justify-content:space-between;align-items:center}
+.job-new{font-size:12px;font-weight:700;color:#2E6B3E;background:#E4F1E7;padding:4px 10px;border-radius:999px}
+.job h3{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.job dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.job dt{color:var(--muted)}
+.job dd{margin:0;font-weight:600}
+.payout{display:flex;justify-content:space-between;align-items:center;background:var(--cream);border-radius:18px;padding:12px 14px}
+.payout span{font-size:13.5px;color:var(--muted)}
+.payout strong{font:800 26px var(--display);font-variant-numeric:tabular-nums}
+.job-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.job-btns span{min-height:44px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:14.5px}
+.job-btns .no{border:1px solid var(--line-2);color:var(--ink-2)}
+.job-btns .yes{background:var(--ink);color:#fff}
+#vendors .wrap{padding-block:0 80px}
+
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-block:28px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wm{font-size:22px}
+footer .wm svg{transform:translateY(5px) scale(.8)}
+
+@media (max-width:900px){
+  .hero .wrap{grid-template-columns:1fr;gap:40px;padding-block:20px 56px}
+  .how{grid-template-columns:1fr}
+  .join{grid-template-columns:1fr;padding:26px 20px;gap:24px;border-radius:30px}
+  .vband-in{grid-template-columns:1fr;padding:32px 22px 40px}
+  section.block .wrap{padding-block:48px}
+}
+@media (max-width:520px){
+  .row{grid-template-columns:1fr}
+  .nav-cta{display:none}
+  .ctas .pill{flex:1 1 100%}
+  .chat{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+
+<nav><div class="wrap">
+  <a class="wm" href="#top" aria-label="MastiPop home">mastip<svg width="15" height="22" viewBox="0 0 14.6 21.3" aria-hidden="true"><circle cx="7.28" cy="7.28" r="7.28" fill="#D6336C"/><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"/><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#2B1A12" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>p</a>
+  <a class="pill pill-pink nav-cta" href="#host">Join the waitlist</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="hero-copy">
+    <span class="soon"><i></i>Launching soon · Free early access</span>
+    <h1>Tell Mia about the party. <span class="hl">She plans the rest.</span></h1>
+    <p class="lede">Share your child’s age, what they love, your date and budget. Mia builds a complete party package from trusted local vendors.</p>
+    <div class="ctas">
+      <a class="pill pill-pink" href="#host">I’m planning a party</a>
+      <a class="pill pill-ghost" href="#vendor">I’m a party vendor</a>
+    </div>
+    <div class="proof">
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Birthdays and baby showers</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Vetted local vendors</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Updates on WhatsApp</span>
+    </div>
+  </div>
+
+  <div class="stage" aria-label="Example conversation with Mia" role="img">
+    <svg class="balloon" style="right:2%;top:-2%" width="58" height="92" viewBox="0 0 58 92" aria-hidden="true"><ellipse cx="29" cy="28" rx="26" ry="28" fill="#D6336C"/><ellipse cx="20" cy="18" rx="6" ry="8" fill="#fff" opacity=".35"/><path d="M29 56c-4 9 4 16 0 34" stroke="#2B1A12" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+    <svg class="balloon" style="left:4%;bottom:6%" width="40" height="66" viewBox="0 0 40 66" aria-hidden="true"><ellipse cx="20" cy="19" rx="18" ry="19" fill="#F0A93B"/><ellipse cx="14" cy="12" rx="4" ry="6" fill="#fff" opacity=".4"/><path d="M20 38c-3 7 3 12 0 26" stroke="#2B1A12" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <div class="phone" id="phone" aria-hidden="true">
+      <div class="ph-head">
+        <div class="mia"><span class="ring"></span><span><svg width="22" height="7" viewBox="0 0 26 8"><circle cx="4" cy="4" r="3.2" fill="#fff"/><circle cx="13" cy="4" r="3.2" fill="#fff"/><circle cx="22" cy="4" r="3.2" fill="#fff"/></svg></span></div>
+        <div><div class="ph-name">Mia</div><div class="ph-status"><i></i>Your party planner</div></div>
+        <span class="ex">Example</span>
+      </div>
+      <div class="chat">
+        <div class="msg mia-m step">Hi! Who are we celebrating?</div>
+        <div class="msg me step">Mira, she’s turning 3 and loves trucks 🚚</div>
+        <div class="msg mia-m step">Love it. How many guests, and what budget feels right?</div>
+        <div class="chips step"><span>15 kids · 25 adults</span><span>About $1,300</span></div>
+        <div class="typing step" id="typing"><i></i><i></i><i></i></div>
+        <div class="pkg step">
+          <div class="pkg-top"><span class="pkg-t">Mira’s Truck Party</span><span class="pkg-tag">Package ready</span></div>
+          <ul>
+            <li><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15c-1 2.5 1 4 0 6"/></svg></span><b>Balloon arch + truck backdrop</b><span class="amt">$420</span></li>
+            <li><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M5 20v-7h14v7M8 13V9h8v4M12 9V6"/></svg></span><b>Construction-theme cake</b><span class="amt">$180</span></li>
+            <li><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-2 12H5L3 8zM8 8l4-4 4 4"/></svg></span><b>Pizza and chaat for 40</b><span class="amt">$390</span></li>
+            <li><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span><b>Build-a-truck activity</b><span class="amt">$190</span></li>
+          </ul>
+          <div class="bar"><i></i></div>
+          <div class="pkg-foot"><span style="color:var(--muted)">$1,180 of your $1,300</span><strong>$1,180</strong></div>
+        </div>
+      </div>
+      <div class="composer"><span>Ask Mia anything…</span><span class="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+    </div>
+  </div>
+</div></header>
+
+<section class="block" id="how"><div class="wrap">
+  <div class="sec-head">
+    <span class="kicker">How it works</span>
+    <h2>One chat, not twenty phone calls.</h2>
+    <p>No chasing vendors. No adding up quotes.</p>
+  </div>
+  <div class="how">
+    <div class="card"><span class="num">1</span><h3>Tell Mia about the party</h3><p>Age, theme, guests, date and budget. Add a photo or voice note if you like.</p><p class="eg">“Third birthday, she loves trucks, about 40 people.”</p></div>
+    <div class="card"><span class="num">2</span><h3>Get a complete package</h3><p>Vetted local vendors in one plan, every price up front.</p><p class="eg">Decor, cake, food, activities, return gifts.</p></div>
+    <div class="card"><span class="num">3</span><h3>Book and relax</h3><p>Pay a small deposit, send invites and track RSVPs. Mia handles the rest.</p><p class="eg">Updates on WhatsApp.</p></div>
+  </div>
+</div></section>
+
+<section id="join"><div class="wrap">
+  <div class="join">
+    <div class="join-side">
+      <span class="kicker" id="joinKicker">Early access</span>
+      <h2 id="joinTitle">Be the first to plan with Mia.</h2>
+      <p id="joinText">We’re inviting a small group of families first. Join for a free early invite.</p>
+      <ul class="perks" id="perksHost">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free early access</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Packages built around your child and budget</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Help shape what we build</li>
+      </ul>
+      <ul class="perks" id="perksVendor" hidden>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Families ready to book</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Profile set up from your Instagram or rate card</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free to join</li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="seg" role="tablist" aria-label="Who are you?">
+        <button role="tab" id="tab-host" aria-controls="hostPanel" aria-selected="true">I’m planning a party</button>
+        <button role="tab" id="tab-vendor" aria-controls="vendorPanel" aria-selected="false">I’m a vendor</button>
+      </div>
+
+      <div id="hostPanel" role="tabpanel" aria-labelledby="tab-host">
+        <form id="hostForm" novalidate>
+          <div class="row">
+            <div class="field"><label for="h-name">Your name</label><input type="text" id="h-name" name="name" autocomplete="name" placeholder="Priya Sharma"></div>
+            <div class="field"><label for="h-zip">ZIP code</label><input type="text" id="h-zip" name="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="94538"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="h-email">Email</label><input type="email" id="h-email" name="email" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="field"><label for="h-phone">WhatsApp <span class="opt">optional</span></label><input type="tel" id="h-phone" name="whatsapp" autocomplete="tel" placeholder="(510) 555-0123"></div>
+          </div>
+          <fieldset>
+            <legend class="legend">What are you planning?</legend>
+            <div class="pick">
+              <label><input type="checkbox" name="event" value="Kid's birthday" id="h-ev1"><span>Kid’s birthday</span></label>
+              <label><input type="checkbox" name="event" value="First birthday" id="h-ev2"><span>First birthday</span></label>
+              <label><input type="checkbox" name="event" value="Baby shower" id="h-ev3"><span>Baby shower</span></label>
+              <label><input type="checkbox" name="event" value="Other celebration" id="h-ev4"><span>Something else</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="legend">When is the party?</legend>
+            <div class="pick">
+              <label><input type="radio" name="when" value="Next month" id="h-w1"><span>Next month</span></label>
+              <label><input type="radio" name="when" value="1-3 months" id="h-w2"><span>1–3 months</span></label>
+              <label><input type="radio" name="when" value="3-6 months" id="h-w3"><span>3–6 months</span></label>
+              <label><input type="radio" name="when" value="No date yet" id="h-w4"><span>No date yet</span></label>
+            </div>
+          </fieldset>
+          <p class="err" id="hostErr" hidden></p>
+          <button class="pill pill-pink submit" type="submit">Join the waitlist</button>
+          <p class="fine">We’ll only contact you about MastiPop.</p>
+        </form>
+        <div class="done" id="hostDone" hidden>
+          <span class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h3>You’re on the list!</h3>
+          <p>We’ll send your invite when Mia is ready. Know a parent planning a party? Share this page.</p>
+          <button class="linkbtn" type="button" data-reset="host">Add another person</button>
+        </div>
+      </div>
+
+      <div id="vendorPanel" role="tabpanel" aria-labelledby="tab-vendor" hidden>
+        <form id="vendorForm" novalidate>
+          <div class="row">
+            <div class="field"><label for="v-name">Your name</label><input type="text" id="v-name" name="name" autocomplete="name" placeholder="Your full name"></div>
+            <div class="field"><label for="v-biz">Business name</label><input type="text" id="v-biz" name="business" autocomplete="organization" placeholder="Business name"></div>
+          </div>
+          <fieldset>
+            <legend class="legend">What do you offer?</legend>
+            <div class="pick">
+              <label><input type="checkbox" name="offer" value="Balloons & decor" id="v-o1"><span>Balloons &amp; decor</span></label>
+              <label><input type="checkbox" name="offer" value="Cakes & desserts" id="v-o2"><span>Cakes &amp; desserts</span></label>
+              <label><input type="checkbox" name="offer" value="Food & catering" id="v-o3"><span>Food &amp; catering</span></label>
+              <label><input type="checkbox" name="offer" value="Kids' activities" id="v-o4"><span>Kids’ activities</span></label>
+              <label><input type="checkbox" name="offer" value="Entertainers" id="v-o5"><span>Entertainers</span></label>
+              <label><input type="checkbox" name="offer" value="Face painting & henna" id="v-o6"><span>Face painting &amp; henna</span></label>
+              <label><input type="checkbox" name="offer" value="Photo & video" id="v-o7"><span>Photo &amp; video</span></label>
+              <label><input type="checkbox" name="offer" value="Rentals & venue" id="v-o8"><span>Rentals &amp; venue</span></label>
+            </div>
+          </fieldset>
+          <div class="row">
+            <div class="field"><label for="v-email">Email</label><input type="email" id="v-email" name="email" autocomplete="email" placeholder="you@business.com"></div>
+            <div class="field"><label for="v-phone">WhatsApp <span class="opt">optional</span></label><input type="tel" id="v-phone" name="whatsapp" autocomplete="tel" placeholder="(408) 555-0199"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="v-area">City you serve</label><input type="text" id="v-area" name="area" placeholder="Fremont"></div>
+            <div class="field"><label for="v-link">Instagram or website <span class="opt">optional</span></label><input type="text" id="v-link" name="link" placeholder="@yourbusiness"></div>
+          </div>
+          <p class="err" id="vendorErr" hidden></p>
+          <button class="pill pill-ink submit" type="submit">Register my interest</button>
+          <p class="fine">Free to join.</p>
+        </form>
+        <div class="done" id="vendorDone" hidden>
+          <span class="tick" style="background:var(--ink)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h3>Thank you, we’ll be in touch!</h3>
+          <p>We’ll reach out when vendor sign-up opens. Know another vendor? Share this page.</p>
+          <button class="linkbtn" type="button" data-reset="vendor">Add another vendor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="vendors"><div class="wrap">
+  <div class="vband"><div class="vband-in">
+    <div class="vcopy">
+      <span class="kicker">For party vendors</span>
+      <h2>More bookings. Less chasing.</h2>
+      <p>Mia sends you jobs that match what you do, with the date, place and payout clear before you say yes.</p>
+      <a class="pill" style="background:var(--marigold);color:var(--ink)" href="#vendor">Register as a vendor</a>
+    </div>
+    <div class="job" aria-label="Example job request a vendor would receive" role="img">
+      <div class="job-top"><span class="job-new">New job for you</span><span style="font-size:12px;color:var(--muted);font-weight:600">EXAMPLE</span></div>
+      <h3>Balloon arch + truck backdrop</h3>
+      <dl>
+        <dt>When</dt><dd>Sat, Dec 12 · setup 2 pm</dd>
+        <dt>Where</dt><dd>Fremont · home party</dd>
+        <dt>Guests</dt><dd>15 kids, 25 adults</dd>
+        <dt>Theme</dt><dd>Trucks, yellow and blue</dd>
+      </dl>
+      <div class="payout"><span>Your payout</span><strong>$420</strong></div>
+      <div class="job-btns"><span class="no">Pass</span><span class="yes">Accept job</span></div>
+    </div>
+  </div></div>
+</div></section>
+
+<footer><div class="wrap">
+  <span class="wm">mastip<svg width="15" height="22" viewBox="0 0 14.6 21.3" aria-hidden="true"><circle cx="7.28" cy="7.28" r="7.28" fill="#D6336C"/><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"/><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#2B1A12" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>p</span>
+  <span>Party planning for families · © 2026 MastiPop</span>
+</div></footer>
+
+<script>
+(function(){
+  // ---- Chat replay (content is fully visible without JS; this only replays it) ----
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone=document.getElementById('phone');
+  const steps=[...phone.querySelectorAll('.step')];
+  const typing=document.getElementById('typing');
+  const delays=[300,1100,1100,900,800,1500];
+  let timers=[];
+  function run(){
+    timers.forEach(clearTimeout);timers=[];
+    phone.classList.add('play');
+    steps.forEach(s=>s.classList.remove('in'));
+    typing.hidden=false;
+    let t=0;
+    steps.forEach((s,i)=>{t+=delays[i];timers.push(setTimeout(()=>{
+      s.classList.add('in');
+      if(s.classList.contains('pkg'))typing.hidden=true;
+    },t));});
+    timers.push(setTimeout(run,t+7000));
+  }
+  if(!reduce){typing.hidden=false;run();}else{typing.hidden=true;}
+
+  // ---- Host / vendor switch, deep-linkable with #host and #vendor ----
+  const tabs={host:document.getElementById('tab-host'),vendor:document.getElementById('tab-vendor')};
+  const panels={host:document.getElementById('hostPanel'),vendor:document.getElementById('vendorPanel')};
+  const copy={
+    host:{k:'Early access',t:'Be the first to plan with Mia.',p:'We’re inviting a small group of families first. Join for a free early invite.'},
+    vendor:{k:'For vendors',t:'Grow your party business.',p:'Register now and we’ll reach out when vendor sign-up opens.'}
+  };
+  function show(role,scroll){
+    if(!panels[role])role='host';
+    for(const k in tabs){const on=k===role;tabs[k].setAttribute('aria-selected',on);tabs[k].tabIndex=on?0:-1;panels[k].hidden=!on;}
+    document.getElementById('joinKicker').textContent=copy[role].k;
+    document.getElementById('joinTitle').textContent=copy[role].t;
+    document.getElementById('joinText').textContent=copy[role].p;
+    document.getElementById('perksHost').hidden=role!=='host';
+    document.getElementById('perksVendor').hidden=role!=='vendor';
+    if(scroll)document.getElementById('join').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  }
+  tabs.host.onclick=()=>show('host');
+  tabs.vendor.onclick=()=>show('vendor');
+  document.querySelectorAll('a[href="#host"],a[href="#vendor"]').forEach(a=>a.addEventListener('click',e=>{
+    e.preventDefault();const r=a.getAttribute('href').slice(1);show(r,true);try{history.replaceState(null,'','#'+r)}catch(_){}
+  }));
+  function fromHash(){const h=location.hash.slice(1);if(h==='host'||h==='vendor')show(h,true);}
+  window.addEventListener('hashchange',fromHash);
+  show('host');fromHash();
+
+  // ---- Forms (prototype: entries stay in this browser; connect a form backend before launch) ----
+  const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  function save(kind,data){
+    try{const k='mastipop-waitlist';const all=JSON.parse(localStorage.getItem(k)||'[]');all.push({kind,at:new Date().toISOString(),...data});localStorage.setItem(k,JSON.stringify(all));}catch(e){}
+  }
+  function wire(kind,checkName,checkLabel,needed){
+    const f=document.getElementById(kind+'Form'),err=document.getElementById(kind+'Err'),done=document.getElementById(kind+'Done');
+    f.addEventListener('submit',e=>{
+      e.preventDefault();
+      const fd=new FormData(f);const d={};
+      for(const [k,v] of fd.entries()){d[k]=d[k]?[].concat(d[k],v):v;}
+      const missing=needed.filter(n=>!String(fd.get(n)||'').trim());
+      let msg='';
+      if(missing.length)msg='Please fill in '+missing.map(n=>f.querySelector(`[name=${n}]`).labels[0].firstChild.textContent.trim().toLowerCase()).join(', ')+'.';
+      else if(!emailOk(fd.get('email')))msg='Please check your email address. It should look like name@example.com.';
+      else if(!fd.getAll(checkName).length)msg='Choose at least one option under “'+checkLabel+'”';
+      if(msg){err.textContent=msg;err.hidden=false;return;}
+      err.hidden=true;save(kind,d);f.hidden=true;done.hidden=false;
+    });
+  }
+  wire('host','event','What are you planning?',['name','zip','email']);
+  wire('vendor','offer','What do you offer?',['name','business','email','area']);
+  document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const k=b.dataset.reset;const f=document.getElementById(k+'Form');f.reset();f.hidden=false;document.getElementById(k+'Done').hidden=true;});
+})();
+</script>

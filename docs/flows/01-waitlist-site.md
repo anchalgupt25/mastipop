@@ -1,0 +1,41 @@
+# 01 · Waitlist site (mastipop.com)
+
+> Status: reconciled Nov 10, 2026. Domain: mastipop.com is primary (Q3). Forms follow this doc, not the prototype (Q17).
+
+**Starting point:** `docs/prototypes/standalone/waitlist.html` (built Nov 9). Port its copy and look into the Next.js app, then add what's below that it doesn't have yet. Changes from the prototype:
+- **No emoji** anywhere on the site.
+- The animated example chat stays (it informs and attracts), but shows only what MastiPop offers: replace the "Pizza and chaat for 40" line with theme return gifts. Keep its "Example" label.
+- How it works, step 3: replace "Pay a small deposit" with "Book with a 20% deposit, send invites and track RSVPs. Mia handles the rest."
+- Mia's avatar is **marigold** (Q9); pink stays the host accent.
+- Vendor chips: drop "Food & catering"; "Rentals & venue" becomes "Rentals".
+- The example job card's buttons read "Not available · Accept", matching the vendor app.
+
+**Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.
+
+## Page
+1. **Hero:** logo, one line on what MastiPop does, and two buttons: "I'm planning a party" · "I'm a party vendor".
+   - Suggested line: "Kids' parties, planned for you. Tell Mia what you want; she builds one package from vetted local vendors."
+2. **How it works**, 3 steps: Tell Mia about the party → See one package and price → MastiPop handles every vendor.
+3. **Our promise**, one line under How it works: "You pay what vendors charge. No MastiPop fees for you."
+4. **For vendors**, one short block: "Fixed-price party jobs near you. No chasing leads, and you only take the jobs you want."
+5. **Founder note** (optional): a South Bay parent building this for families like hers. Builds trust.
+6. **Footer:** privacy, contact email, Instagram.
+
+## Forms (bottom sheet or inline)
+| Parent | Vendor |
+|---|---|
+| Name, email, city (chips: Fremont, San Jose, Milpitas, Sunnyvale, Other), party month (optional), "Send me updates" (opt-in) | Name, business name (optional), email, phone, what you do (chips), Instagram or website (optional) |
+| Thank you: "You're on the list. We'll send your invite to try MastiPop." | Thank you: "Thanks! We'll text you when vendor sign-up opens." |
+
+## Acceptance criteria
+- Given the page, then it contains no emoji and no food or venue offer.
+- Given a phone at 360 px, when the page loads on 4G, then Largest Contentful Paint is ≤ 2.5 s and there's no layout shift above 0.1.
+- Given a QR link with `?src=talk-ghc`, when someone joins, then `waitlist.source` and `utm` are saved.
+- Given an email already on the list, when someone submits again, then no duplicate row is created and the same thank-you shows.
+- Given an invalid email, then an inline error shows and nothing is saved.
+- Given a submission, then a confirmation email is sent (sandboxed outside production).
+- The page has a real `<title>`, meta description, Open Graph image and FAQ structured data, for search and AI answers.
+- No cookies beyond analytics, and analytics respects Do Not Track.
+
+## Events
+`waitlist_view`, `waitlist_cta_click {kind}`, `waitlist_submit {kind, source}`.

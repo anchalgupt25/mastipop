@@ -1,0 +1,4 @@
+{"id":"NS1","brief":{},"expect_next":"venue_status"}
+{"id":"NS2","brief":{"venue_status":"pending"},"expect_next":"zip_occasion_date_time_of_day"}
+{"id":"NS3","brief":{"venue_status":"booked","occasion":"birthday","date":"2027-01-16","time_of_day":"morning","kids":15,"adults":20,"theme":"Bluey"},"expect_next":"ideas"}
+{"id":"NS4","brief":{"venue_status":"tentative","occasion":"birthday","date":"2027-01-16","time_of_day":"morning","kids":15,"adults":20,"theme":"Bluey","ideas":{"source":"host"}},"expect_next":"priorities","must_not_ask":"budget"}

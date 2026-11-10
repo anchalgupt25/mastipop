@@ -1,0 +1,186 @@
+# Business rules
+
+> Status: reconciled with the founder's answers on Nov 10, 2026 (see `decisions.md`). Anything still undecided is in `open-questions.md` and marked ⚠️ here.
+
+Every number here is mirrored in `config/business-rules.json`. Code reads the config; tests use the worked examples below as table-driven cases. All money is integer cents; internal maths rounds half-up to the cent, and host-facing line prices round up to the whole dollar. All times are America/Los_Angeles.
+
+## 1. Pricing
+
+### 1.1 Commission (flat)
+- MastiPop takes a **flat 10% commission from the vendor's price**. There is no tier.
+- **Host's line price = the vendor's quote** (rounded up to the whole dollar). **Vendor is offered = quote − 10%.**
+- The promise to hosts, shown on the waitlist, the package screen and the Explore view, and said by Mia when asked: **"You pay what vendors charge. No MastiPop fees for you."**
+- **Quote guard (keeps the promise true):** a vendor's MastiPop quote may not be above their recorded public price. If it is, the package is not used in any package until the vendor confirms or lowers the quote, or the founder overrides with a reason (`ops_flag: quote_above_public`).
+- Vendors see the commission in their agreement and in each offer. They never see the host's line price breakdown beyond their own job; hosts never see the vendor's rate or the commission.
+- Add-ons follow the same rule.
+- Exception: **cake from a Class A baker** carries no commission (paid directly to the baker, §1.6).
+
+### 1.2 Host planning fee
+- **Off for the pilot and the beta** (`planning_fee.enabled: false` in config). The package shows "MastiPop fee: $0".
+- The launch fee bands stay in config, unused until switched on:
+
+| Package total | Fee |
+|---|---|
+| under $500 | $50 |
+| $500 – $999.99 | $75 |
+| $1,000 and up | $100 |
+
+When the fee is on, it is recalculated whenever add-ons change the total.
+
+### 1.3 Price rules on a vendor package
+| Rule | Example | Formula |
+|---|---|---|
+| Flat | Lego workshop $350 up to 15 kids | price (cap enforced as eligibility) |
+| Tiered | $525 up to 15 kids, +$15 per extra kid | base + max(0, kids − cap) × extra |
+| Per head | Return gifts $6 per kid | kids × rate |
+| Hourly | Magician $120/h, 1.5 h minimum | rate × max(hours, minimum) |
+
+### 1.4 Building the one package
+1. Vendor-price budget = host budget − planning fee for that size (the fee is $0 while it's off; when on, iterate once if the fee band changes).
+2. **Must-haves first.** Every category or item the host marked *must have* is placed first, with its cheapest eligible package as a minimum. *Don't want* categories and items are never included. If must-haves alone break a **firm** budget, Mia says so plainly and shows what fits; nothing is silently dropped.
+3. Each other **included** category gets its cheapest eligible package as a minimum, then a share of the remainder by weight. Rating → weight: 1→0, 2→1, 3→2, 4→4, 5→7. A rating of 1 means "minimum only". A category budget the host marked **firm** is never exceeded; a **flexible** one may take up to its weight share.
+4. If minimums don't fit, drop the lowest-rated non-must-have category and tell the host what adding it back costs.
+5. Per category, choose the best eligible package under its target. Ties go to fit with the host's own ideas and must-haves, then style fit (Mia ranks photos against the theme), then reliability.
+6. Every line carries a **reason taken from the brief** ("From the photo you picked", "Eggless, as you asked", "You said the magician is a must").
+7. Add-ons: up to 2 upgrades and 1 downgrade per category, from the chosen vendor only.
+8. **Eligible** = the vendor serves the venue zip (or the tentative venue's zip), kids' ages and count fit, the venue meets the package's needs (power, space, surface, indoor/outdoor), the vendor is free that date and time of day, lead time ≥ days until the party, and the quote guard (§1.1) is clear.
+9. Default template by age: baby shower or 1st birthday → decor + cake lead. Age 3+ → an activity leads; decor is a simple add of about $200. The host's own ideas override the template.
+10. **Return gifts:** style is theme-based, generic, or "I'll buy them" (removes the cost, shows shopping links). Priced per head at the host's chosen per-gift range; the package shows the chosen gift plus one cheaper and one more special option from eligible vendors.
+11. **Cake:** in the package like any other line, at the baker's price plus delivery. Bakers with **CFO Class B or a retail/commercial permit** are paid through MastiPop with the normal commission. **CFO Class A** bakers are paid directly by the host (§1.6), no commission. Bakers with no permit are not eligible.
+
+### 1.5 Budget options (intake step 7)
+After priorities, code works out **3–4 budget options** for exactly what the host picked (for example: essentials, the full wish list, the full wish list with upgrades), each a range from eligible vendors' real price sheets. Mia says: *"For a party with everything you picked, packages usually come to $X–$Y."* Once at least **10 completed parties** exist, the basis switches to real host totals for similar parties, and only then may Mia say "families who planned a party like this spent…". Per-gift return-gift ranges (3 options) are worked out the same way.
+
+### 1.6 Class A baker: direct payment (pilot)
+- The package line says "Home baker, vetted by MastiPop. Paid directly to your baker."
+- After booking, the host sees a **Pay your baker** screen: the baker's display name, the amount and the Zelle details, available only after BOOKED and only for that payment. The host taps **I've paid**; the baker taps **Received** in the app. Both are logged; the cake job is confirmed when the baker confirms.
+- Schedule and amounts follow §2 on the cake line alone ⚠️ (default; open question R3).
+- The founder sees unconfirmed direct payments in the ledger. Zelle shows the payee's name; this exposure is accepted for Class A bakers only (`decisions.md`).
+
+### 1.7 Worked examples (use as test cases)
+| # | Input | Expected |
+|---|---|---|
+| P1 | One vendor, quote $1,000 | vendor offer $900; host line $1,000; fee $0 (off); host total $1,000; MastiPop earns $100 |
+| P2 | Activity only, quote $300 | vendor $270; host line $300; fee $0; host total $300; earns $30 |
+| P3 | Quote $299.50 | host line $300 (ceil dollar); vendor $269.55 |
+| P4 | Quote $400, recorded public price $350 | package not eligible; `quote_above_public` flag |
+| P5 | Fee bands with fee **on** | total $499.99 → $50; $500.00 → $75; $999.99 → $75; $1,000.00 → $100 |
+| P6 | Tiered $525 / 15 kids / +$15, 18 kids | $570 |
+| P7 | Hourly $120, min 1.5 h, 1 h asked | $180 |
+| P8 | Per head $6, 14 kids | $84 |
+| P9 | Weights: budget left $600, two categories rated 5 and 3 | shares 7:2 → $466.67 and $133.33 |
+| P10 | Class A cake $150 in a $1,000 package | host total $1,000; MastiPop collects $850; host pays baker $150 directly; commission on cake $0 |
+| P11 | Must-have magician $300, firm budget $250 | no package auto-built; Mia explains the gap and shows what fits |
+
+## 2. Host payments and cancellations (alpha: Zelle to MastiPop, recorded by hand)
+- Hold my date: **a tap in the alpha** (launch: $25 refundable, credited to the deposit).
+- **20% deposit at booking**, **50% at T−3**, **30% on party day** (due by 09:00 ⚠️ R2). The party-day amount is the remainder, so the three add up exactly.
+- Reminder for the T−3 payment at **T−4**; for the party-day payment, the evening of T−1.
+- Hosts pay MastiPop by Zelle; the founder records each payment in the ledger. Class A cake is paid to the baker directly (§1.6).
+- A failed or late payment alerts the founder. It never cancels the party on its own.
+
+**Cancellation by the host**
+| When | Result |
+|---|---|
+| Within 24 h of booking | full refund of the deposit |
+| After 24 h, before the T−3 payment | deposit kept; nothing more charged |
+| After the T−3 payment, before party day | refund 25% of the T−3 payment ⚠️ (default; open question R1) |
+| On party day | no refund; the party-day 30% is still owed |
+
+Vendors keep any payout already sent to them when a party is cancelled.
+
+**Worked examples ($1,000 host total)**
+| # | Case | Expected |
+|---|---|---|
+| M1 | Schedule | $200 at booking; $500 at T−3; $300 on party day |
+| M2 | Schedule, total $1,234.56 | $246.91; $617.28; $370.37 |
+| M3 | Cancel 10 h after booking | refund $200 |
+| M4 | Cancel at T−10 | refund $0; MastiPop keeps $200 |
+| M5 | Cancel at T−2 (paid $700) | refund $125 (default R1) |
+| M6 | Cancel on party day | refund $0; $300 still owed |
+
+## 3. Vendor payouts
+- **20%** of the vendor's amount **24 hours after the booking is confirmed** (after the host's free-cancel window).
+- **80%** on party day, after the vendor marks the job done **and** sends the setup photo, **and** the host's party-day payment is recorded. The founder can override the last condition with a reason.
+- If the party is cancelled, the vendor keeps any 20% already paid. Nothing more is owed.
+- Alpha: Zelle by hand. The ledger shows due items; the founder taps Mark paid, which sends `payout_sent`.
+
+## 4. Timers and windows
+| Rule | Value |
+|---|---|
+| Minimum notice for a new booking | 14 days |
+| Package prices valid | 7 days from when shown |
+| Promise to confirm vendors | Hold my date + 24 h, moved out of night hours |
+| Alert founder if a category is still open | 2 h before the promised time |
+| Vendor reply window | **4 daytime hours**; daytime = 8:00–21:00 PT |
+| Reminder to the vendor | halfway through the reply window |
+| Vendors asked per category | one at a time, up to **3** |
+| "Price too low" last call | next day 10:00 |
+| Two "price too low" taps for one kind of job | alert the founder to review that price sheet |
+| Vendor hold lasts | until the host books, or **48 h** after every vendor has confirmed (reminder to the host at 24 h) |
+| Photo-check round with the host | host asked at once; reminder at 12 daytime h; founder alerted at 24 h; vendor's hold is kept meanwhile |
+| Small changes allowed until | **T−7** (and only if the vendor can do them) |
+| Details/headcount check | T−7, 10:00 |
+| Host payment reminder / due | T−4 / T−3 (50%); T−1 evening / party day 09:00 (30%) |
+| Vendor 20% payout due | BOOKED + 24 h |
+| Reconfirm | T−1 10:00, reminder 15:00; no reply by 18:00 → founder calls; by 20:00 → backup vendor |
+| Arrival | no "Arrived" 20 min after the window opens → alert founder |
+| Feedback | T+2 |
+| Venue nudge | venue still tentative or pending 48 h after intake, then weekly until booked |
+| Saved package check-in (invite-first offer) | 48 h after save with no hold |
+
+**Daytime-hours examples (test cases)**
+| # | Ask sent | Reply-by |
+|---|---|---|
+| T1 | Sat 10:00 | Sat 14:00 |
+| T2 | Fri 19:00 | Sat 10:00 (2 h Fri + 2 h Sat) |
+| T3 | Sat 22:30 | Sun 12:00 |
+| T4 | Sun 20:30 | Mon 11:30 |
+
+## 5. Who sees what
+| Data | Host | Guest | Vendor | Founder |
+|---|---|---|---|---|
+| Vendor name, contact | ❌ (vendor type only, e.g. "Home baker, vetted by MastiPop"); exception: a Class A baker's display name and Zelle details on the Pay your baker screen after booking | ❌ | own | ✅ |
+| Vendor rate, commission | ❌ | ❌ | own | ✅ |
+| Host budget | own | ❌ | ❌ | ✅ |
+| Host contact | own | ❌ | **never** (Mia relays questions) | ✅ |
+| Full venue address | own | after RSVP, and only once the venue is booked | after the job is **booked** | ✅ |
+| Area/city | ✅ | ✅ | ✅ in the offer | ✅ |
+| Inspiration photos, theme, host notes | own | theme only | ✅ in the offer and the job | ✅ |
+| Guest list and allergies | own | own RSVP | counts and allergies only | ✅ |
+
+## 6. Inspiration photos and the photo check
+- Hosts are steered to **pick** photos from vendors' real portfolios. A picked photo is tagged to its vendor and needs no check when offered to that vendor.
+- A **host-uploaded** photo always needs the vendor's photo check before the job can be accepted: *as is*, *with changes* (exact comments), or *not this design* (what makes it hard). A vendor can't reject outright.
+- Mia takes the vendor's comments to the host, word for word in substance. She may show an **edited illustration** based on the comments (labelled "Illustration based on your vendor's notes"), or offer one of the vendor's own photos instead.
+- Accept unlocks only once the host agrees. The agreed version plus the list of agreed points is stored on the job and shown on the booked job.
+- The same check applies to any category that takes a reference photo: decor, cake designs, face-painting styles, return-gift crafts.
+
+## 7. Accounts and sign-in
+**Hosts:** no account to plan. Email is asked at "Save my package" or share; email and phone at booking. Sign-in is a code sent to the email.
+
+**Vendors:**
+- Sign-in is a 6-digit code to the verified phone (SMS), with email as the backup. Tell them where the code went.
+- Session lasts 60 days on that device. WhatsApp links use a single-use deep-link token that expires in 24 h and opens only that job.
+- Re-verify (a fresh code) before changing phone, email or payout details, and when signing in on a new device after 30+ days.
+- Codes: 6 digits, expire in 10 minutes, 5 tries, then a 15-minute lock.
+
+**Vendor P0: required before the first job offer**
+1. Full legal name (private) and display name (shown to hosts, e.g. "Priya S.")
+2. Verified mobile number (code)
+3. Verified email (code)
+4. Home ZIP and service area (miles or cities)
+5. At least one service with a price (rate card, import, or chat)
+6. Work proof: a link, or **3+ photos**. If the photos look too alike to show the vendor's range, Mia asks for a few more, naming what's missing (for example "a backdrop" or "an outdoor setup")
+7. Checkbox "I'm 18 or older"
+8. Tap "I agree" to the partner terms (10% commission, payout schedule, reply time, no direct deals)
+9. WhatsApp opt-in for job alerts (required for business-initiated templates)
+10. Bakers only: which permit they hold (CFO Class A · CFO Class B · retail/commercial permit · none), with a photo of it
+
+Collected at first accept, before the booking is confirmed: payout details (Zelle in the alpha). **ID check: the founder checks ID by hand in the alpha** (recorded as `id_checked_at`); Stripe Identity at first accept in the beta.
+
+## 8. Vendor onboarding status
+STARTED → PROFILE_DRAFT → TERMS_ACCEPTED → PRE_VETTED (Pass · Review · Not yet) → IN_REVIEW → APPROVED · NEEDS_INFO · DECLINED → ACTIVE (first job accepted). See `data-model.md`.
+
+## 9. Pre-vetting minimums (Mia's Pass)
+At least one complete service with a price; at least 3 photos per service showing some range; no unexplained photos found elsewhere online; Mia's quality average ≥ 3 of 5; quote not above the vendor's public price; category documents in place (bakers: CFO Class A or B, or a retail permit; jumpers: liability insurance; face paint: cosmetic-grade; slime: borax-free); inside the launch area; terms accepted. **Mia never approves. The founder does.**

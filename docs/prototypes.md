@@ -1,0 +1,42 @@
+# Prototypes: visual and behaviour reference
+
+The prototype **source files** live in `docs/prototypes/`, so Claude Code can read every screen, piece of copy, colour and interaction directly. No screenshots are needed. When the founder changes a prototype, refresh its file here (ask Claude in the MastiPop project to re-export it).
+
+**The flow docs win where a prototype differs.** Prototypes use sample data and fake logic; never copy their logic into the product.
+
+## Files
+| File | What it shows | Source (private link) |
+|---|---|---|
+| `docs/prototypes/host-app/Main.dc.html` | **Host website, preferred look**: Home led by Mia, intake chat (every widget), package screen, leave sheet, booked view, My party, invites | https://claude.ai/artifact/SX3zfw9jjXhsxGCidKExFZ |
+| `docs/prototypes/host-app/Guest.dc.html` | Guest RSVP page from an invite link | same |
+| `docs/prototypes/host-app/Explore.dc.html` | Explorer: no-account browsing, sample plan, save-your-party prompt | same |
+| `docs/prototypes/host-app/VendorWhatsApp.dc.html` | Mia's WhatsApp messages to vendors and the replies to each button (pre-pivot; see `message-templates.md` for current wording) | same |
+| `docs/prototypes/host-app/Logos.dc.html` | Logo and Mia avatar options (older colours) | same |
+| `docs/prototypes/vendor-app/Main.dc.html` | **Vendor app**: chat-first onboarding, reading a source, code check, profile draft, photos, prices, terms, home, job offer with host photos, photo check, booked job, earnings | https://claude.ai/artifact/KtJXiv3zuhP27Y5uwVWUXD |
+| `docs/prototypes/standalone/waitlist.html` | mastipop.com waitlist page (Nov 9). **Starting point for slice 1.** Opens in a browser. | — |
+| `docs/prototypes/standalone/vendor-app.html` | Exported, runnable build of the vendor prototype (opens in a browser) | — |
+| `docs/prototypes/standalone/vendor-app-oct.html` | Earlier vendor build (Netlify), before chat-first and photo check. History only. | https://mpop-xgyhu18736.netlify.app/ |
+| `docs/reference/vision-doc.md` | The full Vision, Architecture & Requirements doc (rev 98) as Markdown. Background; `docs/` wins. | https://claude.ai/artifact/2zyADupG9QxWNiAm3JUagy |
+| `docs/reference/*.pdf` | PDF exports (Vision doc of Oct 31, host prototype, vendor interview guide) | — |
+| `docs/reference/archive/` | Superseded Oct 15 "Party Agent" specs. Don't build from these. | — |
+
+## How to read a `.dc.html` file
+They're design-canvas components, not runnable pages on their own (they need the canvas runtime):
+- Markup is inside `<x-dc>`. Styles are inline. `{{name}}` is a value from `renderVals()` in the `<script type="text/x-dc">` block at the bottom.
+- `<sc-if value="{{x}}">` shows a block when `x` is true; `<sc-for list="{{items}}" as="m">` repeats it per item.
+- Screens are switched by a `screen` value in state (look for `s.home`, `s.offer`, `s.booked`, …). Each screen is one `<sc-if>` block.
+- The script's `fresh()` or constructor holds sample data and the copy; handlers like `accept`, `replyChanges` and `send` show the intended behaviour.
+
+Use them for layout, hierarchy, copy, states and interactions. Rebuild the UI as real components per `design-tokens.md`.
+
+## Known differences (docs win; founder is updating the prototypes)
+| Prototype | Shows | Build instead |
+|---|---|---|
+| Host `Main` | old intake order (occasion first) | venue first, flow 02 |
+| Host `Main` | "Book · $X today" card payment, 30% deposit, "Balance charged" at T−2 | Zelle, 20% / 50% at T−3 / 30% party day, recorded by hand (flow 03) |
+| Host `Main` | no fee line / no promise | "MastiPop fee: $0" and "You pay what vendors charge. No MastiPop fees for you." |
+| Host `Explore` | phone number and code to save a plan | email, flow 06 |
+| Host `Guest` | "Remind me" ticked by default; "one package in 24 hours" | unticked; package shown after intake, vendors confirmed within 24 h of hold |
+| Vendor `Main` | "MastiPop fee (7%)", "paid after the party" | 10% commission; 20% 24 h after booking, 80% after the setup photo |
+| Vendor `Main` | no baker permit question | flow 05 step 8a |
+| `waitlist.html` | emoji, food line, "Pay a small deposit", pink Mia, ZIP/event/when form | flow 01 |

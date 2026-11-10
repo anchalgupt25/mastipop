@@ -1,0 +1,327 @@
+# Setup: tools and accounts
+
+> Status: complete for the alpha, Nov 10, 2026. Prices are approximate at the time of writing; check each service's pricing page when you sign up.
+
+**Golden rule for keys:** never paste a key, password or token into the Claude chat. When a key is needed, Claude tells you which file or settings screen to paste it into yourself. Local keys go in `.env.local`, which git ignores; live keys go in Vercel → Project → Settings → Environment Variables.
+
+**Use your MastiPop email** (§4) for every account below once it exists. Until then, use the email you use for GitHub, and change it later.
+
+## Order and what each is for
+
+⏳ = long approval time, **start this week** even though the slice that uses it is later.
+
+| # | Service | What it does for MastiPop | First needed | Cost at alpha scale | When to do it |
+|---|---|---|---|---|---|
+| 1 | GitHub | holds the code; every slice is a pull request | Phase 3 | free | ✅ done; sign this Mac in (§1) |
+| 1 | Mac tools (Homebrew, Node, pnpm, GitHub CLI) | run and test the code on your Mac | Phase 3 push | free | **now** (§1) |
+| 2 | Docker Desktop | runs a private local database for development and tests | slice 0 | free | **now** (§2) |
+| 3 | Domain mastipop.com + DNS | the web address; DNS records tell the internet where the site and email live | slice 1 | about $12–20/year | **now** (§3) |
+| 4 | Business email (Google Workspace) | hello@mastipop.com on the site footer; Meta checks it during business verification | ⏳ for Meta | about $7–8/user/month | **now** (§4) |
+| 5 | Meta business portfolio + business verification | required for the WhatsApp Business sender and its display name | ⏳ slice 4 | free | **start now**, takes days to 2 weeks (§5) |
+| 6 | Twilio account, WhatsApp sender, templates | WhatsApp job alerts to vendors and updates to booked hosts | ⏳ slice 4 | number about $1.15/month; WhatsApp a fraction of a cent to a few cents per message | **start now** after §5 (§6) |
+| 7 | Supabase (2 projects) | the database, photo storage and data rules | slice 1 | free; Pro about $25/month once the pilot is live | before slice 1 (§7) |
+| 8 | Vercel | puts the site online; a preview link for every pull request | slice 1 | free (Hobby); Pro $20/month before the public launch | before slice 1 (§8) |
+| 9 | Resend | sends email: waitlist confirmations, sign-in codes, package and booking emails | slice 1 | free up to 3,000 emails/month (100/day) | before slice 1 (§9) |
+| 10 | PostHog | counts each step of every flow (funnels), with no tracking cookies | slice 1 | free up to 1M events/month | before slice 1 (§10) |
+| 11 | Twilio Verify | sends and checks vendor sign-in codes by SMS | slice 2 | about $0.05 per code plus SMS fees | at slice 2 (§11) |
+| 12 | Anthropic API | Mia | slice 2 | pay as you go; expect $20–60/month in the alpha, capped by your limit | at slice 2 (§12) |
+| 13 | Sentry | tells us when something breaks | slice 11 (can be earlier) | free (5,000 errors/month) | at slice 11 (§13) |
+| 14 | Meta developer app (Instagram/Facebook login) | lets Mia read a vendor's Instagram/Facebook with their permission | after slice 3 | free | when convenient; review takes weeks, not urgent (§14) |
+
+**What Claude needs from you right now:** nothing for slice 0 (it runs entirely on your Mac with fake email, SMS, WhatsApp and Mia). For slice 1: the Supabase, Resend and PostHog values in §7, §9 and §10, and access to the domain's DNS (§3). Everything else stays on the fake adapters until its slice.
+
+**Question for you:** is MastiPop a registered business (an LLC or similar)? Meta business verification (§5) needs the legal name, address and one official document, such as the formation certificate or the IRS EIN letter.
+
+---
+
+## 1. Tools on this Mac (about 15 minutes)
+
+Your Mac (Apple Silicon, macOS 26) already has git. It still needs Homebrew (an installer for developer tools), Node (runs the code), pnpm (installs the code's libraries) and the GitHub CLI (`gh`, lets this Mac push to your GitHub repo).
+
+1. Open **Terminal** (press Cmd + Space, type `Terminal`, press Return).
+2. Install Homebrew. Paste this line, press Return, and type your Mac password when asked. The password doesn't show as you type; that's normal.
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+3. When it finishes, it prints **Next steps** with two commands. Run them. They're usually these two:
+   ```bash
+   echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+   ```
+   ```bash
+   eval "$(/opt/homebrew/bin/brew shellenv)"
+   ```
+4. Install Node, pnpm and the GitHub CLI:
+   ```bash
+   brew install node@22 pnpm gh
+   ```
+   Then make Node 22 the default:
+   ```bash
+   brew link --overwrite node@22
+   ```
+5. Check that they worked. Each line should print a version number:
+   ```bash
+   node --version && pnpm --version && gh --version
+   ```
+6. Sign in to GitHub from this Mac:
+   ```bash
+   gh auth login
+   ```
+   Answer the questions with the arrow keys and Return:
+   - Where do you use GitHub? **GitHub.com**
+   - Preferred protocol? **HTTPS**
+   - Authenticate Git with your GitHub credentials? **Yes**
+   - How would you like to authenticate? **Login with a web browser**
+   - It shows an 8-character code. Copy it, press Return, and a browser opens. Sign in as **anchalgupt25**, paste the code, and click **Authorize**.
+   - Back in Terminal you'll see "Logged in as anchalgupt25".
+
+Then tell Claude "tools installed". Claude checks everything and pushes the first commit.
+
+## 2. Docker Desktop (about 10 minutes, plus a ~2 GB download)
+
+**Why:** MastiPop's database (Supabase) runs as a private copy on your Mac for development and tests. Docker is what runs it. Nothing in it is ever public. It's free for MastiPop (under 250 staff and $10M revenue).
+
+1. Go to https://www.docker.com/products/docker-desktop/ and click **Download for Mac – Apple Silicon**.
+2. Open the downloaded `Docker.dmg`. Drag the Docker whale onto **Applications**.
+3. Open **Docker** from Applications. Click **Accept** on the service agreement.
+4. Choose **Use recommended settings** and type your Mac password.
+5. If it asks you to sign in or fill in a survey, click **Skip**. No Docker account is needed.
+6. Wait until the whale icon in the top menu bar stops animating. Click it: it should say **Docker Desktop is running**.
+7. Check it in Terminal:
+   ```bash
+   docker run hello-world
+   ```
+   You should see "Hello from Docker!"
+
+Settings: Docker Desktop → Settings → General → leave **Start Docker Desktop when you sign in** ticked. Default memory is fine. Docker must be running whenever you run `pnpm dev`, `pnpm test` or `pnpm db:reset`.
+
+## 3. Domain and DNS: mastipop.com (about 10 minutes)
+
+**What it's for:** DNS is the domain's address book. We'll add records to it for the website (Vercel), email you receive (Google Workspace) and email we send (Resend).
+
+1. **If you already own mastipop.com:** find where you bought it (search your email for "mastipop.com" receipts: GoDaddy, Namecheap, Squarespace, Cloudflare…). Sign in there and check you can see the **DNS** or **DNS records** page for mastipop.com. Tell Claude the registrar's name.
+2. **If you don't own it yet:** buy it at https://www.cloudflare.com/products/registrar/ (at-cost price, about $10–12/year, free DNS). Turn on **auto-renew**.
+3. **Either way:**
+   - Turn on **two-factor sign-in** at the registrar.
+   - Turn on **domain lock / transfer lock**.
+   - Keep WHOIS **privacy** on.
+4. Tell Claude whether you own mastipop.ai (open question R4).
+
+DNS changes come from Claude as an exact list (type, name, value) when each service needs them. You paste each one into the registrar's DNS page. Most take effect within an hour.
+
+## 4. Business email on mastipop.com (about 20 minutes) ⏳
+
+**What it's for:** a real address on the domain (for example `aanchal@mastipop.com`, with `hello@mastipop.com` as an alias for the site footer). Meta's business verification is faster with an email on the website's own domain. Using it everywhere also makes your accounts look legitimate.
+
+1. Go to https://workspace.google.com and click **Get started**.
+2. Business name: **MastiPop**. Number of employees: **Just you**. Region: **United States**.
+3. "Does your business have a domain?" → **Yes, I have one I can use** → `mastipop.com`.
+4. Create your user: for example `aanchal@mastipop.com`. Choose the **Business Starter** plan.
+5. Google asks you to **verify the domain**: it shows a TXT record. Add it at your registrar (§3), then click **Verify**.
+6. Google shows **MX records**. Add them at your registrar too. This makes email arrive at Google.
+7. In Admin console → Users → your user → **Add alternate email**: `hello`. Mail to hello@mastipop.com now reaches you.
+8. Turn on 2-step verification for this account.
+
+## 5. Meta business portfolio and business verification ⏳ (start this week; days to 2 weeks)
+
+**What it's for:** WhatsApp Business messages are sent under a verified business. Meta checks the business is real before approving the "MastiPop" display name and higher sending limits.
+
+1. Go to https://business.facebook.com and sign in with your personal Facebook account (Meta requires one; it isn't shown to vendors).
+2. **Create a business portfolio**:
+   - Business name: **MastiPop** (or the legal name, if different)
+   - Your name
+   - Business email: your mastipop.com address
+3. Go to **Settings → Business info** and fill in the legal name, address, phone and website `https://mastipop.com`.
+4. Go to **Settings → Security Centre → Business verification → Start verification**. Have ready: the legal business name and address, and one document (formation certificate, EIN letter, or a utility or bank statement in the business name). Choose **email verification** with your mastipop.com address if offered.
+5. Turn on two-factor authentication for the portfolio (Security Centre).
+
+Meta reviews the website too, so getting the waitlist live (slice 1) helps. You can submit before that; if they reject it, resubmit once the site is up.
+
+## 6. Twilio account and the WhatsApp sender ⏳ (start after §5 is submitted)
+
+**What it's for:** Twilio sends our WhatsApp messages (and the SMS codes in §11). Vendors get job alerts from a WhatsApp number named "MastiPop".
+
+1. Go to https://www.twilio.com/try-twilio and sign up with your mastipop.com email. Verify your email and phone.
+2. Answer the onboarding questions:
+   - Product: **WhatsApp** and **Verify**
+   - Use case: **Alerts & notifications**
+   - Coding: **With code**
+3. **Upgrade** the account (Console → Admin → Account billing → Upgrade). Add a card and $20 of credit. Trial accounts can only message verified numbers.
+4. Turn on two-factor authentication (Console → User settings).
+5. **Buy a number:** Console → Phone Numbers → Buy a number → United States, a local number, with **SMS** and **Voice** ticked, about $1.15/month. This becomes MastiPop's WhatsApp number. Never put it on a personal WhatsApp app.
+6. **Register the WhatsApp sender:** Console → Messaging → Senders → **WhatsApp senders → Create new sender**.
+   - Choose the number from step 5.
+   - Follow the Meta pop-up: pick your MastiPop business portfolio (§5), create a WhatsApp Business account, set the display name **MastiPop**, category **Event planning / Services**, and verify the number with the code Meta sends to it (Twilio shows it in Console → Phone Numbers → that number → Messaging logs, or the call log).
+7. Once the sender shows **Online**, tell Claude. Claude then prepares the exact templates from `docs/message-templates.md` and walks you through submitting each one as a **Utility** template in Twilio's **Content Template Builder**. Approval is usually within 24–48 hours.
+
+**Values Claude needs, at slice 4:**
+
+| Value | Where | `.env` name |
+|---|---|---|
+| Account SID | Console home | `TWILIO_ACCOUNT_SID` |
+| API key SID and secret | Console → Account → API keys & tokens → Create API key (Standard, name "mastipop-prod") | `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` |
+| WhatsApp sender number | Messaging → Senders | `TWILIO_WHATSAPP_FROM` |
+
+## 7. Supabase (about 5 minutes; needed by slice 1)
+
+**What it's for:** the database (waitlist, vendors, bookings and everything else), file storage for photos, and the data rules that keep each person's data private.
+
+We use **two cloud projects**, so that test builds never touch real families' data:
+- `mastipop-staging`: used by Vercel preview links, so you can try each slice before accepting it.
+- `mastipop-prod`: the real mastipop.com.
+
+The free plan allows 2 projects. A free project pauses after 7 days with no activity. Before the pilot starts, we move prod to Pro (about $25/month), which never pauses and has daily backups.
+
+1. Go to https://supabase.com and click **Start your project**.
+2. Click **Continue with GitHub** and authorise as anchalgupt25.
+3. Create an organisation:
+   - Name: **MastiPop**
+   - Type: **Company**
+   - Plan: **Free**
+4. Create the first project:
+   - Name: `mastipop-staging`
+   - Database password: click **Generate a password**, then save it in your password manager (for example Apple Passwords) under "Supabase mastipop-staging".
+   - Region: **West US (North California)**
+   - Leave every other option at its default, and click **Create new project**. It takes about 2 minutes.
+5. Repeat for `mastipop-prod`, with its own generated password.
+6. Account → Security: turn on two-factor authentication.
+
+**Values Claude needs at slice 1, per project (don't copy them yet):**
+
+| Value | Where in Supabase | `.env` name |
+|---|---|---|
+| Project URL | Project Settings → Data API | `NEXT_PUBLIC_SUPABASE_URL` |
+| Publishable (anon) key | Project Settings → API Keys | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| Secret (service role) key | Project Settings → API Keys | `SUPABASE_SECRET_KEY` |
+| Connection string, transaction pooler | **Connect** button at the top → Transaction pooler | `DATABASE_URL` |
+| Connection string, session pooler (for migrations) | **Connect** → Session pooler | `DATABASE_URL_MIGRATIONS` |
+| JWT signing secret (slice 2) | Project Settings → JWT Keys | `SUPABASE_JWT_SECRET` |
+
+## 8. Vercel (about 5 minutes; needed by slice 1)
+
+**What it's for:** it puts the website, vendor app and ops console online. It rebuilds the site every time code is merged, and gives every pull request its own preview link you can open on your phone.
+
+1. Go to https://vercel.com/signup.
+2. Plan type: choose **Hobby** (free). We switch to Pro before mastipop.com goes public.
+3. Your name: your own name (it's only shown on your account).
+4. Click **Continue with GitHub** and authorise as anchalgupt25.
+5. If Vercel asks you to import a Git repository, **skip it for now**. At slice 1 Claude walks you through importing `anchalgupt25/mastipop`. When GitHub then asks which repositories Vercel may see, choose **Only select repositories → mastipop**.
+
+**Values Claude needs:** none. The Supabase, Resend and PostHog values get pasted into Vercel → Project → Settings → Environment Variables at slice 1. Production uses the prod values; Preview uses the staging values.
+
+## 9. Resend (about 15 minutes; needed by slice 1)
+
+**What it's for:** every email MastiPop sends. Sending from your own domain, with the records below, keeps emails out of spam.
+
+1. Go to https://resend.com/signup and sign up with your mastipop.com email (or GitHub). Turn on two-factor authentication.
+2. **Domains → Add domain**:
+   - Domain: `mastipop.com`
+   - Region: **North Virginia (us-east-1)**
+3. Resend shows 3–4 DNS records (MX and TXT on a `send` subdomain, and a DKIM TXT record). Add each at your registrar (§3) exactly as shown, then click **Verify DNS records**. They don't clash with Google Workspace's records.
+4. Also add this DMARC record at your registrar if you don't have one: type **TXT**, name `_dmarc`, value `v=DMARC1; p=none;`
+5. **API keys → Create API key** twice:
+   - `mastipop-staging`, permission **Sending access**, domain mastipop.com
+   - `mastipop-prod`, the same
+
+**Values Claude needs at slice 1:**
+
+| Value | `.env` name |
+|---|---|
+| API key (staging or prod) | `RESEND_API_KEY` |
+| From address, `MastiPop <hello@mastipop.com>` | `EMAIL_FROM` |
+
+Dev and test builds never send real email: `SEND_MODE` stays `log` unless it's set to `live` in production.
+
+## 10. PostHog (about 5 minutes; needed by slice 1)
+
+**What it's for:** counts each step of every flow (for example "waitlist viewed → form started → submitted"), so we measure conversion instead of guessing. We use it with no tracking cookies, and it respects Do Not Track.
+
+1. Go to https://us.posthog.com/signup. Choose **US Cloud**. Sign up with your mastipop.com email.
+2. Organisation: **MastiPop**. Project: **MastiPop**.
+3. Skip the install wizard (Claude adds it in code).
+4. Project settings:
+   - **Session replay:** off. We don't record screens where children's names appear.
+   - **Discard client IP data:** on.
+5. Turn on two-factor authentication (Account settings).
+
+**Values Claude needs at slice 1:**
+
+| Value | Where | `.env` name |
+|---|---|---|
+| Project API key (starts `phc_`; safe to be public) | Project settings → Project API key | `NEXT_PUBLIC_POSTHOG_KEY` |
+| Host, `https://us.i.posthog.com` | — | `NEXT_PUBLIC_POSTHOG_HOST` |
+
+## 11. Twilio Verify (about 5 minutes; slice 2)
+
+**What it's for:** sends vendor sign-in codes by SMS and checks them. Verify uses Twilio's own pre-registered senders, so we don't need the weeks-long US "A2P 10DLC" texting registration.
+
+1. Console → **Verify → Services → Create new**.
+2. Friendly name: **MastiPop**. This appears in the text: "Your MastiPop verification code is…".
+3. Verification channels: **SMS** only (email codes go through Resend).
+4. Settings:
+   - Code length: **6**
+   - Code expiry: **10 minutes**
+   - Max check attempts: **5**
+5. **Fraud Guard:** on.
+6. **Geo permissions:** United States only.
+
+| Value | `.env` name |
+|---|---|
+| Service SID (starts `VA`) | `TWILIO_VERIFY_SERVICE_SID` |
+
+## 12. Anthropic API, with spend limits (about 10 minutes; slice 2)
+
+**What it's for:** Mia. All calls go through one function in the code, and every call is logged with its cost.
+
+1. Go to https://console.anthropic.com and sign up with your mastipop.com email. Turn on two-factor authentication.
+2. **Settings → Billing:** add a card and buy $25 of credits. Leave **auto-reload off** for now.
+3. **Settings → Workspaces → Create workspace** twice:
+   - `mastipop-dev`, monthly **spend limit $50**
+   - `mastipop-prod`, monthly **spend limit $100**
+4. **Settings → Limits:** set an organisation-wide monthly limit of **$150** and an email alert at 50% and 80%.
+5. Inside each workspace: **API keys → Create key** (`mastipop-dev-key`, `mastipop-prod-key`).
+
+| Value | `.env` name |
+|---|---|
+| API key for that workspace | `ANTHROPIC_API_KEY` |
+
+## 13. Sentry (about 5 minutes; slice 11, earlier if you like)
+
+**What it's for:** emails us when something breaks on the site, with enough detail to fix it.
+
+1. Go to https://sentry.io/signup. Choose the **Developer** (free) plan and the **US** data region.
+2. Organisation: `mastipop`. Create a project, platform **Next.js**, name `mastipop-web`.
+3. Settings → Security & Privacy: turn on **Data scrubber** and **Use default scrubbers**.
+
+| Value | Where | `.env` name |
+|---|---|---|
+| DSN | Project settings → Client keys | `NEXT_PUBLIC_SENTRY_DSN` |
+| Auth token (for uploading code maps) | Settings → Auth tokens → Create | `SENTRY_AUTH_TOKEN` |
+
+## 14. Meta developer app for Instagram and Facebook login (when convenient; not urgent)
+
+**What it's for:** once approved, a vendor can tap "Connect Instagram" and Mia reads their posts with permission. It only works for Instagram **professional** (business or creator) accounts, and Meta's app review takes several weeks. Until then Mia reads public posts and pages the vendor shares, websites, photos and rate cards.
+
+When you're ready, tell Claude. The review needs a working screen recording of the connect flow, so Claude builds that screen first (after slice 3) and then walks you through https://developers.facebook.com → **Create app** → use case **"Manage messaging and content on Instagram"** → submit for review.
+
+| Value | `.env` name |
+|---|---|
+| App ID and app secret | `META_APP_ID`, `META_APP_SECRET` |
+
+---
+
+## All `.env` names in one place
+| Name | Service | Slice |
+|---|---|---|
+| `SEND_MODE` (`log` everywhere except production's `live`) | — | 0 |
+| `NEXT_PUBLIC_SITE_URL` | — | 1 |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `DATABASE_URL_MIGRATIONS` | Supabase | 1 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend | 1 |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | PostHog | 1 |
+| `SUPABASE_JWT_SECRET` | Supabase | 2 |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID` | Twilio | 2 |
+| `ANTHROPIC_API_KEY` | Anthropic | 2 |
+| `TWILIO_WHATSAPP_FROM` | Twilio | 4 |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
+| `META_APP_ID`, `META_APP_SECRET` | Meta | after 3 |
+
+Slice 0 adds `.env.example` to the repo with every name above and no values.

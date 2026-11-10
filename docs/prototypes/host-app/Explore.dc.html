@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore without signing up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23302A}a:hover{color:#2F4A3A}
+button{font-family:'Figtree',sans-serif}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #FBF7F1; color: #23302A; font-family: 'Figtree', sans-serif; overflow: hidden; box-sizing: border-box">
+
+<header style="height: 60px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{back}}" aria-label="Back" style="width: 44px; height: 44px; margin-left: -12px; border: none; background: transparent; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+</sc-if>
+<span role="img" aria-label="mastipop" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.78px; line-height: 1; white-space: nowrap"><span aria-hidden="true">mastip</span><svg width="13.5" height="19.8" viewBox="0 0 14.6 21.3" aria-hidden="true" style="vertical-align: -6.2px; margin: 0 0.4px"><circle cx="7.28" cy="7.28" r="7.28" fill="#E98C7A"></circle><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"></circle><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#23302A" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg><span aria-hidden="true">p</span></span>
+<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{openSignIn}}" style="min-height: 40px; padding: 0 14px; border: 1px solid #E3D8C8; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 14px; font-weight: 600; cursor: pointer">Sign in</button>
+</sc-if>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ false }}">
+<span style="width: 34px; height: 34px; border-radius: 999px; background: #DCE9DD; color: #2F4A3A; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center">P</span>
+</sc-if>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 4px 16px 32px 16px; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 30px; padding: 20px 18px 18px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 44px; height: 44px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><circle cx="4" cy="4" r="3.2" fill="#FFFFFF"></circle><circle cx="13" cy="4" r="3.2" fill="#FFFFFF"></circle><circle cx="22" cy="4" r="3.2" fill="#FFFFFF"></circle></svg></span>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 17px">Mia</span><span style="font-size: 13px; color: #6A6C64">Party planner · no sign-up needed to chat</span></span>
+</div>
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 27px; line-height: 1.15; letter-spacing: -0.5px">Just looking? Ask me anything about planning a party.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{asks}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.pick}}" style="min-height: 40px; padding: 8px 14px; border: none; border-radius: 999px; background: #F3ECE0; color: #23302A; font-size: 14px; font-weight: 600; cursor: pointer">{{a.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{startChat}}" style="min-height: 52px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16px; cursor: pointer">Plan a party with Mia</button>
+</section>
+
+<button onClick="{{openSample}}" style="position: relative; overflow: hidden; border: none; border-radius: 28px; background: #FBE3B5; padding: 18px; text-align: left; color: #23302A; cursor: pointer; display: flex; flex-direction: column; gap: 6px">
+<svg width="358" height="40" viewBox="0 0 358 40" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 30 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M20 7h20l-10 18z" fill="#E98C7A"></path><path d="M90 14h20l-10 18z" fill="#7FA58A"></path><path d="M168 17h20l-10 18z" fill="#8DB7D3"></path><path d="M246 14h20l-10 18z" fill="#E98C7A"></path><path d="M318 7h20l-10 18z" fill="#7FA58A"></path></svg>
+<span style="position: relative; padding-top: 26px; font-size: 13.5px; font-weight: 700; color: #6A5328">See a real plan</span>
+<span style="position: relative; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; line-height: 1.05; letter-spacing: -0.6px">A trucks party for a 3-year-old, start to finish</span>
+<span style="position: relative; font-size: 14px; color: #4A4F49">What Mia asked, the package she built, and the day itself</span>
+</button>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px">How it works</h2>
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; align-items: flex-start; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 16px">
+<span style="{{st.numStyle}}">{{st.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15.5px; font-weight: 700">{{st.title}}</span><span style="font-size: 13.5px; line-height: 1.4; color: #6A6C64">{{st.body}}</span></span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px">Questions parents ask</h2>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 0 16px">
+<sc-for list="{{faqs}}" as="f" hint-placeholder-count="4">
+<div style="border-bottom: 1px solid #F3ECE2">
+<button onClick="{{f.toggle}}" aria-expanded="{{f.expanded}}" style="width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: transparent; padding: 0; color: #23302A; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left">{{f.q}}<span style="{{f.chevStyle}}">+</span></button>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 14px 0; font-size: 14px; line-height: 1.5; color: #4A4F49">{{f.a}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isSample}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 16px 32px 16px; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: flex-start; font-size: 12.5px; font-weight: 700; background: #F3ECE0; padding: 5px 10px; border-radius: 999px">Sample plan · names changed</span>
+<div style="border-radius: 28px; background: #FBE3B5; padding: 20px 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #3C4A41">Trucks theme · 20 kids, 25 adults · clubhouse</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.02; letter-spacing: -1px">Mira turns 3</span>
+<span style="font-size: 14px; color: #3C4A41">Planned in one chat · package ready the next day</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 4px 16px">
+<sc-for list="{{sampleItems}}" as="p" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid #F3ECE2">
+<span style="{{p.thumb}}"></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 700; color: #6A6C64">{{p.cat}}</span><span style="font-size: 15px; font-weight: 600">{{p.title}}</span></span>
+</div>
+</sc-for>
+<div style="display: flex; justify-content: space-between; padding: 14px 0; font-size: 14.5px"><span style="color: #6A6C64">One price, everything included</span><span style="font-weight: 700">[Sample price]</span></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 700">What Mia handled</span>
+<sc-for list="{{handled}}" as="h" hint-placeholder-count="4">
+<span style="display: flex; gap: 10px; font-size: 14px; line-height: 1.4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E7F67" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>{{h.t}}</span>
+</sc-for>
+</div>
+<button onClick="{{startChat}}" style="min-height: 54px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16.5px; cursor: pointer">Plan mine with Mia</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isChat}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 24px 16px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column">
+<sc-if value="{{m.isMia}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<span style="width: 30px; height: 30px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><circle cx="3" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="9" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="15" cy="3" r="2.3" fill="#FFFFFF"></circle></svg></span>
+<div style="max-width: 86%; background: #FFFFFF; border: 1px solid #EFE7DB; font-size: 15.5px; line-height: 1.5; padding: 12px 15px; border-radius: 20px 20px 20px 6px">{{m.text}}</div>
+</div>
+</sc-if>
+<sc-if value="{{m.isMe}}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 84%; background: #2F4A3A; color: #FFFFFF; font-size: 15.5px; line-height: 1.45; padding: 12px 16px; border-radius: 20px 20px 6px 20px">{{m.text}}</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{showSaveCard}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1.5px solid #2F4A3A; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">Save your party</span>
+<span style="font-size: 14px; line-height: 1.45; color: #4A4F49">So I can send your package on WhatsApp and you can pick up where you left off. Just your number, no password.</span>
+<label for="xPhone" style="font-size: 13px; font-weight: 600; color: #6A6C64">Mobile number</label>
+<input id="xPhone" type="tel" value="{{phone}}" onChange="{{phoneChange}}" placeholder="(555) 000-0000" autocomplete="tel" style="height: 48px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+<button onClick="{{sendCode}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Text me a code</button>
+<button onClick="{{later}}" style="min-height: 40px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 14.5px; cursor: pointer">Keep chatting first</button>
+</div>
+</sc-if>
+<sc-if value="{{showCode}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1.5px solid #2F4A3A; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<label for="xCode" style="font-size: 13px; font-weight: 600; color: #6A6C64">6-digit code sent to {{phoneShown}}</label>
+<input id="xCode" type="text" inputmode="numeric" value="{{code}}" onChange="{{codeChange}}" placeholder="000000" autocomplete="one-time-code" style="height: 48px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 20px; letter-spacing: 6px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+<button onClick="{{verify}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Save my party</button>
+</div>
+</sc-if>
+<sc-if value="{{showChips}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-left: 38px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="min-height: 44px; padding: 10px 16px; border-radius: 18px; border: 1px solid #E3D8C8; background: #FFFFFF; color: #23302A; font-size: 14.5px; font-weight: 500; cursor: pointer; text-align: left">{{c.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #DCE9DD; border-radius: 18px; padding: 12px 14px; font-size: 14px; line-height: 1.45">Saved. From here the app works exactly like the host board: the brief, package, booking and invites.</div>
+</sc-if>
+</div>
+</sc-if>
+
+</main>
+
+<sc-if value="{{signInOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(35,48,42,0.38)">
+<button onClick="{{closeSignIn}}" aria-label="Close" style="flex: 1; border: none; background: transparent; cursor: pointer"></button>
+<div style="background: #FBF7F1; border-radius: 30px 30px 0 0; padding: 12px 20px 26px 20px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 40px; height: 5px; border-radius: 999px; background: #DCD1C1; align-self: center"></span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.5px; padding-top: 6px">Welcome back</span>
+<span style="font-size: 14.5px; line-height: 1.45; color: #4A4F49">Enter your number and we'll text you a code. Your parties, and any you've RSVP'd to, show up right away.</span>
+<input type="tel" aria-label="Mobile number" placeholder="(555) 000-0000" style="height: 50px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+<button onClick="{{closeSignIn}}" style="min-height: 54px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16.5px; cursor: pointer">Text me a code</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { screen: 'home', prev: 'home', faq: -1, msgs: [], turn: 0, save: 'none', phone: '', code: '', signInOpen: false };
+  }
+  chat(seed) {
+    const msgs = [{ me: false, t: 'Hi, I’m Mia! No sign-up needed. What are we celebrating?' }];
+    if (seed) msgs.push({ me: true, t: seed }, { me: false, t: this.answer(seed) });
+    this.setState({ screen: 'chat', prev: this.state.screen, msgs, turn: seed ? 1 : 0, save: 'none' });
+  }
+  answer(t) {
+    const x = t.toLowerCase();
+    if (/cost|price|budget/.test(x)) return 'It depends on guests and what matters most to you. Tell me roughly how many people and your budget, and I’ll show what fits. You never pay more than the budget you set.';
+    if (/how|work/.test(x)) return 'You tell me about the party, I build one package within your budget from vetted local vendors, and I handle every vendor once you book. Want to try? What are we celebrating?';
+    if (/baby shower/.test(x)) return 'Lovely! When is it, and roughly how many guests?';
+    return 'Love it! When is the big day, and roughly how many guests?';
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => this.setState(p);
+    const send = (t) => {
+      const st = this.state;
+      const msgs = st.msgs.concat([{ me: true, t }]);
+      const turn = st.turn + 1;
+      if (turn >= 2 && st.save === 'none') {
+        msgs.push({ me: false, t: 'Great, I’ve got the basics of your party. Want me to save it? I’ll need a way to send you the package.' });
+        this.setState({ msgs, turn, save: 'ask' });
+      } else {
+        msgs.push({ me: false, t: turn === 1 ? this.answer(t) : 'Perfect. What budget feels comfortable, not counting venue and food?' });
+        this.setState({ msgs, turn });
+      }
+    };
+    const chipSets = [
+      ['1st birthday', 'Kid’s birthday', 'Baby shower'],
+      ['Dec 13, about 30 guests', 'Early March, around 40 people'],
+      ['Around $1,500', 'Around $2,500', 'Not sure yet']
+    ];
+    const faqs = [
+      ['Do I need to sign up to try it?', 'No. You can look around and chat with Mia first. We only ask for your number when you want to save your party and get your package.'],
+      ['When do I pay?', 'Nothing until you book. Then a 30% deposit, and the rest 2 days before the party.'],
+      ['Who are the vendors?', 'Home-based and local South Bay decorators, bakers, photographers and entertainers we vet ourselves. MastiPop coordinates all of them for you.'],
+      ['Can I change things after booking?', 'Small changes until 7 days before, if your vendor can do it, like a cake message or a few more kids.']
+    ];
+    return {
+      isHome: s.screen === 'home', isSample: s.screen === 'sample', isChat: s.screen === 'chat',
+      showBack: s.screen !== 'home', back: () => set({ screen: s.screen === 'chat' ? s.prev : 'home' }),
+      signedOut: s.save !== 'done', signedIn: s.save === 'done',
+      openSignIn: () => set({ signInOpen: true }), closeSignIn: () => set({ signInOpen: false }), signInOpen: s.signInOpen,
+      asks: ['What does a party cost?', 'How does it work?', 'Baby shower ideas'].map((label) => ({ label, pick: () => this.chat(label) })),
+      startChat: () => this.chat(null),
+      openSample: () => set({ screen: 'sample' }),
+      steps: [
+        ['1', 'Tell Mia about your party', 'Type or send a voice note. She asks only what she needs.'],
+        ['2', 'Get one package in 24 hours', 'Real vendors, real photos, one price within your budget.'],
+        ['3', 'Book, and Mia runs the day', 'Reminders, setup photos, invites and RSVPs, all here.']
+      ].map(([n, title, body], i) => ({ n, title, body, numStyle: 'width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; background: ' + ['#FCE7C3', '#F9DAD2', '#DCE9DD'][i] })),
+      faqs: faqs.map(([q, a], i) => ({ q, a, open: s.faq === i, expanded: s.faq === i ? 'true' : 'false',
+        chevStyle: 'font-size: 22px; font-weight: 500; color: #6A6C64; transition: transform 0.2s; transform: rotate(' + (s.faq === i ? '45' : '0') + 'deg)',
+        toggle: () => set({ faq: this.state.faq === i ? -1 : i }) })),
+      sampleItems: [
+        ['Decor', 'Trucks balloon arch, backdrop and cake table', '#C7D9BE'],
+        ['Cake', 'Two-tier trucks cake, eggless', '#E6D3BE'],
+        ['Photography', 'Candid photos, 2 hours', '#DCE1E6'],
+        ['Activities', 'Magician show, 45 minutes', '#D8E8DA'],
+        ['Return gifts', 'Trucks craft kit for each kid', '#F4E1C2']
+      ].map(([cat, title, bg]) => ({ cat, title, thumb: 'width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: ' + bg })),
+      handled: ['Five vendors booked and briefed with the family’s photos', 'Reminders and reconfirmations', 'Setup photos on the day', 'Invites and RSVPs for 40 guests'].map((t) => ({ t })),
+      msgs: s.msgs.map((m) => ({ isMia: !m.me, isMe: m.me, text: m.t })),
+      showChips: s.save === 'none' || s.save === 'later',
+      chips: (chipSets[Math.min(s.turn, 2)] || []).map((label) => ({ label, pick: () => send(label) })),
+      showSaveCard: s.save === 'ask', showCode: s.save === 'code', saved: s.save === 'done',
+      phone: s.phone, phoneChange: (e) => set({ phone: e.target.value }), phoneShown: s.phone || 'your number',
+      code: s.code, codeChange: (e) => set({ code: e.target.value }),
+      sendCode: () => set({ save: 'code' }),
+      later: () => set({ save: 'later' }),
+      verify: () => set({ save: 'done', msgs: this.state.msgs.concat([{ me: false, t: 'You’re all set! Your party is saved. Let’s keep going.' }]) })
+    };
+  }
+}
+</script>
+</body>
+</html>

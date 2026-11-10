@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guest invite page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23302A}a:hover{color:#2F4A3A}
+button{font-family:'Figtree',sans-serif}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #FBF7F1; color: #23302A; font-family: 'Figtree', sans-serif; overflow: hidden; box-sizing: border-box">
+
+<header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #EFE7DB">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{back}}" aria-label="Back" style="width: 44px; height: 44px; margin-left: -12px; border: none; background: transparent; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+</button>
+</sc-if>
+<span role="img" aria-label="mastipop" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.66px; line-height: 1; white-space: nowrap"><span aria-hidden="true">mastip</span><svg width="11.4" height="16.7" viewBox="0 0 14.6 21.3" aria-hidden="true" style="vertical-align: -5.2px; margin: 0 0.3px"><circle cx="7.28" cy="7.28" r="7.28" fill="#E98C7A"></circle><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#23302A" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg><span aria-hidden="true">p</span></span>
+<span style="font-size: 13px; font-weight: 600; color: #6A6C64">{{headerRight}}</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+
+<sc-if value="{{isInvite}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 16px 16px 28px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="position: relative; overflow: hidden; border-radius: 30px; background: #FBE3B5">
+<svg width="358" height="44" viewBox="0 0 358 44" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 32 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M8 7L32 7L20 27z" fill="#F0A93B"></path><path d="M47 11.7L71 11.7L59 31.7z" fill="#E98C7A"></path><path d="M86 15.1L110 15.1L98 35.1z" fill="#7FA58A"></path><path d="M126 17.3L150 17.3L138 37.3z" fill="#8DB7D3"></path><path d="M167 18L191 18L179 38z" fill="#F0A93B"></path><path d="M208 17.3L232 17.3L220 37.3z" fill="#E98C7A"></path><path d="M248 15.1L272 15.1L260 35.1z" fill="#7FA58A"></path><path d="M287 11.7L311 11.7L299 31.7z" fill="#8DB7D3"></path><path d="M326 7L350 7L338 27z" fill="#F0A93B"></path></svg>
+<svg width="358" height="120" viewBox="0 0 358 120" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; opacity: 0.85"><circle cx="24" cy="96" r="5" fill="#F0A93B"></circle><rect x="56" y="80" width="8" height="8" rx="2" fill="#8DB7D3" transform="rotate(25 60 84)"></rect><circle cx="300" cy="100" r="6" fill="#E98C7A"></circle><circle cx="332" cy="70" r="4" fill="#7FA58A"></circle><circle cx="90" cy="108" r="3" fill="#E98C7A"></circle></svg>
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 44px 16px 30px 16px">
+<span style="font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #3C4A41">YOU'RE INVITED</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -1.3px">Mira turns 3</span>
+<span style="font-size: 15px; font-weight: 600; color: #3C4A41">Trucks party</span>
+<span style="width: 40px; height: 2px; background: rgba(35,48,42,0.25); border-radius: 2px; margin: 4px 0"></span>
+<span style="font-size: 17px; font-weight: 700">Sat, Dec 5 · 3:00 pm</span>
+<span style="font-size: 15px; color: #3C4A41">Lakeview Clubhouse · Fremont</span>
+<span style="font-size: 15px; color: #3C4A41">Love, the Sharma family</span>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center; font-size: 13.5px; line-height: 1.45; color: #4A4F49; padding: 0 4px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A6C64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<span>Full address and parking details show up once you RSVP.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="text-align: center; font-size: 14px; font-weight: 600; color: #6A6C64">RSVP by Nov 25</span>
+<button onClick="{{rsvpYes}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Yes, we'll be there</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{rsvpMaybe}}" style="min-height: 52px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 16px; cursor: pointer">Maybe</button>
+<button onClick="{{rsvpNo}}" style="min-height: 52px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 16px; cursor: pointer">Can't make it</button>
+</div>
+</div>
+<button onClick="{{goAbout}}" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #EFE7DB; border-radius: 22px; background: #FFFFFF; color: #23302A; cursor: pointer; text-align: left; margin-top: 8px">
+<span style="width: 38px; height: 38px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="6" viewBox="0 0 20 6" aria-hidden="true"><circle cx="3" cy="3" r="2.6" fill="#FFFFFF"></circle><circle cx="10" cy="3" r="2.6" fill="#FFFFFF"></circle><circle cx="17" cy="3" r="2.6" fill="#FFFFFF"></circle></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14.5px; font-weight: 700">Planned with MastiPop</span>
+<span style="font-size: 13px; color: #6A6C64">Mia planned this party for Mira's family. See how it works</span>
+</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 20px 16px 28px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.6px">{{formTitle}}</span>
+<span style="font-size: 14.5px; color: #6A6C64">No account needed. Only Mira's family sees your reply.</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 4px 16px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #F3ECE2">
+<label for="gName" style="font-size: 13px; font-weight: 600; color: #6A6C64">Your name</label>
+<input id="gName" type="text" value="{{name}}" onChange="{{nameChange}}" placeholder="e.g. Priya Mehta" autocomplete="name" style="height: 40px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent; padding: 0">
+</div>
+<sc-if value="{{showCounts}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{counters}}" as="c" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F3ECE2">
+<span style="font-size: 16px; font-weight: 600">{{c.label}}</span>
+<div style="display: flex; align-items: center; gap: 12px">
+<button onClick="{{c.minus}}" aria-label="{{c.minusAria}}" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3D8C8; background: #FFFFFF; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span style="min-width: 22px; text-align: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px">{{c.value}}</span>
+<button onClick="{{c.plus}}" aria-label="{{c.plusAria}}" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3D8C8; background: #FFFFFF; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #F3ECE2">
+<label for="gAllergy" style="font-size: 13px; font-weight: 600; color: #6A6C64">Any allergies for the kids?</label>
+<input id="gAllergy" type="text" value="{{allergy}}" onChange="{{allergyChange}}" placeholder="e.g. nuts" style="height: 40px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent; padding: 0">
+</div>
+</sc-if>
+<sc-if value="{{showWish}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #F3ECE2">
+<label for="gWish" style="font-size: 13px; font-weight: 600; color: #6A6C64">A note for Mira (optional)</label>
+<input id="gWish" type="text" value="{{wish}}" onChange="{{wishChange}}" placeholder="Happy birthday, Mira!" style="height: 40px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent; padding: 0">
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0">
+<label for="gPhone" style="font-size: 13px; font-weight: 600; color: #6A6C64">WhatsApp number (optional)</label>
+<input id="gPhone" type="tel" value="{{phone}}" onChange="{{phoneChange}}" placeholder="For reminders and party-day updates" autocomplete="tel" style="height: 40px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent; padding: 0">
+</div>
+</div>
+<button onClick="{{toggleOpt}}" aria-pressed="{{optPressed}}" style="display: flex; gap: 12px; align-items: flex-start; border: none; background: transparent; padding: 0 4px; color: #23302A; cursor: pointer; text-align: left; min-height: 44px">
+<span style="{{optBox}}"></span>
+<span style="font-size: 14px; line-height: 1.45">Send me a reminder the day before, with the address and parking. No marketing.</span>
+</button>
+<button onClick="{{submit}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Send RSVP</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isGoing}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 16px 28px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; overflow: hidden; border-radius: 28px; background: #FBE3B5; padding: 22px 20px; display: flex; flex-direction: column; gap: 6px">
+<svg width="140" height="90" viewBox="0 0 140 90" aria-hidden="true" style="position: absolute; right: 6px; top: 6px"><circle cx="30" cy="20" r="5" fill="#E98C7A"></circle><rect x="70" y="10" width="9" height="9" rx="2" fill="#8DB7D3" transform="rotate(20 74 14)"></rect><circle cx="110" cy="30" r="6" fill="#7FA58A"></circle><circle cx="96" cy="66" r="4" fill="#F0A93B"></circle><rect x="40" y="56" width="7" height="7" rx="1.5" fill="#E98C7A" transform="rotate(-20 43 59)"></rect></svg>
+<span style="position: relative; font-size: 14px; font-weight: 600; color: #3C4A41">{{goingKicker}}</span>
+<span style="position: relative; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1px">{{goingTitle}}</span>
+<span style="position: relative; font-size: 15px; color: #3C4A41">Mira turns 3 · Sat, Dec 5 · 3:00 pm</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 4px 16px">
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #F3ECE2">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15.5px; font-weight: 600">Sat, Dec 5 · 3:00 to 5:30 pm</span><span style="font-size: 13px; color: #6A6C64">{{daysToGo}} days to go</span></span>
+<button aria-label="Add to calendar" style="min-height: 40px; padding: 0 14px; border: 1px solid #2F4A3A; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 13.5px; font-weight: 600; cursor: pointer">Add</button>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #F3ECE2">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.3"></circle></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15.5px; font-weight: 600">Lakeview Clubhouse</span><span style="font-size: 13px; color: #6A6C64">[Street address], Fremont · parking behind the building</span></span>
+<button aria-label="Open in maps" style="min-height: 40px; padding: 0 14px; border: 1px solid #2F4A3A; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 13.5px; font-weight: 600; cursor: pointer">Maps</button>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M3 15h13v-5h3l2 3v2h-2"></path><circle cx="7" cy="17" r="2"></circle><circle cx="17" cy="17" r="2"></circle><path d="M3 15V8h8v7"></path></svg>
+<span style="flex: 1; font-size: 14.5px; line-height: 1.4">Trucks theme: kids are welcome to come in construction colours!</span>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600; color: #6A6C64">Your RSVP</span><span style="font-size: 15.5px; font-weight: 600">{{rsvpSummary}}</span></span>
+<button onClick="{{changeRsvp}}" style="min-height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #F3ECE0; color: #23302A; font-size: 13.5px; font-weight: 600; cursor: pointer">Change</button>
+</div>
+<div style="background: #FFFFFF; border: 1px dashed #DCD1C1; border-radius: 22px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6A6C64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>
+<span style="font-size: 14px; line-height: 1.45; color: #4A4F49">Party-day updates and photos will appear here. Keep this link: it's your page for Mira's party.</span>
+</div>
+<button onClick="{{goAbout}}" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #EFE7DB; border-radius: 22px; background: #FFFFFF; color: #23302A; cursor: pointer; text-align: left">
+<span style="width: 38px; height: 38px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="6" viewBox="0 0 20 6" aria-hidden="true"><circle cx="3" cy="3" r="2.6" fill="#FFFFFF"></circle><circle cx="10" cy="3" r="2.6" fill="#FFFFFF"></circle><circle cx="17" cy="3" r="2.6" fill="#FFFFFF"></circle></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14.5px; font-weight: 700">Planning a party soon?</span>
+<span style="font-size: 13px; color: #6A6C64">Mia planned this one. See what she can do for yours</span>
+</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isNo}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 40px 20px 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<div style="width: 72px; height: 72px; border-radius: 999px; background: #F9DAD2; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="#E98C7A" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></div>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.6px">Thanks for letting them know</span>
+<span style="font-size: 15px; line-height: 1.5; color: #4A4F49">{{noBody}}</span>
+<button onClick="{{changeRsvp}}" style="min-height: 48px; padding: 0 22px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 15.5px; cursor: pointer">Change my RSVP</button>
+<button onClick="{{goAbout}}" style="min-height: 44px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 15px; cursor: pointer">Planned with MastiPop · see how it works</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isAbout}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 16px 28px 16px; display: flex; flex-direction: column; gap: 18px">
+<div style="border-radius: 28px; background: #F9DAD2; padding: 22px 20px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600; color: #7A3E30">Kids' birthdays · Baby showers · South Bay</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1px">Parties like Mira's, planned for you</span>
+<span style="font-size: 15px; line-height: 1.5; color: #4A4F49">Tell Mia about your party. She builds one package within your budget and handles every vendor.</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<span style="width: 28px; height: 28px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="5" viewBox="0 0 16 5" aria-hidden="true"><circle cx="2.5" cy="2.5" r="2" fill="#FFFFFF"></circle><circle cx="8" cy="2.5" r="2" fill="#FFFFFF"></circle><circle cx="13.5" cy="2.5" r="2" fill="#FFFFFF"></circle></svg></span>
+<span style="background: #FBF7F1; border: 1px solid #EFE7DB; padding: 10px 13px; border-radius: 18px 18px 18px 5px; font-size: 14.5px; line-height: 1.4">Hi, I'm Mia! What are we celebrating?</span>
+</div>
+<span style="align-self: flex-end; max-width: 80%; background: #2F4A3A; color: #FFFFFF; padding: 10px 13px; border-radius: 18px 18px 5px 18px; font-size: 14.5px; line-height: 1.4">Aarav turns 1 in March, about 30 guests</span>
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<span style="width: 28px; height: 28px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="5" viewBox="0 0 16 5" aria-hidden="true"><circle cx="2.5" cy="2.5" r="2" fill="#FFFFFF"></circle><circle cx="8" cy="2.5" r="2" fill="#FFFFFF"></circle><circle cx="13.5" cy="2.5" r="2" fill="#FFFFFF"></circle></svg></span>
+<span style="background: #FBF7F1; border: 1px solid #EFE7DB; padding: 10px 13px; border-radius: 18px 18px 18px 5px; font-size: 14.5px; line-height: 1.4">Lovely! I'll have one package ready within 24 hours.</span>
+</div>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+<li style="display: flex; gap: 12px; align-items: flex-start; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 16px">
+<span style="{{st.numStyle}}">{{st.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15.5px; font-weight: 700">{{st.title}}</span><span style="font-size: 13.5px; line-height: 1.4; color: #6A6C64">{{st.body}}</span></span>
+</li>
+</sc-for>
+</ol>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{included}}" as="inc" hint-placeholder-count="6">
+<span style="{{inc.style}}">{{inc.label}}</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Plan my party with Mia</button>
+<span style="text-align: center; font-size: 13px; color: #6A6C64">Free to chat. You only pay when you book. [Referral perk for Mira's guests]</span>
+</div>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { screen: 'invite', resp: null, name: '', phone: '', allergy: '', wish: '', kids: 1, adults: 2, optIn: true, prev: 'invite' };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => this.setState(p);
+    const clamp = (n) => Math.max(0, Math.min(12, n));
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    const days = Math.max(0, Math.round((new Date('2026-12-05T12:00:00') - today) / 86400000));
+    const open = (resp) => set({ screen: 'form', resp, prev: s.screen });
+    const who = s.name.trim() ? s.name.trim().split(' ')[0] : 'you';
+    const parts = [s.adults + (s.adults === 1 ? ' adult' : ' adults'), s.kids + (s.kids === 1 ? ' kid' : ' kids')];
+    return {
+      isInvite: s.screen === 'invite', isForm: s.screen === 'form', isGoing: s.screen === 'going', isNo: s.screen === 'no', isAbout: s.screen === 'about',
+      showBack: s.screen === 'form' || s.screen === 'about',
+      back: () => set({ screen: s.screen === 'about' ? s.prev : (s.resp && s.prev !== 'invite' ? s.prev : 'invite') }),
+      headerRight: s.screen === 'about' ? 'For parents' : s.screen === 'going' || s.screen === 'no' ? 'Your RSVP' : 'Invitation',
+      rsvpYes: () => open('yes'), rsvpMaybe: () => open('maybe'), rsvpNo: () => open('no'),
+      goAbout: () => set({ screen: 'about', prev: s.screen }),
+      formTitle: s.resp === 'no' ? 'Sorry you can’t make it' : s.resp === 'maybe' ? 'Who might come?' : 'Who’s coming?',
+      showCounts: s.resp !== 'no', showWish: s.resp === 'no',
+      name: s.name, phone: s.phone, allergy: s.allergy, wish: s.wish,
+      nameChange: (e) => set({ name: e.target.value }), phoneChange: (e) => set({ phone: e.target.value }),
+      allergyChange: (e) => set({ allergy: e.target.value }), wishChange: (e) => set({ wish: e.target.value }),
+      counters: [
+        { label: 'Adults', value: s.adults, minus: () => set({ adults: clamp(this.state.adults - 1) }), plus: () => set({ adults: clamp(this.state.adults + 1) }), minusAria: 'Fewer adults', plusAria: 'More adults' },
+        { label: 'Kids', value: s.kids, minus: () => set({ kids: clamp(this.state.kids - 1) }), plus: () => set({ kids: clamp(this.state.kids + 1) }), minusAria: 'Fewer kids', plusAria: 'More kids' }
+      ],
+      toggleOpt: () => set({ optIn: !this.state.optIn }), optPressed: s.optIn ? 'true' : 'false',
+      optBox: 'width: 22px; height: 22px; flex-shrink: 0; margin-top: 1px; border-radius: 6px; box-sizing: border-box; ' + (s.optIn ? 'background: #2F4A3A; border: 6px solid #2F4A3A; box-shadow: inset 0 0 0 2px #FFFFFF' : 'border: 1.5px solid #C9BFAF; background: #FFFFFF'),
+      submit: () => set({ screen: this.state.resp === 'no' ? 'no' : 'going' }),
+      goingKicker: s.resp === 'maybe' ? 'Marked as maybe' : 'You’re on the list',
+      goingTitle: s.resp === 'maybe' ? 'Hope to see you, ' + who + '!' : 'See you there, ' + who + '!',
+      daysToGo: String(days),
+      rsvpSummary: (s.resp === 'maybe' ? 'Maybe · ' : 'Going · ') + parts.join(', ') + (s.allergy.trim() ? ' · ' + s.allergy.trim() + ' noted' : ''),
+      changeRsvp: () => set({ screen: 'invite' }),
+      noBody: 'Mira’s family will see your reply' + (s.wish.trim() ? ' and your note' : '') + '. You can change it anytime from this link.',
+      steps: [
+        ['1', 'Tell Mia about your party', 'Type or send a voice note. She asks only what she needs.'],
+        ['2', 'Get one package in 24 hours', 'Decor, cake, photos and activities, within your budget.'],
+        ['3', 'Book, and Mia runs the day', 'Vendors, reminders, setup photos and invites like this one.']
+      ].map(([n, title, body], i) => ({ n, title, body, numStyle: 'width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; background: ' + ['#FCE7C3', '#F9DAD2', '#DCE9DD'][i] })),
+      included: ['Decor', 'Cake', 'Photos', 'Activities', 'Return gifts', 'Invites'].map((label, i) => ({ label, style: 'display: inline-flex; align-items: center; min-height: 34px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ' + ['#FCE7C3', '#F9DAD2', '#D9E8F1', '#DCE9DD'][i % 4] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

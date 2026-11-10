@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MastiPop vendor app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+.app{height:100vh;height:100dvh}
+@media (min-width:600px){.app{height:min(100dvh,932px)}}
+body{margin:0;background:#FBF7F1}
+a{color:#7A4210}a:hover{color:#5C3009}
+*{box-sizing:border-box}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2B1A12;outline-offset:2px}
+.head{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;letter-spacing:-.4px;line-height:1.1;margin:0}
+.screen{display:flex;flex-direction:column;height:100%;min-height:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #EFE7DB;background:#FBF7F1;min-height:60px}
+.steps{display:flex;gap:4px;padding:0 16px 10px;background:#FBF7F1}
+.steps span{height:4px;flex:1;border-radius:4px;background:#EFE7DB}
+.steps span.done{background:#F0A93B}
+.foot{padding:12px 16px 16px;border-top:1px solid #EFE7DB;background:#FBF7F1;display:flex;flex-direction:column;gap:8px}
+.card{background:#fff;border:1px solid #EFE7DB;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.bubble{background:#fff;border:1px solid #EFE7DB;border-radius:6px 18px 18px 18px;padding:10px 12px;font-size:15px;line-height:1.4}
+.primary{min-height:54px;border:0;border-radius:999px;background:#F0A93B;color:#2B1A12;font-weight:700;font-size:16px;padding:12px 16px;width:100%}
+.primary:disabled{background:#E9DFD3;color:#6B5A4E;cursor:not-allowed}
+.ghost{min-height:44px;border:1px solid #E3D8C8;border-radius:999px;background:#fff;font-weight:600;font-size:15px;padding:10px 14px}
+.text{min-height:44px;border:0;background:none;color:#7A4210;font-weight:600;font-size:14px;padding:8px}
+.chip{min-height:44px;border:1px solid #E3D8C8;border-radius:22px;background:#fff;font-weight:600;font-size:14px;padding:8px 14px}
+.chip.on{background:#2B1A12;border-color:#2B1A12;color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.label{font-size:12px;font-weight:700;color:#6B5A4E;letter-spacing:.02em}
+.muted{color:#6B5A4E;font-size:13px;line-height:1.4;margin:0}
+.money{color:#0F6A45;font-weight:700}
+.earn{background:#E6F4EC;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:#0F6A45}
+.step{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #E3D8C8;background:#fff;font-size:20px;font-weight:600}
+.tile{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:12px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tile.on{border-color:#2B1A12}
+.tag{position:absolute;left:4px;bottom:4px;right:4px;background:#2B1A12;color:#fff;border-radius:6px;font-size:10px;font-weight:600;padding:2px 4px;text-align:center}
+.check{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#2B1A12;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #EFE7DB;background:#FBF7F1;padding:4px 6px}
+.tab{min-height:52px;border:0;background:none;font-size:12px;font-weight:600;color:#6B5A4E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px}
+.tab.on{color:#6F4700;background:#FFF0CC}
+.sheetWrap{position:absolute;inset:0;background:rgba(43,26,18,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:#FBF7F1;border-radius:20px 20px 0 0;padding:18px 16px 16px;width:100%;display:flex;flex-direction:column;gap:12px}
+.field{width:100%;min-height:46px;border:1px solid #E3D8C8;border-radius:14px;background:#fff;padding:10px 12px;font-size:15px}
+.meter{height:8px;border-radius:8px;background:#EFE7DB;overflow:hidden}
+.meter div{height:100%;background:#F0A93B;border-radius:8px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px}
+.bLive{background:#FFF0CC;color:#6F4700}
+.bOk{background:#E6F4EC;color:#0F6A45}
+.bNew{background:#FFF0CC;color:#6F4700}
+.demo{min-height:44px;border:1.5px dashed #B9A68F;border-radius:12px;background:transparent;font-size:13px;font-weight:600;color:#6B5A4E;padding:8px}
+.taskrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;background:#fff;border:1px solid #EFE7DB;border-radius:20px;padding:10px 12px}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid #E3D8C8;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff}
+.tick.on{background:#0F6A45;border-color:#0F6A45}
+.toast{position:absolute;left:16px;right:16px;top:12px;background:#2B1A12;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;z-index:6}
+.hero{border-radius:24px;padding:18px;color:#fff;background:#2B1A12}
+.hero .head{color:#F0A93B}
+.dot{width:12px;height:12px;border-radius:50%;background:#F0A93B}
+.chatScroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;padding:16px}
+.chatCol{display:flex;flex-direction:column;gap:10px}
+.mia{display:flex;gap:8px;align-items:flex-end;max-width:90%}
+.mia .bubble{white-space:pre-line}
+.av{width:30px;height:30px;border-radius:999px;background:#F0A93B;flex:none;display:flex;align-items:center;justify-content:center}
+.me{align-self:flex-end;max-width:80%;background:#2B1A12;color:#fff;border-radius:18px 6px 18px 18px;padding:10px 12px;font-size:15px;line-height:1.4;word-break:break-word}
+.answers{display:flex;flex-direction:column;gap:10px;padding-left:38px}
+.composer{flex-direction:row;align-items:center;gap:8px}
+.composer .field{border-radius:999px;padding:10px 16px}
+.send{width:48px;height:48px;flex:none;border:0;border-radius:999px;background:#F0A93B;display:flex;align-items:center;justify-content:center}
+.send:disabled{background:#E9DFD3;cursor:not-allowed}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing span{width:7px;height:7px;border-radius:50%;background:#B9A68F}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fig{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ph{width:100%;aspect-ratio:6/5;border-radius:14px;overflow:hidden;display:block}
+.note{background:#FBF7F1;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}
+.agreed{display:flex;flex-direction:column;gap:6px;margin:0;padding-left:18px;font-size:14px;line-height:1.4}
+.check3{display:flex;flex-direction:column;gap:6px}
+.check3 .ghost{text-align:left}
+</style>
+</helmet>
+<div class="app" style="position: relative; width: 100%; max-width: 430px; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; background: #FBF7F1; color: #2B1A12; font-family: 'Figtree', sans-serif">
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+
+<sc-if value="{{s.start}}" hint-placeholder-val="{{ true }}">
+<div class="screen">
+<div class="top">
+<div style="display: flex; align-items: baseline; gap: 8px"><span role="img" aria-label="mastipop" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.8px; line-height: 1; white-space: nowrap"><span aria-hidden="true">mastip</span><svg width="12.5" height="18.3" viewBox="0 0 14.6 21.3" aria-hidden="true" style="vertical-align: -5.7px; margin: 0 0.4px"><circle cx="7.28" cy="7.28" r="7.28" fill="#D6336C"></circle><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"></circle><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#2B1A12" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg><span aria-hidden="true">p</span></span><span class="muted">for vendors</span></div>
+<sc-if value="{{addingMore}}" hint-placeholder-val="{{ false }}"><button class="ghost" onClick="{{go.draft}}">My profile</button></sc-if>
+<sc-if value="{{firstVisit}}" hint-placeholder-val="{{ true }}"><button class="text" onClick="{{openHow}}">How it works</button></sc-if>
+</div>
+<div class="chatScroll">
+<div class="chatCol" role="log" aria-live="polite">
+<sc-for list="{{chat}}" as="m" hint-placeholder-count="3">
+<sc-if value="{{m.mia}}" hint-placeholder-val="{{ true }}"><div class="mia"><span class="av" role="img" aria-label="Mia"><svg width="18" height="6" viewBox="0 0 26 8" aria-hidden="true"><circle cx="4" cy="4" r="3.2" fill="#2B1A12"></circle><circle cx="13" cy="4" r="3.2" fill="#2B1A12"></circle><circle cx="22" cy="4" r="3.2" fill="#2B1A12"></circle></svg></span><div class="bubble">{{m.text}}</div></div></sc-if>
+<sc-if value="{{m.me}}" hint-placeholder-val="{{ false }}"><div class="me">{{m.text}}</div></sc-if>
+</sc-for>
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}"><div class="mia"><span class="av" aria-hidden="true"></span><div class="bubble typing" aria-label="Mia is typing"><span></span><span></span><span></span></div></div></sc-if>
+<sc-if value="{{askWhat}}" hint-placeholder-val="{{ true }}">
+<div class="answers">
+<div class="wrap"><sc-for list="{{services}}" as="x" hint-placeholder-count="7"><button class="chip {{x.cls}}" aria-pressed="{{x.pressed}}" onClick="{{x.toggle}}">{{x.label}}</button></sc-for></div>
+<sc-if value="{{whatReady}}" hint-placeholder-val="{{ false }}"><button class="primary" style="min-height: 48px; width: auto; align-self: flex-start; padding: 10px 22px" onClick="{{whatDone}}">That&#39;s it</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{askProof}}" hint-placeholder-val="{{ false }}">
+<div class="answers"><div class="wrap"><sc-for list="{{proofChips}}" as="c" hint-placeholder-count="3"><button class="chip" onClick="{{c.pick}}">{{c.label}}</button></sc-for></div></div>
+</sc-if>
+</div>
+</div>
+<div class="foot composer">
+<label class="sr" for="say">Message Mia</label>
+<input id="say" class="field" placeholder="{{sayHint}}" value="{{say}}" onChange="{{onSay}}" onKeyDown="{{sayKey}}" disabled="{{sayOff}}">
+<button class="send" aria-label="Send" disabled="{{sendOff}}" onClick="{{send}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B1A12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.link}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><button class="ghost" onClick="{{go.start}}">Back</button><span class="head" style="font-size: 20px">{{linkTitle}}</span></div>
+<div class="scroll">
+<div class="bubble">{{linkAsk}}</div>
+<label class="label" for="link">{{linkLabel}}</label>
+<input id="link" class="field" placeholder="{{linkHint}}" value="{{linkValue}}" onChange="{{onLink}}">
+<sc-if value="{{canScreenshot}}" hint-placeholder-val="{{ false }}"><button class="ghost" onClick="{{readNow}}">Upload screenshots instead</button></sc-if>
+</div>
+<div class="foot"><button class="primary" disabled="{{linkBlocked}}" onClick="{{readNow}}">Share with Mia</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.upload}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><button class="ghost" onClick="{{go.start}}">Back</button><span class="head" style="font-size: 20px">Your rate card</span></div>
+<div class="scroll">
+<div class="bubble">Send a photo, PDF or screenshot. Handwritten is fine, as long as I can read it.</div>
+<sc-if value="{{hasFile}}" hint-placeholder-val="{{ false }}"><div class="card"><strong>rate-card.jpg</strong><p class="muted">Ready to send</p></div></sc-if>
+<button class="ghost" onClick="{{pickFile}}">Take a photo</button>
+<button class="ghost" onClick="{{pickFile}}">Choose a file</button>
+</div>
+<div class="foot"><button class="primary" disabled="{{uploadBlocked}}" onClick="{{readNow}}">Share with Mia</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.reading}}" hint-placeholder-val="{{ false }}">
+<div class="screen" style="align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center">
+<div style="display: flex; gap: 8px" aria-hidden="true"><span class="dot"></span><span class="dot" style="background: #FFD98A"></span><span class="dot"></span></div>
+<h1 class="head" style="font-size: 26px">Mia is reading {{sourceLabel}}</h1>
+<p class="muted">This takes a few seconds.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{s.guided}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><button class="ghost" onClick="{{go.start}}">Back</button><span class="head" style="font-size: 20px">Tell Mia</span></div>
+<div class="scroll">
+<div class="bubble">No problem. We&#39;ll build your rate card together. A few quick answers are all I need.</div>
+<label class="label" for="gname">First name and last initial</label><input id="gname" class="field" placeholder="Priya S." value="{{displayName}}" onChange="{{onName}}">
+<label class="label" for="gbiz">Business name, if you have one</label><input id="gbiz" class="field" value="{{biz}}" onChange="{{onBiz}}">
+<label class="label" for="gcity">City you work from</label><input id="gcity" class="field" value="{{city}}" onChange="{{onCity}}">
+<div class="label">What do you offer?</div>
+<div class="wrap"><sc-for list="{{services}}" as="x" hint-placeholder-count="6"><button class="chip {{x.cls}}" aria-pressed="{{x.pressed}}" onClick="{{x.toggle}}">{{x.label}}</button></sc-for></div>
+<div class="row"><label class="label" for="gother" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Something else</label><input id="gother" class="field" placeholder="Something else" value="{{otherService}}" onChange="{{onOther}}"><button class="ghost" disabled="{{otherBlocked}}" onClick="{{addOther}}">Add</button></div>
+</div>
+<div class="foot"><button class="primary" disabled="{{guidedBlocked}}" onClick="{{guidedNext}}">Continue</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.contact}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Confirm it&#39;s you</span></div>
+<div class="scroll">
+<div class="bubble">{{contactAsk}}</div>
+<label class="label" for="contact">Phone or email</label>
+<input id="contact" class="field" placeholder="Phone number or email" value="{{contact}}" onChange="{{onContact}}">
+<p class="muted">Edit this if it&#39;s not the best way to reach you. Parents never see it.</p>
+</div>
+<div class="foot"><button class="primary" disabled="{{contactBlocked}}" onClick="{{sendCode}}">Send my code</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.code}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Enter your code</span></div>
+<div class="scroll">
+<div class="bubble">{{codeSent}}</div>
+<label class="label" for="otp">6-digit code</label>
+<input id="otp" class="field" style="font-size: 24px; letter-spacing: 8px; text-align: center" value="{{otp}}" onChange="{{onOtp}}" inputmode="numeric">
+<div class="row"><button class="text" onClick="{{resend}}">Resend code</button><button class="text" onClick="{{go.contact}}">Use a different one</button></div>
+<p class="muted">Prototype: a sample code is filled in.</p>
+</div>
+<div class="foot"><button class="primary" disabled="{{codeBlocked}}" onClick="{{verifyCode}}">Continue</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.draft}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Your business</span><span class="muted">Step 1 of 5</span></div>
+<div class="steps"><span class="done"></span><span></span><span></span><span></span><span></span></div>
+<div class="scroll">
+<div class="bubble">{{draftIntro}} Everything here is editable, and nothing goes live until you say so.</div>
+<sc-if value="{{sampleNote}}" hint-placeholder-val="{{ false }}"><p class="muted">Prototype: sample details shown.</p></sc-if>
+<div class="card">
+<label class="label" for="biz">Business name</label><input id="biz" class="field" value="{{biz}}" onChange="{{onBiz}}">
+<label class="label" for="dname">Parents see you as</label><input id="dname" class="field" value="{{displayName}}" onChange="{{onName}}">
+<label class="label" for="city">Based in</label><input id="city" class="field" value="{{city}}" onChange="{{onCity}}">
+<label class="label" for="bio">About you</label><textarea id="bio" class="field" rows="3" value="{{bio}}" onChange="{{onBio}}"></textarea>
+<div class="row"><div><div class="label">Contact</div><div>{{contact}}</div></div><button class="ghost" onClick="{{go.contact}}">Change</button></div>
+<p class="muted">Your contact details and handles stay hidden from parents.</p>
+</div>
+<div class="card">
+<div class="label">What you offer</div>
+<div class="wrap"><sc-for list="{{services}}" as="x" hint-placeholder-count="4"><button class="chip {{x.cls}}" aria-pressed="{{x.pressed}}" onClick="{{x.toggle}}">{{x.label}}</button></sc-for></div>
+<div class="row"><label class="label" for="dother" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Add a service</label><input id="dother" class="field" placeholder="Add something else" value="{{otherService}}" onChange="{{onOther}}"><button class="ghost" disabled="{{otherBlocked}}" onClick="{{addOther}}">Add</button></div>
+</div>
+<button class="ghost" onClick="{{addSource}}">Share another link or file</button>
+</div>
+<div class="foot"><button class="primary" disabled="{{draftBlocked}}" onClick="{{go.photos}}">Looks right</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.photos}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Your best work</span><span class="muted">Step 2 of 5</span></div>
+<div class="steps"><span class="done"></span><span class="done"></span><span></span><span></span><span></span></div>
+<div class="scroll">
+<div class="bubble">{{photoIntro}}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{photos}}" as="p" hint-placeholder-count="6">
+<button class="tile {{p.cls}}" style="background: {{p.bg}}" aria-pressed="{{p.pressed}}" aria-label="{{p.aria}}" onClick="{{p.toggle}}">
+<svg width="50" height="60" viewBox="0 0 50 60" aria-hidden="true"><ellipse cx="25" cy="22" rx="18" ry="20" fill="{{p.fg}}"></ellipse><path d="M25 42v16" stroke="{{p.fg}}" stroke-width="2"></path></svg>
+<sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}"><span class="check">✓</span></sc-if>
+<sc-if value="{{p.blur}}" hint-placeholder-val="{{ false }}"><span class="tag">Faces blurred</span></sc-if>
+</button>
+</sc-for>
+</div>
+<p class="muted">{{photoCount}} selected. Tap a photo to remove it. You need at least 3.</p>
+<button class="ghost" onClick="{{addPhoto}}">Add a photo</button>
+</div>
+<div class="foot"><button class="primary" disabled="{{photosBlocked}}" onClick="{{go.prices}}">Use these photos</button><button class="text" onClick="{{go.draft}}">Back</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.prices}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Your rate card</span><span class="muted">Step 3 of 5</span></div>
+<div class="steps"><span class="done"></span><span class="done"></span><span class="done"></span><span></span><span></span></div>
+<div class="scroll">
+<div class="bubble">{{priceIntro}}</div>
+<sc-for list="{{packages}}" as="k" hint-placeholder-count="2">
+<div class="card">
+<label class="label" for="{{k.nameId}}">Package</label><input id="{{k.nameId}}" class="field" value="{{k.name}}" onChange="{{k.onName}}">
+<label class="label" for="{{k.noteId}}">What&#39;s included</label><input id="{{k.noteId}}" class="field" placeholder="Guests, time, what you bring" value="{{k.note}}" onChange="{{k.onNote}}">
+<label class="label" for="{{k.priceId}}">Your price</label>
+<div class="row"><button class="step" aria-label="{{k.lessLabel}}" onClick="{{k.less}}">−</button><input id="{{k.priceId}}" class="field" style="text-align: center; font-size: 22px; font-weight: 700" inputmode="numeric" placeholder="$" value="{{k.priceText}}" onChange="{{k.onPrice}}"><button class="step" aria-label="{{k.moreLabel}}" onClick="{{k.more}}">+</button></div>
+<sc-if value="{{k.priced}}" hint-placeholder-val="{{ true }}"><div class="earn"><span>Rate card − 7%, you receive</span><span>{{k.get}}</span></div></sc-if>
+<sc-if value="{{k.missing}}" hint-placeholder-val="{{ false }}"><p class="muted">I couldn&#39;t find this price. A rough number is fine.</p></sc-if>
+<button class="text" style="align-self: flex-start" onClick="{{k.remove}}">Remove package</button>
+</div>
+</sc-for>
+<button class="ghost" onClick="{{addPackage}}">Add a package</button>
+<button class="ghost" onClick="{{addSource}}">Share another link or file</button>
+</div>
+<div class="foot"><button class="primary" disabled="{{pricesBlocked}}" onClick="{{go.where}}">Prices look right</button><button class="text" onClick="{{go.photos}}">Back</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.where}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Where and when</span><span class="muted">Step 4 of 5</span></div>
+<div class="steps"><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span></span></div>
+<div class="scroll">
+<div class="bubble">How far will you travel, and which January weekends can you take a party?</div>
+<div class="card">
+<div class="label">Travel from {{city}}</div>
+<div class="wrap"><sc-for list="{{radii}}" as="r" hint-placeholder-count="3"><button class="chip {{r.cls}}" aria-pressed="{{r.pressed}}" onClick="{{r.pick}}">{{r.label}}</button></sc-for></div>
+</div>
+<div class="card">
+<div class="row"><div class="label">Weekends you&#39;re free</div><button class="text" onClick="{{allFree}}">All free</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{weekends}}" as="w" hint-placeholder-count="6"><button class="chip {{w.cls}}" aria-pressed="{{w.pressed}}" onClick="{{w.toggle}}">{{w.label}}</button></sc-for></div>
+<p class="muted">Pick at least 2. I&#39;ll send one party a day to start.</p>
+</div>
+</div>
+<div class="foot"><button class="primary" disabled="{{whereBlocked}}" onClick="{{go.live}}">Continue</button><button class="text" onClick="{{go.prices}}">Back</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.live}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">How parents see you</span><span class="muted">Step 5 of 5</span></div>
+<div class="steps"><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span></div>
+<div class="scroll">
+<div class="card" style="padding: 0; overflow: hidden; gap: 0">
+<div style="height: 118px; background: #FCE7EF; display: flex; align-items: center; justify-content: center"><svg width="62" height="76" viewBox="0 0 50 60" aria-hidden="true"><ellipse cx="25" cy="22" rx="18" ry="20" fill="#D6336C"></ellipse><path d="M25 42v16" stroke="#D6336C" stroke-width="2"></path></svg></div>
+<div style="padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<p class="muted">{{city}}</p>
+<strong style="font-size: 18px">{{displayName}}</strong>
+<div>{{serviceSummary}}</div>
+<p class="muted">{{radiusLabel}} · {{weekendCount}} open weekend days</p>
+</div>
+</div>
+<div class="bubble">Please make sure this is accurate, since parents rely on it. I&#39;ll ask for your ID only when you accept your first job.</div>
+<div class="label">Change anything</div>
+<div class="wrap"><button class="chip" onClick="{{go.draft}}">Business</button><button class="chip" onClick="{{go.photos}}">Photos</button><button class="chip" onClick="{{go.prices}}">Prices</button><button class="chip" onClick="{{go.where}}">Where and when</button></div>
+<p class="muted">Your Vetted badge appears after your ID check.</p>
+</div>
+<div class="foot"><button class="primary" onClick="{{goLive}}">Go live</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.home}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span role="img" aria-label="mastipop" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.8px; line-height: 1; white-space: nowrap"><span aria-hidden="true">mastip</span><svg width="11.5" height="16.7" viewBox="0 0 14.6 21.3" aria-hidden="true" style="vertical-align: -5.2px; margin: 0 0.4px"><circle cx="7.28" cy="7.28" r="7.28" fill="#D6336C"></circle><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"></circle><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#2B1A12" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg><span aria-hidden="true">p</span></span><button class="ghost" onClick="{{go.profile}}">{{displayName}}</button></div>
+<div class="scroll">
+<sc-if value="{{booked}}" hint-placeholder-val="{{ false }}">
+<div class="hero"><div style="font-size: 13px; font-weight: 600">Your first booking</div><div class="head" style="font-size: 34px; font-weight: 800">{{offerGet}}</div><div style="font-size: 14px">Paid after your party on {{offerDate}}</div></div>
+<button class="taskrow" onClick="{{go.booked}}"><span style="flex: 1"><span class="badge bOk">Upcoming</span><br><strong>{{offerDate}} · Myra&#39;s 5th birthday</strong><br><span class="muted">Jungle theme · design, notes and timings</span></span><span class="muted">View</span></button>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="background: #FFF3DC; border-color: #F4DDAF">
+<span class="badge bLive" style="align-self: flex-start">You&#39;re live</span>
+<h1 class="head" style="font-size: 26px">You&#39;re all set for January.</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.4">Parents can start booking when we launch. I&#39;ll message you when a party matches, so you don&#39;t need to keep checking.</p>
+</div>
+</sc-if>
+<sc-if value="{{hasOffer}}" hint-placeholder-val="{{ false }}">
+<button class="taskrow" style="border-color: #F0A93B" onClick="{{go.offer}}"><span style="flex: 1"><span class="badge bNew">{{offerBadge}}</span><br><strong>{{offerDate}} · Fremont</strong><br><span class="muted">{{offerSub}}</span></span><span class="muted">View</span></button>
+</sc-if>
+<sc-if value="{{declined}}" hint-placeholder-val="{{ false }}"><div class="card"><p class="muted">{{declineNote}}</p></div></sc-if>
+<div class="card">
+<div class="row"><strong>{{tierName}} profile</strong><span class="muted">{{pct}}%</span></div>
+<div class="meter" role="img" aria-label="Profile {{pct}} percent complete"><div style="width: {{pct}}%"></div></div>
+<p class="muted">{{nextStep}}</p>
+</div>
+<sc-if value="{{showNudge}}" hint-placeholder-val="{{ true }}">
+<button class="taskrow" onClick="{{openAddons}}"><span style="flex: 1"><strong>Add extras parents ask for</strong><br><span class="muted">Optional, and can raise each job</span></span><span class="muted">Add</span></button>
+</sc-if>
+<sc-if value="{{showDemo}}" hint-placeholder-val="{{ true }}">
+<button class="demo" onClick="{{sendOffer}}">Prototype only: send the first job</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.jobs}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 22px">Jobs</span></div>
+<div class="scroll">
+<sc-if value="{{hasOffer}}" hint-placeholder-val="{{ false }}"><button class="taskrow" onClick="{{go.offer}}"><span style="flex: 1"><span class="badge bNew">{{offerBadge}}</span><br><strong>{{offerDate}} · Fremont</strong><br><span class="muted">{{offerSub}}</span></span><span class="muted">View</span></button></sc-if>
+<sc-if value="{{booked}}" hint-placeholder-val="{{ false }}"><button class="taskrow" onClick="{{go.booked}}"><span style="flex: 1"><span class="badge bOk">Booked</span><br><strong>{{offerDate}} · Fremont</strong><br><span class="muted">Myra&#39;s 5th birthday</span></span><span class="muted">View</span></button></sc-if>
+<sc-if value="{{noJobs}}" hint-placeholder-val="{{ true }}"><div class="card" style="text-align: center; padding: 28px 18px"><h2 class="head" style="font-size: 22px">No jobs yet</h2><p class="muted">Your first offer will appear here.</p></div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.calendar}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 22px">Weekends</span></div>
+<div class="scroll">
+<div class="bubble">Tap any day to change it. Once parties open, I&#39;ll check in once a week.</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{weekends}}" as="w" hint-placeholder-count="6"><button class="chip {{w.cls}}" aria-pressed="{{w.pressed}}" onClick="{{w.toggle}}">{{w.label}}</button></sc-for></div>
+<p class="muted">Dark days are open for offers.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.payouts}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 22px">Payouts</span></div>
+<div class="scroll">
+<sc-if value="{{booked}}" hint-placeholder-val="{{ false }}"><div class="card"><div class="row"><strong>{{offerDate}} party</strong><span class="money">{{offerGet}}</span></div><p class="muted">Scheduled after the party, by Zelle to {{zelle}}</p></div></sc-if>
+<sc-if value="{{noPayouts}}" hint-placeholder-val="{{ true }}"><div class="card" style="text-align: center; padding: 28px 18px"><h2 class="head" style="font-size: 22px">No payouts yet</h2><p class="muted">Booked jobs and their payouts will show here. I&#39;ll ask for your Zelle details after you accept your first job.</p></div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.profile}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 22px">Your profile</span><button class="ghost" onClick="{{go.home}}">Done</button></div>
+<div class="scroll">
+<div class="card"><div class="row"><strong>{{tierName}} profile</strong><span class="muted">{{pct}}%</span></div><div class="meter" role="img" aria-label="Profile {{pct}} percent complete"><div style="width: {{pct}}%"></div></div><p class="muted">{{nextStep}}</p></div>
+<div class="card"><strong>{{biz}}</strong><p class="muted">{{city}}</p><sc-if value="{{verified}}" hint-placeholder-val="{{ false }}"><span class="badge bOk" style="align-self: flex-start">Vetted by MastiPop</span></sc-if></div>
+<div class="card"><div class="label">Your prices</div><sc-for list="{{packages}}" as="k" hint-placeholder-count="2"><div class="row"><span>{{k.name}}</span><strong>{{k.rate}}</strong></div></sc-for><sc-for list="{{chosenAddons}}" as="a" hint-placeholder-count="0"><div class="row"><span>{{a.name}}</span><strong>{{a.price}}</strong></div></sc-for></div>
+<button class="ghost" onClick="{{go.draft}}">Edit business details</button>
+<button class="ghost" onClick="{{go.photos}}">Edit photos</button>
+<button class="ghost" onClick="{{go.prices}}">Edit prices</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.offer}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><button class="ghost" onClick="{{go.home}}" aria-label="Back to home">Back</button><span class="muted">{{offerTimer}}</span></div>
+<div class="scroll">
+<div class="card" style="gap: 10px">
+<span class="badge bNew" style="align-self: flex-start">New party for you</span>
+<h1 class="head" style="font-size: 30px">{{offerDate}}</h1>
+<p class="muted">2:00 to 4:00 pm · Fremont, exact address after you confirm</p>
+<div class="row"><span class="muted">Occasion</span><strong style="text-align: right">Myra&#39;s 5th birthday</strong></div>
+<div class="row"><span class="muted">Guests</span><strong>22 (14 kids, ages 4 to 6)</strong></div>
+<div class="row"><span class="muted">Booked</span><strong style="text-align: right">{{offerName}}</strong></div>
+<div style="height: 1px; background: #EFE7DB"></div>
+<div class="row"><span>Your rate card</span><span>{{offerRate}}</span></div>
+<div class="row"><span>MastiPop fee (7%)</span><span>−{{offerFee}}</span></div>
+<div class="earn"><span>You receive</span><span>{{offerGet}}</span></div>
+<p class="muted">Paid by MastiPop to your Zelle after the party.</p>
+</div>
+
+<div class="card" style="gap: 10px">
+<div class="label">WHAT THE HOST WANTS</div>
+<div class="pgrid">
+<sc-for list="{{jobPhotos}}" as="p" hint-placeholder-count="2">
+<figure class="fig">
+<svg class="ph" viewBox="0 0 120 100" role="img" aria-label="{{p.aria}}" style="background: {{p.bg}}"><path d="{{p.arc}}" stroke="{{p.c1}}" stroke-width="15" stroke-dasharray="0 13" stroke-linecap="round" fill="none"></path><path d="{{p.arc2}}" stroke="{{p.c2}}" stroke-width="10" stroke-dasharray="0 12" stroke-linecap="round" fill="none"></path><rect x="42" y="62" width="36" height="16" rx="3" fill="#FFFFFF"></rect><text x="60" y="73.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2B1A12" font-family="Figtree, sans-serif">MYRA 5</text><circle cx="16" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="27" cy="94" r="4.5" fill="{{p.fl}}"></circle><circle cx="104" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="93" cy="94" r="4.5" fill="{{p.fl}}"></circle></svg>
+<span class="badge {{p.cls}}">{{p.badge}}</span>
+</figure>
+</sc-for>
+</div>
+<div class="row"><span class="muted">Theme</span><strong>Jungle</strong></div>
+<div class="row"><span class="muted">Colours</span><strong>Green, gold, cream</strong></div>
+<div class="note"><div class="label">Host&#39;s note</div>&quot;Arch by the front door so guests can take photos. Soft colours please, no neon. Name sign with &#39;Myra 5&#39;.&quot;</div>
+</div>
+
+<div class="card" style="gap: 10px; border-color: #F0A93B">
+<div class="mia"><span class="av" role="img" aria-label="Mia"><svg width="18" height="6" viewBox="0 0 26 8" aria-hidden="true"><circle cx="4" cy="4" r="3.2" fill="#2B1A12"></circle><circle cx="13" cy="4" r="3.2" fill="#2B1A12"></circle><circle cx="22" cy="4" r="3.2" fill="#2B1A12"></circle></svg></span><div class="bubble">The photo on the right was uploaded by the host. Can you make it?</div></div>
+<sc-if value="{{checkOpen}}" hint-placeholder-val="{{ true }}">
+<div class="check3">
+<button class="ghost" onClick="{{replyAsIs}}">Yes, as it is</button>
+<button class="ghost" onClick="{{replyChanges}}">Yes, with a few changes</button>
+<button class="ghost" onClick="{{replyNo}}">Not this design</button>
+</div>
+<p class="muted">Not sure? Pick the closest one and tell me what&#39;s different. I&#39;ll work it out with the host.</p>
+</sc-if>
+<sc-if value="{{hasComment}}" hint-placeholder-val="{{ false }}"><div class="me">{{commentText}}</div></sc-if>
+<sc-if value="{{asIsDone}}" hint-placeholder-val="{{ false }}"><div class="mia"><span class="av" aria-hidden="true"></span><div class="bubble">Perfect, I&#39;ll tell the host it&#39;s doable exactly as shown.</div></div></sc-if>
+<sc-if value="{{checkWaiting}}" hint-placeholder-val="{{ false }}">
+<div class="mia"><span class="av" aria-hidden="true"></span><div class="bubble">{{waitText}}</div></div>
+<button class="demo" onClick="{{hostReplies}}">Prototype only: host replies</button>
+</sc-if>
+<sc-if value="{{hostAgreed}}" hint-placeholder-val="{{ false }}">
+<div class="mia"><span class="av" aria-hidden="true"></span><div class="bubble">{{agreedText}}</div></div>
+<div class="pgrid">
+<sc-for list="{{comparePhotos}}" as="p" hint-placeholder-count="2">
+<figure class="fig">
+<svg class="ph" viewBox="0 0 120 100" role="img" aria-label="{{p.aria}}" style="background: {{p.bg}}"><path d="{{p.arc}}" stroke="{{p.c1}}" stroke-width="15" stroke-dasharray="0 13" stroke-linecap="round" fill="none"></path><path d="{{p.arc2}}" stroke="{{p.c2}}" stroke-width="10" stroke-dasharray="0 12" stroke-linecap="round" fill="none"></path><rect x="42" y="62" width="36" height="16" rx="3" fill="#FFFFFF"></rect><text x="60" y="73.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2B1A12" font-family="Figtree, sans-serif">MYRA 5</text><circle cx="16" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="27" cy="94" r="4.5" fill="{{p.fl}}"></circle><circle cx="104" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="93" cy="94" r="4.5" fill="{{p.fl}}"></circle></svg>
+<span class="badge {{p.cls}}">{{p.badge}}</span>
+</figure>
+</sc-for>
+</div>
+<ul class="agreed"><sc-for list="{{agreedList}}" as="a" hint-placeholder-count="2"><li>{{a.t}}</li></sc-for></ul>
+</sc-if>
+</div>
+<p class="muted">{{holdNote}}</p>
+</div>
+<div class="foot">
+<button class="primary" disabled="{{acceptBlocked}}" onClick="{{accept}}">Accept · receive {{offerGet}}</button>
+<sc-if value="{{acceptBlocked}}" hint-placeholder-val="{{ false }}"><p class="muted" style="text-align: center">{{acceptHint}}</p></sc-if>
+<div class="row"><button class="ghost" style="flex: 1" onClick="{{notAvail}}">Not available</button><button class="ghost" style="flex: 1" onClick="{{openLow}}">Price too low</button></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.verify}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Quick ID check</span><span class="muted">Held for 2 hours</span></div>
+<div class="scroll">
+<div class="bubble">This helps parents trust who&#39;s coming to their home. It takes about 60 seconds.</div>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="3"><button class="taskrow" aria-pressed="{{c.pressed}}" onClick="{{c.toggle}}"><span class="tick {{c.cls}}" aria-hidden="true">✓</span><span style="flex: 1"><strong>{{c.title}}</strong><br><span class="muted">{{c.sub}}</span></span></button></sc-for>
+</div>
+<div class="foot"><button class="primary" disabled="{{verifyBlocked}}" onClick="{{go.payout}}">Continue</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.payout}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Where should I pay you?</span></div>
+<div class="scroll">
+<div class="bubble">You&#39;re verified. Share your Zelle number or email, and MastiPop will pay you after the party.</div>
+<div class="card"><label class="label" for="zelle">Zelle phone or email</label><input id="zelle" class="field" value="{{zelle}}" onChange="{{onZelle}}"><p class="muted">The Zelle name should match your ID.</p></div>
+<button class="ghost" onClick="{{zelleQr}}">Upload a Zelle QR instead</button>
+</div>
+<div class="foot"><button class="primary" disabled="{{payoutBlocked}}" onClick="{{finishPayout}}">Save and confirm job</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s.booked}}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="top"><span class="head" style="font-size: 20px">Job confirmed</span><button class="ghost" onClick="{{go.home}}">Home</button></div>
+<div class="scroll">
+<div class="hero"><div style="font-size: 13px; font-weight: 600">You receive</div><div class="head" style="font-size: 34px; font-weight: 800">{{offerGet}}</div><div style="font-size: 14px">After your party on {{offerDate}}</div></div>
+<div class="card">
+<div class="row"><span class="muted">Party</span><strong>Myra&#39;s 5th birthday</strong></div>
+<div class="row"><span class="muted">When</span><strong>{{offerDate}}, 2:00 to 4:00 pm</strong></div>
+<div class="row"><span class="muted">Setup</span><strong>Start by 12:30 pm</strong></div>
+<div class="row"><span class="muted">Where</span><strong style="text-align: right">Fremont, address coming</strong></div>
+<div class="row"><span class="muted">Guests</span><strong>22 (14 kids, ages 4 to 6)</strong></div>
+<div class="row"><span class="muted">Booked</span><strong style="text-align: right">{{offerName}}</strong></div>
+</div>
+<div class="card" style="gap: 10px">
+<div class="label">THE DESIGN YOU AGREED</div>
+<div class="pgrid">
+<sc-for list="{{finalPhotos}}" as="p" hint-placeholder-count="2">
+<figure class="fig">
+<svg class="ph" viewBox="0 0 120 100" role="img" aria-label="{{p.aria}}" style="background: {{p.bg}}"><path d="{{p.arc}}" stroke="{{p.c1}}" stroke-width="15" stroke-dasharray="0 13" stroke-linecap="round" fill="none"></path><path d="{{p.arc2}}" stroke="{{p.c2}}" stroke-width="10" stroke-dasharray="0 12" stroke-linecap="round" fill="none"></path><rect x="42" y="62" width="36" height="16" rx="3" fill="#FFFFFF"></rect><text x="60" y="73.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2B1A12" font-family="Figtree, sans-serif">MYRA 5</text><circle cx="16" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="27" cy="94" r="4.5" fill="{{p.fl}}"></circle><circle cx="104" cy="92" r="6" fill="{{p.fl}}"></circle><circle cx="93" cy="94" r="4.5" fill="{{p.fl}}"></circle></svg>
+<span class="badge {{p.cls}}">{{p.badge}}</span>
+</figure>
+</sc-for>
+</div>
+<div class="row"><span class="muted">Theme</span><strong>Jungle</strong></div>
+<div class="row"><span class="muted">Colours</span><strong>Green, gold, cream</strong></div>
+<sc-if value="{{hasAgreed}}" hint-placeholder-val="{{ false }}"><div class="note"><div class="label">Agreed with the host</div><ul class="agreed"><sc-for list="{{agreedList}}" as="a" hint-placeholder-count="2"><li>{{a.t}}</li></sc-for></ul></div></sc-if>
+<div class="note"><div class="label">Host&#39;s note</div>&quot;Arch by the front door so guests can take photos. Soft colours please, no neon. Name sign with &#39;Myra 5&#39;.&quot;</div>
+</div>
+<div class="bubble">I&#39;ll send the exact address and host contact the week of the party. If anything changes, I&#39;ll check with you first.</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{showTabs}}" hint-placeholder-val="{{ false }}">
+<nav class="tabs" aria-label="Main">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="tab {{t.cls}}" aria-current="{{t.current}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{sheet.how}}" hint-placeholder-val="{{ false }}">
+<div class="sheetWrap"><div class="sheet" role="dialog" aria-label="How MastiPop works"><h2 class="head" style="font-size: 24px">How it works</h2><p style="margin: 0; line-height: 1.45">1. Parents tell Mia about their party.<br>2. Mia includes you when your services, area and date fit.<br>3. You get a fixed-price job and see exactly what you&#39;d receive.<br>4. Accept or pass. There&#39;s no haggling, and joining is free.</p><button class="primary" onClick="{{closeSheet}}">Got it</button></div></div>
+</sc-if>
+<sc-if value="{{sheet.later}}" hint-placeholder-val="{{ false }}">
+<div class="sheetWrap"><div class="sheet" role="dialog" aria-label="Maybe later"><h2 class="head" style="font-size: 24px">No problem</h2><p style="margin: 0; line-height: 1.45">Come back anytime. Nothing goes live without your OK.</p><button class="primary" onClick="{{closeSheet}}">OK</button></div></div>
+</sc-if>
+<sc-if value="{{sheet.low}}" hint-placeholder-val="{{ false }}">
+<div class="sheetWrap"><div class="sheet" role="dialog" aria-label="Price too low"><h2 class="head" style="font-size: 24px">Thanks for telling me</h2><p style="margin: 0; line-height: 1.45">Job prices are fixed, so this won&#39;t change today&#39;s offer. Your note helps us price better, and you can update your rate card anytime.</p><button class="primary" onClick="{{priceLow}}">Pass on this job</button><button class="ghost" onClick="{{closeSheet}}">Go back</button></div></div>
+</sc-if>
+<sc-if value="{{sheet.comment}}" hint-placeholder-val="{{ false }}">
+<div class="sheetWrap"><div class="sheet" role="dialog" aria-label="{{commentTitle}}"><h2 class="head" style="font-size: 24px">{{commentTitle}}</h2><p class="muted">{{commentSub}}</p>
+<div class="wrap"><sc-for list="{{noteChips}}" as="c" hint-placeholder-count="4"><button class="chip {{c.cls}}" aria-pressed="{{c.pressed}}" onClick="{{c.toggle}}">{{c.label}}</button></sc-for></div>
+<label class="label" for="vnote">In your words</label>
+<textarea id="vnote" class="field" rows="3" placeholder="{{commentHint}}" value="{{noteText}}" onChange="{{onNote}}"></textarea>
+<button class="primary" disabled="{{commentBlocked}}" onClick="{{sendComment}}">Send to Mia</button><button class="ghost" onClick="{{closeSheet}}">Go back</button></div></div>
+</sc-if>
+<sc-if value="{{sheet.addons}}" hint-placeholder-val="{{ false }}">
+<div class="sheetWrap"><div class="sheet" role="dialog" aria-label="Add extras"><h2 class="head" style="font-size: 24px">Add extras</h2><p class="muted">Parents can add these to a package.</p><div class="wrap"><sc-for list="{{addons}}" as="a" hint-placeholder-count="3"><button class="chip {{a.cls}}" aria-pressed="{{a.pressed}}" onClick="{{a.toggle}}">{{a.name}} · {{a.price}}</button></sc-for></div><button class="primary" onClick="{{saveAddons}}">Save</button></div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      screen: 'start', sheet: '', toast: '', source: '', usedSource: false, linkValue: '', hasFile: false,
+      biz: '', displayName: '', city: '', bio: '', contact: '', contactFound: false, verified: false, otp: '482913',
+      services: { 'Decor': false, 'Balloons': false, 'Slime and crafts': false, 'Face painting': false, 'Photography': false, 'Cakes': false, 'Rentals': false },
+      otherService: '', photoIds: [], photos: {}, packages: [], nextPkg: 1, radius: 20,
+      days: { 'Sat Jan 9': true, 'Sun Jan 10': false, 'Sat Jan 16': true, 'Sun Jan 17': false, 'Sat Jan 23': true, 'Sun Jan 24': false },
+      offer: 'none', checks: {}, zelle: '', chosen: {}, nudge: true,
+      phase: 'what', typing: false, say: '',
+      photoReply: '', notes: {}, noteText: '', hostOk: false, commentSent: false,
+      chat: [
+        { who: 'mia', t: 'Hi! I\'m Mia from MastiPop.' },
+        { who: 'mia', t: 'I bring party jobs to vendors near you, and you only take the ones you want. Joining is free.\n\nWhat do you do?' }
+      ]
+    };
+  }
+  miaSay(lines, extra, after) {
+    this.setState({ typing: true, toast: '', ...(extra || {}) });
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.setState({ typing: false, chat: this.state.chat.concat(lines.map((t) => ({ who: 'mia', t }))) });
+      if (after) this.timer = setTimeout(after, 900);
+    }, 700);
+  }
+  sourceData() {
+    const two = [{ id: 'a', name: 'Balloon garland + backdrop', note: 'Up to 25 guests · 3-hour setup', price: 300 }, { id: 'b', name: 'Full theme decor', note: 'Up to 40 guests · 3-hour setup', price: 550 }];
+    const one = [two[0], { ...two[1], price: null }];
+    return {
+      instagram: { label: 'your Instagram', from: 'on your Instagram', contact: '(408) 555-0142', where: 'in your bio', photos: true, packages: one },
+      facebook: { label: 'your Facebook page', from: 'on your Facebook page', contact: 'hello@petalandpop.example', where: 'on your page', photos: true, packages: one },
+      website: { label: 'your website', from: 'on your website', contact: 'hello@petalandpop.example', where: 'on your website', photos: true, packages: two },
+      ratecard: { label: 'your rate card', from: 'on your rate card', contact: '(408) 555-0142', where: 'on your rate card', photos: false, packages: two },
+      photos: { label: 'your photos', from: 'in your photos', contact: '', where: '', photos: true, packages: [] }
+    };
+  }
+  applySource() {
+    const st = this.state;
+    const d = this.sourceData()[st.source];
+    const packages = st.packages.length ? st.packages.map((p) => {
+      const f = d.packages.find((x) => x.id === p.id);
+      return (f && p.price == null) ? { ...p, price: f.price } : p;
+    }) : d.packages.map((p) => ({ ...p }));
+    const photos = (!st.photoIds.length && d.photos) ? { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true } : st.photos;
+    const photoIds = (!st.photoIds.length && d.photos) ? [0, 1, 2, 3, 4, 5] : st.photoIds;
+    const anyService = Object.keys(st.services).some((k) => st.services[k]);
+    const services = anyService ? st.services : { ...st.services, 'Decor': true, 'Balloons': true };
+    this.setState({
+      biz: st.biz || 'Petal & Pop Decor', displayName: st.displayName || 'Priya S.', city: st.city || 'San Jose',
+      bio: st.bio || 'Balloon garlands, backdrops and theme decor for kids\' parties and Indian celebrations.',
+      packages, photos, photoIds, services, usedSource: true, linkValue: '', hasFile: false,
+      contact: st.contact || d.contact, contactFound: st.verified ? st.contactFound : (!st.contact && !!d.contact),
+      screen: st.verified ? 'draft' : 'contact', toast: st.verified ? 'Mia added what she found.' : ''
+    });
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  money(n) { return '$' + n.toFixed(2); }
+  whole(n) { return n == null ? 'Add price' : '$' + Math.round(n); }
+  renderVals() {
+    const st = this.state;
+    const set = (o) => this.setState({ toast: '', ...o });
+    const data = this.sourceData();
+    const src = data[st.source];
+    const go = {};
+    ['start', 'contact', 'draft', 'photos', 'prices', 'where', 'live', 'home', 'profile', 'offer', 'payout', 'booked'].forEach((n) => { go[n] = () => set({ screen: n }); });
+    const s = {};
+    ['start', 'link', 'upload', 'reading', 'guided', 'contact', 'code', 'draft', 'photos', 'prices', 'where', 'live', 'home', 'jobs', 'calendar', 'payouts', 'profile', 'offer', 'verify', 'payout', 'booked'].forEach((n) => { s[n] = st.screen === n; });
+    const sheet = { how: st.sheet === 'how', later: st.sheet === 'later', low: st.sheet === 'low', addons: st.sheet === 'addons', comment: st.sheet === 'comment' };
+    // Host inspiration photos on the job, and the vendor's photo check
+    const FULL = ['M16 92 A44 44 0 0 1 104 92', 'M27 92 A33 33 0 0 1 93 92'];
+    const SMALL = ['M28 92 A32 32 0 0 1 92 92', 'M37 92 A23 23 0 0 1 83 92'];
+    const pPicked = { bg: '#E6F4EC', c1: '#0F6A45', c2: '#D9A72B', fl: '#5E9C6E', arc: SMALL[0], arc2: SMALL[1], badge: 'Picked from your work', cls: 'bOk', aria: 'Green and gold balloon arch from your own photos, picked by the host' };
+    const pUpload = { bg: '#FFF3DC', c1: '#2E7D4F', c2: '#E0B43A', fl: '#E64980', arc: FULL[0], arc2: FULL[1], badge: 'Uploaded by host', cls: 'bNew', aria: 'Host photo: large green and gold arch with fresh pink flowers' };
+    const pAgreed = { ...pUpload, bg: '#FFF8EA', fl: '#F3A6C0', arc: SMALL[0], arc2: SMALL[1], badge: 'Agreed version', cls: 'bOk', aria: 'Agreed version: smaller arch with silk flowers' };
+    const chipDefs = st.photoReply === 'no'
+      ? ['Needs a structure I don\'t have', 'Character figures not available', 'Too big for a home entrance', 'Over this package\'s price']
+      : ['Silk flowers instead of fresh', 'Smaller arch, about 6 ft', 'Gold balloons look more yellow', 'Needs 30 more min to set up'];
+    const pickedNotes = chipDefs.filter((c) => st.notes[c]);
+    const commentParts = pickedNotes.concat(st.noteText.trim() ? [st.noteText.trim()] : []);
+    const noteChips = chipDefs.map((c) => ({ label: c, cls: st.notes[c] ? 'on' : '', pressed: st.notes[c] ? 'true' : 'false', toggle: () => this.setState({ notes: { ...st.notes, [c]: !st.notes[c] } }) }));
+    const commented = (st.photoReply === 'changes' || st.photoReply === 'no') && st.commentSent && commentParts.length > 0;
+    const checkWaiting = commented && !st.hostOk;
+    const asIsDone = st.photoReply === 'asis';
+    const photoClear = asIsDone || st.hostOk;
+    const agreedList = st.hostOk
+      ? (st.photoReply === 'no'
+        ? [{ t: 'Use your own jungle arch (the photo the host picked)' }, { t: 'Name sign with \'Myra 5\', green, gold and cream' }]
+        : commentParts.map((t) => ({ t: 'Host OK\'d: ' + t.charAt(0).toLowerCase() + t.slice(1) })))
+      : [];
+    const finalPhotos = st.photoReply === 'no' ? [pPicked] : (st.hostOk ? [pPicked, pAgreed] : [pPicked, pUpload]);
+    const linkMeta = {
+      instagram: ['Instagram', 'Share your Instagram handle or profile link. I\'ll look at your work and any prices you\'ve posted.', 'Instagram handle or link', '@yourbusiness', true],
+      facebook: ['Facebook', 'Share your Facebook page link. I\'ll look at your posts, photos and prices.', 'Facebook page link', 'facebook.com/yourbusiness', true],
+      website: ['Website', 'Share your website. If it has your packages or pricing, I\'ll start from there.', 'Website link', 'yourbusiness.com', false]
+    };
+    const lm = linkMeta[st.source] || ['', '', '', '', false];
+    const sources = [
+      ['instagram', 'Instagram', 'Share your handle'], ['facebook', 'Facebook', 'Share your page'], ['website', 'Website', 'Share your link'],
+      ['ratecard', 'Rate card', 'Upload a photo or PDF'], ['guided', 'I don\'t have these handy', 'Tell Mia what you offer']
+    ].filter((x) => !(st.usedSource && x[0] === 'guided')).map((x) => ({
+      title: x[1], sub: x[2],
+      pick: () => set({ source: x[0], screen: x[0] === 'guided' ? 'guided' : (x[0] === 'ratecard' ? 'upload' : 'link') })
+    }));
+    const startRead = () => {
+      set({ screen: 'reading' });
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.applySource(), 1500);
+    };
+    const serviceNames = Object.keys(st.services);
+    const chosenServices = serviceNames.filter((k) => st.services[k]);
+    // Conversation on the first screen: one question at a time
+    const me = (t) => st.chat.concat([{ who: 'me', t }]);
+    const proofAsk = 'Lovely! Where can I see your work?\n\nAny one is enough. Tap one below, or paste a link.';
+    const readFrom = (source, said) => {
+      this.miaSay(['Thanks! Give me a few seconds to look.'], { chat: me(said), say: '', source, phase: 'reading' }, () => startRead());
+    };
+    const toProof = (said, services) => this.miaSay([proofAsk], { chat: me(said), say: '', phase: 'proof', ...(services ? { services } : {}) });
+    const kw = [['decor', 'Decor'], ['backdrop', 'Decor'], ['balloon', 'Balloons'], ['slime', 'Slime and crafts'], ['craft', 'Slime and crafts'], ['face', 'Face painting'], ['photo', 'Photography'], ['cake', 'Cakes'], ['bak', 'Cakes'], ['rent', 'Rentals'], ['jump', 'Rentals']];
+    const linkKind = (t) => {
+      const v = t.toLowerCase();
+      if (/instagram|^@/.test(v)) return 'instagram';
+      if (/facebook|fb\.com/.test(v)) return 'facebook';
+      if (/https?:|www\.|\.(com|net|org|co|us|biz|art)\b/.test(v)) return 'website';
+      return '';
+    };
+    const handleSay = () => {
+      const t = st.say.trim();
+      if (!t || st.typing) return;
+      const kind = linkKind(t);
+      if (st.phase === 'what') {
+        if (kind) return readFrom(kind, t);
+        const found = {};
+        kw.forEach(([k, label]) => { if (t.toLowerCase().indexOf(k) > -1) found[label] = true; });
+        if (Object.keys(found).length) return toProof(t, { ...st.services, ...found });
+        if (t.split(/\s+/).length <= 4) return toProof(t, { ...st.services, [t]: true });
+        return this.miaSay(['Got it! Tap whatever fits below, or tell me in a few words, like "balloon decor".'], { chat: me(t), say: '' });
+      }
+      if (st.phase === 'proof' || st.phase === 'more') {
+        if (kind) return readFrom(kind, t);
+        if (/rate|price|menu|pdf/i.test(t)) return this.setState({ chat: me(t), say: '', source: 'ratecard', screen: 'upload' });
+        return this.miaSay(['No link? No problem. You can send a few photos or your rate card, or just tell me about your work.'], { chat: me(t), say: '' });
+      }
+      if (st.phase === 'name') {
+        const parts = t.split(/,| from | at /i).map((x) => x.trim()).filter(Boolean);
+        return this.miaSay(['Nice to meet you, ' + parts[0].split(' ')[0] + '! Which city do you work from?'], { chat: me(t), say: '', phase: 'city', displayName: parts[0], biz: parts[1] || st.biz });
+      }
+      if (st.phase === 'city') {
+        return this.miaSay(['Got it. Next I\'ll confirm your number, then we\'ll set up your prices together. A rough number is fine.'], { chat: me(t), say: '', phase: 'done', city: t }, () => set({ biz: st.biz || st.displayName, screen: 'contact' }));
+      }
+    };
+    const proofChips = [
+      ['Share my Instagram', () => this.setState({ chat: me('I\'ll share my Instagram'), source: 'instagram', linkValue: '', screen: 'link' })],
+      ['Share my Facebook page', () => this.setState({ chat: me('I\'ll share my Facebook page'), source: 'facebook', linkValue: '', screen: 'link' })],
+      ['Share my website', () => this.setState({ chat: me('I\'ll share my website'), source: 'website', linkValue: '', screen: 'link' })],
+      ['Send my rate card', () => this.setState({ chat: me('I\'ll send my rate card'), source: 'ratecard', screen: 'upload' })],
+      ['Add a few photos', () => readFrom('photos', 'Sent 6 photos')],
+      ['I\'ll just tell you', () => this.miaSay(['Perfect, let\'s chat. What\'s your name, and your business name if you have one?'], { chat: me('I\'ll just tell you'), phase: 'name', source: '' })]
+    ].filter((c) => !(st.phase === 'more' && c[0] === 'I\'ll just tell you')).map((c) => ({ label: c[0], pick: c[1] }));
+    const sayHints = { what: 'Or type it, like "balloon decor"', proof: 'Paste a link, or type here', more: 'Paste a link, or type here', name: 'Your name, business name', city: 'City', reading: '', done: '' };
+    const services = serviceNames.map((label) => ({
+      label, cls: st.services[label] ? 'on' : '', pressed: st.services[label] ? 'true' : 'false',
+      toggle: () => set({ services: { ...st.services, [label]: !st.services[label] } })
+    }));
+    const art = [['#FCE7EF', '#D6336C', true], ['#FFF0CC', '#D48806', false], ['#E6F4EC', '#0F6A45', true], ['#F2E8FF', '#7A45B8', false], ['#FFE6D6', '#C4561A', false], ['#E3F1F7', '#20708F', true], ['#FFF0CC', '#D6336C', false], ['#FCE7EF', '#D48806', false], ['#E6F4EC', '#D6336C', false]];
+    const photos = st.photoIds.map((i, n) => {
+      const a = art[i];
+      return { bg: a[0], fg: a[1], blur: a[2], on: !!st.photos[i], cls: st.photos[i] ? 'on' : '', pressed: st.photos[i] ? 'true' : 'false', aria: 'Sample party photo ' + (n + 1), toggle: () => set({ photos: { ...st.photos, [i]: !st.photos[i] } }) };
+    });
+    const photoCount = photos.filter((p) => p.on).length;
+    const updatePkg = (id, change) => set({ packages: st.packages.map((p) => p.id === id ? { ...p, ...change } : p) });
+    const packages = st.packages.map((p) => ({
+      name: p.name, note: p.note, priced: p.price != null && p.price > 0, missing: p.price == null, priceText: p.price == null ? '' : '$' + p.price, rate: this.whole(p.price), get: p.price ? this.money(p.price * 0.93) : '',
+      nameId: 'pn' + p.id, noteId: 'pi' + p.id, priceId: 'pp' + p.id, lessLabel: 'Lower ' + p.name + ' price', moreLabel: 'Raise ' + p.name + ' price',
+      onName: (e) => updatePkg(p.id, { name: e.target.value }), onNote: (e) => updatePkg(p.id, { note: e.target.value }),
+      onPrice: (e) => { const v = e.target.value.replace(/[^0-9]/g, ''); updatePkg(p.id, { price: v === '' ? null : Number(v) }); },
+      less: () => updatePkg(p.id, { price: Math.max(10, (p.price || 100) - 10) }), more: () => updatePkg(p.id, { price: (p.price || 90) + 10 }),
+      remove: () => set({ packages: st.packages.filter((x) => x.id !== p.id) })
+    }));
+    const pricedPkgs = st.packages.filter((p) => p.price > 0);
+    const offerPkg = pricedPkgs.slice().sort((a, b) => b.price - a.price)[0] || { name: 'Your package', price: 0 };
+    const missingPrice = st.packages.find((p) => p.price == null);
+    const radii = [10, 20, 30].map((r) => ({ label: r + ' miles', cls: st.radius === r ? 'on' : '', pressed: st.radius === r ? 'true' : 'false', pick: () => set({ radius: r }) }));
+    const dayNames = Object.keys(st.days);
+    const weekends = dayNames.map((d) => ({ label: d, cls: st.days[d] ? 'on' : '', pressed: st.days[d] ? 'true' : 'false', toggle: () => set({ days: { ...st.days, [d]: !st.days[d] } }) }));
+    const openDays = dayNames.filter((d) => st.days[d]);
+    const offerDate = openDays[0] || 'Sat Jan 9';
+    const rate = offerPkg.price;
+    const booked = st.offer === 'accepted';
+    const checksDone = ['selfie', 'id', 'terms'].every((k) => st.checks[k]);
+    const anyAddon = Object.keys(st.chosen).some((k) => st.chosen[k]);
+    const pct = (booked ? 90 : 55) + (anyAddon ? 5 : 0);
+    const isEmail = st.contact.indexOf('@') > -1;
+    const checks = [['selfie', 'Take a selfie', 'Matched to your ID'], ['id', 'Scan your ID', 'Used only for verification'], ['terms', 'Accept partner terms', 'Includes the 12-month non-solicit']].map((c) => ({
+      title: c[1], sub: c[2], cls: st.checks[c[0]] ? 'on' : '', pressed: st.checks[c[0]] ? 'true' : 'false', toggle: () => set({ checks: { ...st.checks, [c[0]]: !st.checks[c[0]] } })
+    }));
+    const addonDefs = [['Extra centerpieces', '$90'], ['Welcome sign', '$60'], ['Photo corner', '$120']];
+    const addons = addonDefs.map((a) => ({ name: a[0], price: a[1], cls: st.chosen[a[0]] ? 'on' : '', pressed: st.chosen[a[0]] ? 'true' : 'false', toggle: () => this.setState({ chosen: { ...st.chosen, [a[0]]: !st.chosen[a[0]] } }) }));
+    const tabScreens = ['home', 'jobs', 'calendar', 'payouts'];
+    const tabLabels = { home: 'Home', jobs: 'Jobs', calendar: 'Weekends', payouts: 'Payouts' };
+    const tabs = tabScreens.map((t) => ({ label: tabLabels[t], cls: st.screen === t ? 'on' : '', current: st.screen === t ? 'page' : 'false', pick: () => set({ screen: t }) }));
+    const contactAsk = (src && st.contactFound)
+      ? 'I found this contact ' + src.where + '. I\'ll send a code there to confirm it\'s you.'
+      : (st.contact ? 'I\'ll send a code here to confirm it\'s you.' : 'What\'s the best phone number or email for you? I\'ll send a code to confirm it\'s you.');
+    const photoIntro = (src && src.photos && st.photoIds.length)
+      ? 'I picked these ' + src.from + '. Remove or add any you like. I blur children\'s faces automatically.'
+      : 'Add at least 3 photos of your work. Phone photos are fine, and family parties count.';
+    const priceIntro = missingPrice && src
+      ? 'I found some of your prices ' + src.from + '. Please fill in what\'s missing and fix anything that\'s off.'
+      : (src ? 'Here\'s what I found ' + src.from + '. Change anything, including package names and prices.' : 'What do you usually charge? Add each package, and I\'ll turn this into your rate card. A rough price is fine for now.');
+    return {
+      s, sheet, go, toast: st.toast, sources, firstVisit: !st.usedSource, addingMore: st.usedSource,
+      jobPhotos: [pPicked, pUpload], comparePhotos: st.photoReply === 'no' ? [pUpload, { ...pPicked, badge: 'Host chose this', aria: 'Your own arch, chosen by the host' }] : [pUpload, pAgreed],
+      finalPhotos, agreedList, hasAgreed: agreedList.length > 0,
+      checkOpen: !st.photoReply || (st.photoReply !== 'asis' && !commented && st.sheet !== 'comment'),
+      hasComment: commented || asIsDone, commentText: asIsDone ? 'Yes, I can make it as it is.' : (st.photoReply === 'no' ? 'Not this design: ' : 'Yes, with changes: ') + commentParts.join('. '),
+      asIsDone, checkWaiting, hostAgreed: commented && st.hostOk,
+      waitText: st.photoReply === 'no'
+        ? 'Thanks for explaining. I won\'t turn the job down. I\'ll show the host your own jungle arch as an option and come back here. The job stays held for you.'
+        : 'Thanks, I\'ve noted exactly that. I\'ll show the host a version with your changes and come back here. The job stays held for you.',
+      agreedText: st.photoReply === 'no'
+        ? 'Good news! The host loved your own arch and chose it instead. Here\'s what was agreed:'
+        : 'Good news! I showed the host an updated picture based on your notes, and they\'re happy with it. Here\'s what was agreed:',
+      offerTimer: checkWaiting ? 'Held while Mia checks' : 'Reply in 3h 42m',
+      holdNote: checkWaiting ? 'Hosts usually reply within a few hours. I\'ll message you as soon as they do.' : 'If you accept, I\'ll hold this job while you finish a 60-second ID check.',
+      acceptBlocked: !photoClear, acceptHint: checkWaiting ? 'You can accept once the host confirms the design.' : 'Answer the photo question above first.',
+      offerBadge: checkWaiting ? 'Checking with host' : (st.hostOk ? 'Design agreed' : 'New job'),
+      offerSub: checkWaiting ? 'Mia is checking your notes with the host' : 'You receive ' + this.money(rate * 0.93),
+      noteChips, noteText: st.noteText,
+      commentTitle: st.photoReply === 'no' ? 'What makes it hard?' : 'What would you change?',
+      commentSub: st.photoReply === 'no' ? 'Be specific. I won\'t turn the job down. I\'ll find a version the host is happy with.' : 'Tap what fits or write it in your own words. I\'ll pass it on exactly.',
+      commentHint: st.photoReply === 'no' ? 'e.g. I don\'t have a frame this tall' : 'e.g. I can do the arch, but with silk flowers',
+      commentBlocked: commentParts.length === 0,
+      onNote: (e) => this.setState({ noteText: e.target.value }),
+      replyAsIs: () => this.setState({ photoReply: 'asis' }),
+      replyChanges: () => this.setState({ photoReply: 'changes', notes: {}, noteText: '', commentSent: false, sheet: 'comment' }),
+      replyNo: () => this.setState({ photoReply: 'no', notes: {}, noteText: '', commentSent: false, sheet: 'comment' }),
+      sendComment: () => this.setState({ sheet: '', commentSent: true }),
+      hostReplies: () => this.setState({ hostOk: true }),
+      chat: st.chat.map((m) => ({ mia: m.who === 'mia', me: m.who === 'me', text: m.t })), typing: st.typing,
+      askWhat: st.phase === 'what' && !st.typing, whatReady: chosenServices.length > 0,
+      whatDone: () => toProof(chosenServices.join(', ')),
+      askProof: (st.phase === 'proof' || st.phase === 'more') && !st.typing, proofChips,
+      say: st.say, sayHint: sayHints[st.phase] || '', sayOff: st.phase === 'reading' || st.phase === 'done',
+      sendOff: !st.say.trim() || st.typing || st.phase === 'reading' || st.phase === 'done',
+      onSay: (e) => this.setState({ say: e.target.value }),
+      sayKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); handleSay(); } },
+      send: handleSay,
+      startTitle: st.usedSource ? 'What else should I look at?' : 'Hi, I\'m Mia from MastiPop.',
+      startBody: st.usedSource ? 'I\'ll add anything new and keep your edits.' : 'I\'m lining up a small group of South Bay party vendors before we launch in January. Share whatever\'s easiest, and I\'ll set up your profile.',
+      linkTitle: lm[0], linkAsk: lm[1], linkLabel: lm[2], linkHint: lm[3], canScreenshot: lm[4], linkValue: st.linkValue, linkBlocked: !st.linkValue.trim(),
+      hasFile: st.hasFile, uploadBlocked: !st.hasFile, sourceLabel: src ? src.label : '',
+      biz: st.biz, displayName: st.displayName, city: st.city, bio: st.bio, contact: st.contact, otp: st.otp, services, otherService: st.otherService, otherBlocked: !st.otherService.trim(),
+      guidedBlocked: !st.displayName.trim() || !st.city.trim() || !chosenServices.length,
+      contactAsk, contactBlocked: !st.contact.trim(), codeSent: (isEmail ? 'I emailed a 6-digit code to ' : 'I texted a 6-digit code to ') + st.contact + '.', codeBlocked: st.otp.trim().length < 6,
+      draftIntro: src ? 'Here\'s what I found ' + src.from + '.' : 'Here\'s your profile so far.', sampleNote: !!src,
+      photos, photoCount, photoIntro, priceIntro, packages, radii, weekends, weekendCount: openDays.length, radiusLabel: 'Travels up to ' + st.radius + ' miles', serviceSummary: chosenServices.join(', '),
+      draftBlocked: !st.biz.trim() && !st.displayName.trim() || !st.city.trim() || !chosenServices.length, photosBlocked: photoCount < 3,
+      pricesBlocked: !st.packages.length || st.packages.some((p) => !p.name.trim() || !(p.price > 0)), whereBlocked: openDays.length < 2,
+      showTabs: tabScreens.includes(st.screen), tabs, offerDate, offerName: offerPkg.name, offerRate: this.whole(rate), offerFee: this.money(rate * 0.07), offerGet: this.money(rate * 0.93),
+      booked, hasOffer: st.offer === 'new', declined: st.offer === 'declined' || st.offer === 'low',
+      declineNote: st.offer === 'low' ? 'Thanks. I passed on that job and noted your feedback.' : 'No problem. I removed that day and offered the job to a backup.',
+      idle: st.offer === 'none' || st.offer === 'declined' || st.offer === 'low', noJobs: !booked && st.offer !== 'new', noPayouts: !booked,
+      pct, tierName: booked ? 'Paid-ready' : 'Live', nextStep: booked ? 'Next: add your setup needs to reach Pro.' : 'Next: accept your first job to get your Vetted badge.',
+      verified: booked && checksDone, showNudge: st.nudge, showDemo: st.offer === 'none', checks, addons,
+      chosenAddons: addonDefs.filter((a) => st.chosen[a[0]]).map((a) => ({ name: a[0], price: a[1] })),
+      verifyBlocked: !checksDone, payoutBlocked: !st.zelle.trim(), zelle: st.zelle,
+      onLink: (e) => this.setState({ linkValue: e.target.value }), onOtp: (e) => this.setState({ otp: e.target.value }), onBiz: (e) => this.setState({ biz: e.target.value }), onName: (e) => this.setState({ displayName: e.target.value }), onCity: (e) => this.setState({ city: e.target.value }), onBio: (e) => this.setState({ bio: e.target.value }), onContact: (e) => this.setState({ contact: e.target.value, contactFound: false }), onOther: (e) => this.setState({ otherService: e.target.value }), onZelle: (e) => this.setState({ zelle: e.target.value }),
+      readNow: startRead, pickFile: () => set({ hasFile: true }),
+      addSource: () => this.miaSay(['What else should I look at? Paste a link or send a file. I\'ll add anything new and keep your edits.'], { screen: 'start', phase: 'more' }),
+      addOther: () => { const v = st.otherService.trim(); if (v) set({ services: { ...st.services, [v]: true }, otherService: '' }); },
+      guidedNext: () => set({ biz: st.biz || st.displayName, screen: 'contact' }),
+      sendCode: () => set({ screen: 'code', verified: false, otp: '482913' }),
+      resend: () => set({ toast: 'New code sent to ' + st.contact }),
+      verifyCode: () => {
+        const pkgs = st.packages.length ? st.packages : chosenServices.map((n, i) => ({ id: 'g' + i, name: n, note: '', price: null }));
+        set({ verified: true, screen: 'draft', packages: pkgs });
+      },
+      addPhoto: () => {
+        const next = art.findIndex((a, i) => !st.photoIds.includes(i));
+        if (next > -1) set({ photoIds: [...st.photoIds, next], photos: { ...st.photos, [next]: true } });
+      },
+      addPackage: () => set({ packages: [...st.packages, { id: 'n' + st.nextPkg, name: 'New package', note: '', price: null }], nextPkg: st.nextPkg + 1 }),
+      openHow: () => this.setState({ sheet: 'how' }), openLater: () => this.setState({ sheet: 'later' }), openLow: () => this.setState({ sheet: 'low' }), openAddons: () => this.setState({ sheet: 'addons' }), closeSheet: () => this.setState({ sheet: '' }),
+      allFree: () => { const d = {}; dayNames.forEach((n) => { d[n] = true; }); set({ days: d }); },
+      goLive: () => set({ screen: 'home', toast: 'You\'re live. Nice work.' }),
+      sendOffer: () => set({ offer: 'new', screen: 'offer' }), accept: () => set({ screen: 'verify' }),
+      notAvail: () => set({ offer: 'declined', screen: 'home', days: { ...st.days, [offerDate]: false } }),
+      priceLow: () => set({ offer: 'low', screen: 'home', sheet: '' }),
+      saveAddons: () => set({ sheet: '', nudge: !anyAddon, toast: anyAddon ? 'Extras saved.' : '' }),
+      zelleQr: () => set({ zelle: 'Zelle QR added', toast: 'QR added to your payout details.' }),
+      finishPayout: () => set({ offer: 'accepted', screen: 'booked' })
+    };
+  }
+}
+</script>
+</body>
+</html>

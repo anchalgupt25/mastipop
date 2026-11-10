@@ -1,0 +1,157 @@
+# Data model
+
+> Status: reconciled with founder decisions on Nov 10, 2026 (venue-first intake, flat commission, 20/50/30 payments, Class A cake, invite-first). **Claude Code to turn into migrations; founder to skim the state diagrams.**
+
+Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Every table has `id uuid`, `created_at` and `updated_at`. Every state-bearing table has `state` and `version int` (optimistic locking).
+
+## Conventions
+- **One door:** state changes only through `transition(entity, id, to_state, actor, expected_version, payload)`. It checks the allowed-transition table below, writes the new state and a `transitions` row in one transaction, and rejects a version mismatch.
+- **Append-only logs:** `transitions`, `messages`, `approvals`, `model_calls`. Never update or delete rows in them.
+- **Role views:** `host_view_*` and `vendor_view_*` Postgres views expose only what each side may see (`business-rules.md` §5). Mia's context builders read only these views.
+- **RLS:** a host reads only their own rows; a vendor only theirs; guests only through a signed invite slug.
+
+## Tables
+
+### People and accounts
+| Table | Key fields |
+|---|---|
+| `waitlist` | kind (host · vendor), name, email (unique per kind), phone? (required for vendors), city, party_month?, business_name?, vendor_categories[]?, link?, source (qr · social · direct), utm, consent_marketing, created_at |
+| `hosts` | name, email, email_verified_at, phone?, zip, referred_by, second_decision_maker {name, phone}? |
+| `vendors` | legal_name, display_name, business_name?, phone, phone_verified_at, email, email_verified_at, home_zip, service_area {miles? cities[]}, years, works_from (home · shop), languages[], age_confirmed_at, whatsapp_opt_in_at, terms_accepted_at, terms_version, onboarding_state, reliability_score, response_speed, zelle_contact?, zelle_qr_path?, baker_permit (cfo_class_a · cfo_class_b · retail_permit · none)?, id_checked_at?, id_checked_by?, partner_rate_note? |
+| `vendor_sources` | vendor, kind (instagram · facebook · website · ratecard · photos · chat), url_or_file, read_at, extracted_json, status |
+| `auth_devices` | user_kind, user_id, device_fingerprint, last_seen_at, expires_at |
+| `deeplink_tokens` | user_id, job_id?, token_hash, expires_at, used_at |
+
+### Supply
+| Table | Key fields |
+|---|---|
+| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, status (draft · confirmed · new_needs_trial) |
+| `vendor_packages` | service, name, price_rule (flat · tiered · per_head · hourly), base_cents, cap_kids?, extra_per_kid_cents?, rate_cents?, min_hours?, public_price_cents?, look_defining bool |
+| `add_ons` | package, label, delta_cents (±), direction (up · down) |
+| `market_averages` | service_key, avg_cents, sample_size, updated_at (no longer sets commission; used for the founder's price review and as a fallback for budget options) |
+| `portfolio_items` | vendor, service, storage_path, source (upload · import · live_capture), tags {themes[], colours[], elements[]}, quality_score 1–5, reverse_search {status, matches[]}, faces_blurred bool, confirmed_own_work_at |
+| `vendor_calendar` | vendor, date, availability (open · busy · partial), capacity, source (app · calendar · founder) |
+| `vendor_documents` | vendor, kind (cfo_class_a · cfo_class_b · retail_permit · insurance · other), file, valid_until, verified_by? |
+| `prevetting_reports` | vendor, checks[] {name, result pass·flag·fail, evidence}, overall (pass · review · not_yet), created_at |
+| `venues` | name, type, area, zip, indoor_outdoor, capacity, price_range, good_for_time_of_day[], outside_vendor_policy, booking_link?, booking_steps? (shown when publicly known), phone? (shown when steps aren't public), lead_time_days, notes |
+
+### Party
+| Table | Key fields |
+|---|---|
+| `bookings` | host, zip, occasion, child {names[], age_turning?, due_month?, gender? (boy · girl · null), loves[]}, ideas {text, source (host · mia)}, date, time_of_day (morning · afternoon · evening), time_window?, flexible_range?, venue_status (booked · tentative · pending), venue {address, indoor_outdoor, rules, setup_access, power, parking}, venue_id? (tentative or booked pick from `venues`), venue_prefs {indoor_outdoor, venue_budget_cents}?, adults, kids, kids_ages[], budget_cents, budget_firm bool, budget_option_shown?, theme, theme_source (host · suggested), colours[], what_kids_remember, cultural_notes, allergens[], caterer_time?, state, version, promised_at?, prices_valid_until?, booking_window_ends_at?, commission_pct_snapshot, fee_cents_snapshot |
+| `category_prefs` | booking, category, mode (included · fixed · skipped · host_handles), wish (must_have · nice_to_have · dont_want · dont_care), rating 1–5?, fixed_cents?, budget_firm bool, items_wanted[], items_not_wanted[], gift_style? (theme · generic · host_buys), per_gift_budget_cents? |
+| `inspiration_photos` | booking, source (picked · uploaded), portfolio_item?, storage_path, tags, host_note? |
+| `package_snapshots` | booking, version, lines[] {category, vendor_package, add_ons[], host_line_cents, vendor_offer_cents, why_text, paid_direct bool}, alternatives[] (return gifts: cheaper and more special), total_cents, collected_by_mastipop_cents, paid_direct_cents, fee_cents, created_at |
+| `jobs` | booking, category, vendor_package, add_ons[], brief_snapshot {theme, colours, notes, guests, ages}, photo_ids[], arrival_window, ready_by, host_line_cents, vendor_offer_cents, state, version |
+| `vendor_requests` | job, vendor, rank, template, sent_at, reply_by, last_call_at?, state, version |
+| `holds` | vendor, date, window, job, expires_at, released_at? |
+| `photo_checks` | job, inspiration_photo, vendor, state, vendor_answer (as_is · with_changes · not_this), vendor_comments {chips[], text}, illustration_path?, alternative_portfolio_item?, host_response?, agreed_points[], version |
+| `change_requests` | booking, job?, requested_by, text, state (open · vendor_asked · approved · declined), price_delta_cents? |
+| `invites` | booking, slug, message, theme_snapshot, colour, from_line, rsvp_by, design_approved_at?, created_before_booking bool, emailed_to[] (addresses the host typed) |
+| `rsvps` | invite, guest_name, response (yes · maybe · no), adults, kids, allergies, phone?, reminder_opt_in, source (link · host_entered), marketing_opt_in |
+| `proof_photos` | job, storage_path, kind (setup · arrival), received_at |
+
+### Money (alpha: recorded by hand)
+| Table | Key fields |
+|---|---|
+| `payments` | booking, job? (set for direct payments), kind (hold · deposit · pre_party · party_day · refund), payee (mastipop · vendor_direct), amount_cents, due_at, method (zelle_manual · stripe), reference, status (due · received · refunded · failed), recorded_by, host_confirmed_at?, vendor_confirmed_at? (direct payments) |
+| `payouts` | job, vendor, kind (first_20 · final_80), amount_cents, due_at, release_conditions_met_at?, method (zelle_manual), status (waiting · due · paid · not_owed), paid_at, reference, override_reason? |
+
+### Logs and ops
+| Table | Key fields |
+|---|---|
+| `transitions` | entity, entity_id, from, to, actor (system · host · vendor · founder · mia), reason, payload, at |
+| `messages` | thread (host:{id} · vendor:{id} · guest:{id}), direction, channel (web · whatsapp · sms · email), template?, body, buttons[], media[], intent?, confidence?, at |
+| `approvals` | gate (vendor · package · price_change · free_text · photo_check), entity_id, decision, by, note, at |
+| `model_calls` | role, task, model, input_hash, latency_ms, tokens_in, tokens_out, cost_cents, passed_validation, at |
+| `ops_flags` | kind (quote_above_public · price_too_low_twice · unclassified_text · photo_check_stuck · late_vendor · direct_payment_unconfirmed · host_payment_late …), entity_id, status |
+| `scheduled_jobs` | kind, entity, entity_id, run_at, payload, state (pending · done · cancelled · failed), attempts, last_error; run every minute by `pg_cron` |
+| `model_config` | role_task (e.g. `host.chat`), provider, model_id, effort, fallback, rollout_pct |
+
+## State machines
+
+Allowed transitions are listed explicitly. Anything not listed is rejected. Each row is a test case.
+
+### Vendor onboarding (`vendors.onboarding_state`)
+```mermaid
+stateDiagram-v2
+  [*] --> STARTED
+  STARTED --> PROFILE_DRAFT: first answer saved
+  PROFILE_DRAFT --> TERMS_ACCEPTED: P0 complete + tap I agree
+  TERMS_ACCEPTED --> PRE_VETTED: Mia report (pass/review/not_yet)
+  PRE_VETTED --> IN_REVIEW: pass or review
+  PRE_VETTED --> PROFILE_DRAFT: not_yet (missing items)
+  IN_REVIEW --> APPROVED: founder
+  IN_REVIEW --> NEEDS_INFO: founder
+  IN_REVIEW --> DECLINED: founder
+  NEEDS_INFO --> IN_REVIEW: vendor adds info
+  APPROVED --> ACTIVE: first job accepted
+```
+
+### Booking (`bookings.state`)
+`venue_status` (booked · tentative · pending) is a field, not a state: intake carries on with a tentative venue.
+```mermaid
+stateDiagram-v2
+  [*] --> INTAKE
+  INTAKE --> PACKAGE_SHOWN: host confirms summary
+  PACKAGE_SHOWN --> HELD: Hold my date (venue may be tentative)
+  HELD --> APPROVED: founder approves package
+  APPROVED --> SOURCING: vendor asks sent
+  SOURCING --> CONFIRMED: every job HELD and photo checks agreed
+  SOURCING --> NEEDS_ATTENTION: category exhausted or promise at risk
+  NEEDS_ATTENTION --> SOURCING: founder action
+  CONFIRMED --> BOOKED: host books (venue_status = booked; deposit recorded)
+  CONFIRMED --> EXPIRED: 48 h, no booking
+  PACKAGE_SHOWN --> EXPIRED: prices stale (refresh on open)
+  BOOKED --> DETAILS_LOCKED: T−7
+  DETAILS_LOCKED --> PARTY_DAY: date
+  PARTY_DAY --> COMPLETED: all jobs DONE
+  COMPLETED --> CLOSED: payouts paid + feedback
+  BOOKED --> CANCELLED: host or founder
+  DETAILS_LOCKED --> CANCELLED: host or founder
+  PARTY_DAY --> CANCELLED: host or founder (no refund)
+```
+Guards: CONFIRMED → BOOKED is rejected unless `venue_status = booked`. Cancellation writes the refund due per `business-rules.md` §2.
+
+### Vendor request (`vendor_requests.state`)
+```mermaid
+stateDiagram-v2
+  [*] --> ASKED
+  ASKED --> HELD: Accept (photo check clear)
+  ASKED --> PHOTO_CHECK: vendor answers with changes / not this
+  PHOTO_CHECK --> ASKED: host agrees → Accept unlocked
+  PHOTO_CHECK --> RELEASED: host declines all options
+  ASKED --> DECLINED: Not available
+  ASKED --> PRICE_LOW: Price too low
+  PRICE_LOW --> HELD: I'll accept at $X, job still open, before last call
+  PRICE_LOW --> CLOSED: last call passed or job filled
+  ASKED --> NO_REPLY: reply window ends
+  HELD --> BOOKED: host books
+  HELD --> RELEASED: booking expired or other vendor chosen
+  BOOKED --> ARRIVED
+  ARRIVED --> DONE: setup photo received
+```
+Rule: while a request is in PHOTO_CHECK, the orchestrator doesn't ask the next vendor; the vendor's slot is held.
+
+### Photo check (`photo_checks.state`)
+```mermaid
+stateDiagram-v2
+  [*] --> AWAITING_VENDOR
+  AWAITING_VENDOR --> CLEAR: as is
+  AWAITING_VENDOR --> AWAITING_HOST: with changes / not this (comments required)
+  AWAITING_HOST --> AGREED: host OKs edited version or the vendor's own photo
+  AWAITING_HOST --> AWAITING_VENDOR: host proposes something new
+  AWAITING_HOST --> FAILED: host declines all; founder notified
+```
+Picked photos tagged to the same vendor start as CLEAR.
+
+### Job (`jobs.state`)
+OPEN → SOURCING → HELD → BOOKED → ARRIVED → DONE → PAID, plus CANCELLED from any state before DONE (founder only).
+
+## Seed data (for tests and local dev)
+- 10 vendors across decor, slime, face painting, balloons, magician, photography, cake, return gifts, rentals, with rate cards using every price rule. Include one quote above its public price (blocked) and one vendor with no online presence.
+- 30 portfolio items with tags; 3 marked as found elsewhere online (for vetting tests).
+- 5 venues (park, community room, party hall, play space, clubhouse).
+- 3 bookings: a 1st birthday (decor and cake lead, parents' ideas, tentative venue), a 5th birthday jungle theme (activity lead, one uploaded photo, must-have magician, firm budget), and a baby shower.
+- Bakers: one CFO Class A (paid direct), one Class B, one with a retail permit.
+- Fake phone numbers in the +1 555 range only.

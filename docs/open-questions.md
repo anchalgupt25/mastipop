@@ -1,0 +1,12 @@
+# Open questions
+
+Each blocks a specific slice. The default in brackets is what Claude Code builds until the founder decides. When one is answered, move it to `decisions.md`. Q1–Q18 were answered on Nov 10, 2026 and moved there.
+
+| # | Question | Blocks slice | Default |
+| --- | --- | --- | --- |
+| R1 | Late-cancel refund: after the T−3 payment (50%), does the host get back 25% **of that payment** (e.g. $125 of $500 on a $1,000 party) or 25% **of the total** (half of that payment, $250)? | 8 | [25% of the T−3 payment] |
+| R2 | Party-day 30% payment: what time is it due? | 8, 9 | [09:00 on party day; reminder 18:00 the evening before] |
+| R3 | Class A cake paid directly: same 20 / 50 / 30 schedule paid to the baker, or does the baker set their own terms? And do MastiPop's cancellation rules apply to it? | 7, 8 | [same schedule and rules, applied to the cake line alone] |
+| R4 | Do we own mastipop.ai? If yes, it redirects to mastipop.com. | 1 | [not owned; nothing to redirect] |
+| R5 | Lawyer: vendor agreement (non-solicit wording), pilot money flow through MastiPop by Zelle, cake resale with Class B bakers, and the Class A direct-payment model | before the first real booking | [build as decided; confirm before slice 8 goes live] |
+| R6 | Curated venue list: about 30 South Bay venues with booking steps or phone numbers. Who builds it, and by when? | 6 | [founder builds it; seed data uses 5 sample venues] |
