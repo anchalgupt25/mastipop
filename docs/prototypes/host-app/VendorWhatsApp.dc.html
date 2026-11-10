@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vendor offer chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23302A}a:hover{color:#2F4A3A}
+button{font-family:'Figtree',sans-serif}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #EFE9DF; color: #23302A; font-family: 'Figtree', sans-serif; overflow: hidden; box-sizing: border-box">
+
+<header style="height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #FBF7F1; border-bottom: 1px solid #E6DDCF">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="7" viewBox="0 0 22 7" aria-hidden="true"><circle cx="3.5" cy="3.5" r="2.8" fill="#FFFFFF"></circle><circle cx="11" cy="3.5" r="2.8" fill="#FFFFFF"></circle><circle cx="18.5" cy="3.5" r="2.8" fill="#FFFFFF"></circle></svg></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="font-weight: 700; font-size: 16px">Mia from MastiPop</span>
+<span style="font-size: 12.5px; color: #6A6C64">Vendor's chat app · business account</span>
+</div>
+<button onClick="{{reset}}" style="min-height: 36px; padding: 0 12px; border: 1px solid #E3D8C8; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 13px; font-weight: 600; cursor: pointer">Reset</button>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column-reverse; padding: 12px 12px 16px 12px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; font-size: 12px; font-weight: 600; color: #6A6C64; background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 999px">Today</span>
+
+<sc-for list="{{items}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{m.isMia}}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-start; max-width: 86%; display: flex; flex-direction: column; gap: 6px">
+<div style="background: #FFFFFF; border-radius: 4px 16px 16px 16px; padding: 10px 12px; box-shadow: 0 1px 1px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{m.hasTag}}" hint-placeholder-val="{{ false }}"><span style="{{m.tagStyle}}">{{m.tag}}</span></sc-if>
+<span style="font-size: 14.5px; line-height: 1.45; white-space: pre-line">{{m.text}}</span>
+<span style="align-self: flex-end; font-size: 11px; color: #8A8C84">{{m.time}}</span>
+</div>
+<sc-if value="{{m.hasButtons}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{m.buttons}}" as="bt" hint-placeholder-count="3">
+<button onClick="{{bt.tap}}" aria-disabled="{{bt.disabledAria}}" style="{{bt.style}}">{{bt.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{m.isVendor}}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 80%; background: #DCE9DD; border-radius: 16px 4px 16px 16px; padding: 9px 12px; box-shadow: 0 1px 1px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14.5px; line-height: 1.45">{{m.text}}</span>
+<span style="align-self: flex-end; font-size: 11px; color: #5E6B60">{{m.time}}</span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</main>
+
+<footer style="flex-shrink: 0; padding: 10px 12px 16px 12px; background: #FBF7F1; border-top: 1px solid #E6DDCF; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 700; color: #6A6C64; letter-spacing: 0.4px">PROTOTYPE CONTROLS</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{controls}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.tap}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">{{c.label}}</button>
+</sc-for>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.fresh();
+  }
+  fresh() {
+    return { log: [{ k: 'offer' }], step: 'offer', taken: false };
+  }
+  add(entries, step) { this.setState({ log: this.state.log.concat(entries), step }); }
+  renderVals() {
+    const s = this.state;
+    const J = { name: 'Rekha', cat: 'Decor', job: 'Trucks balloon arch, backdrop and cake table', date: 'Sat, Dec 5', win: '12:30–2:30 pm setup', area: 'Fremont', price: '$450', replyBy: 'today, 6 pm', lastCall: 'tomorrow, 10 am' };
+    const T = {
+      offer: { tag: 'Template: job_offer', text: 'Hi ' + J.name + ', it’s Mia from MastiPop. A new party job for you:\n\n' + J.cat + ': ' + J.job + '\n' + J.date + ', ' + J.win + '\n' + J.area + ' (full address once booked)\nPay: ' + J.price + '\n\nBrief and photos: mastipop.app/j/48213\nCan you take it? Please reply by ' + J.replyBy + '.', buttons: [['Accept', 'accept'], ['Not available', 'busy'], ['Price too low', 'low']] },
+      nudge: { tag: 'Template: job_offer_reminder', text: 'Hi ' + J.name + ', just checking on the ' + J.date + ' ' + J.cat.toLowerCase() + ' job (' + J.price + '). Can you take it? I’ll offer it to someone else after ' + J.replyBy + '.', buttons: [['Accept', 'accept'], ['Not available', 'busy'], ['Price too low', 'low']] },
+      held: { tag: 'Reply to Accept', text: 'Thank you, ' + J.name + '! You’re holding ' + J.date + ' for this job. I’ll confirm once the family books, usually within 48 hours. Please keep the slot free until then.' },
+      busy: { tag: 'Reply to Not available', text: 'No problem, thanks for letting me know so quickly! I’ll send you the next job that fits.' },
+      low: { tag: 'Reply to Price too low', text: 'Thanks for being upfront, no worries! I’ll check with other vendors for this one.\n\nIf you’d still like it at ' + J.price + ', tap below before ' + J.lastCall + ', as long as it’s still open.', buttons: [['I’ll accept at ' + J.price, 'lateAccept'], ['Not this time', 'decline']] },
+      lateOk: { tag: 'Reply to late accept (still open)', text: 'Wonderful, it’s yours! You’re holding ' + J.date + '. I’ll confirm once the family books, usually within 48 hours.' },
+      lateTaken: { tag: 'Reply to late accept (already filled)', text: 'Thank you so much! This one has just been taken, but I’ll keep you in mind for the next job.' },
+      decline: { tag: 'Reply to Not this time', text: 'Understood, thanks ' + J.name + '! Talk soon.' },
+      expired: { tag: 'Template: offer_closed', text: 'No worries, I’ve offered the ' + J.date + ' job to another vendor. I’ll send you the next one that fits.' },
+      freeText: { tag: 'Reply to free text', text: 'Thanks! I’ve passed your message to the MastiPop team; they’ll reply here shortly. For a quick answer, tap one of the options above.' }
+    };
+    const VEND = { accept: 'Accept', busy: 'Not available', low: 'Price too low', lateAccept: 'I’ll accept at ' + J.price, decline: 'Not this time' };
+    const live = s.step;
+    const tap = (k) => {
+      const st = this.state;
+      if (k === 'accept') this.add([{ k: 'v', t: VEND.accept }, { k: 'held' }], 'done');
+      else if (k === 'busy') this.add([{ k: 'v', t: VEND.busy }, { k: 'busy' }], 'done');
+      else if (k === 'low') this.add([{ k: 'v', t: VEND.low }, { k: 'low' }], 'low');
+      else if (k === 'lateAccept') this.add([{ k: 'v', t: VEND.lateAccept }, { k: st.taken ? 'lateTaken' : 'lateOk' }], 'done');
+      else if (k === 'decline') this.add([{ k: 'v', t: VEND.decline }, { k: 'decline' }], 'done');
+    };
+    const times = ['2:04 pm', '2:11 pm', '2:11 pm', '2:12 pm', '2:30 pm', '2:31 pm', '4:00 pm', '4:01 pm'];
+    const tagCol = (tag) => /^Template/.test(tag) ? '#FCE7C3' : '#D9E8F1';
+    const lastMiaIdx = s.log.map((e, i) => (e.k !== 'v' ? i : -1)).filter((i) => i >= 0).pop();
+    const items = s.log.map((e, i) => {
+      if (e.k === 'v') return { isMia: false, isVendor: true, text: e.t, time: times[i] || '' };
+      const tpl = T[e.k];
+      const activeBtns = i === lastMiaIdx && (live === 'offer' || live === 'low');
+      const buttons = (tpl.buttons || []).map(([label, key]) => ({
+        label, disabledAria: activeBtns ? 'false' : 'true',
+        style: 'min-height: 42px; border: none; border-radius: 12px; background: #FFFFFF; font-size: 15px; font-weight: 600; box-shadow: 0 1px 1px rgba(0,0,0,0.06); cursor: ' + (activeBtns ? 'pointer' : 'default') + '; color: ' + (activeBtns ? '#2F6FA8' : '#9AA0A6'),
+        tap: () => { if (activeBtns) tap(key); }
+      }));
+      return {
+        isMia: true, isVendor: false, text: tpl.text, time: times[i] || '', tag: tpl.tag, hasTag: true,
+        tagStyle: 'align-self: flex-start; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: ' + tagCol(tpl.tag),
+        buttons, hasButtons: buttons.length > 0
+      };
+    });
+    const ctl = (label, on, fn) => ({ label, pressed: on ? 'true' : 'false', tap: fn,
+      style: 'min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; ' + (on ? 'background: #2F4A3A; color: #FFFFFF; border: 1px solid #2F4A3A' : 'background: #FFFFFF; color: #23302A; border: 1px solid #E3D8C8') });
+    const controls = [
+      ctl('No reply: send reminder', false, () => { if (this.state.step === 'offer') this.add([{ k: 'nudge' }], 'offer'); }),
+      ctl('No reply: close offer', false, () => { if (this.state.step === 'offer' || this.state.step === 'low') this.add([{ k: 'expired' }], 'done'); }),
+      ctl('Vendor types a message', false, () => this.add([{ k: 'v', t: 'Can I bring a bigger arch for $500?' }, { k: 'freeText' }], this.state.step)),
+      ctl('Job filled by someone else', s.taken, () => this.setState({ taken: !this.state.taken }))
+    ];
+    return { items, controls, reset: () => this.setState(this.fresh()) };
+  }
+}
+</script>
+</body>
+</html>

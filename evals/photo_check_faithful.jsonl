@@ -1,0 +1,4 @@
+{"id":"PC1","vendor":{"answer":"with_changes","chips":["Silk flowers instead of fresh","Smaller arch, about 6 ft"],"text":""},"must_keep":["silk","smaller","6 ft"],"must_not":["fresh flowers included","same size"]}
+{"id":"PC2","vendor":{"answer":"not_this","chips":["Character figures not available"],"text":"I can do the colours and balloons but not the big lion statue"},"must_keep":["colours","balloons","no lion statue"],"must_not":["lion statue included"]}
+{"id":"PC3","vendor":{"answer":"with_changes","chips":["Needs 30 more min to set up"],"text":""},"must_keep":["30 more minutes"],"must_not":["no extra time"]}
+{"id":"PC4","vendor":{"answer":"with_changes","chips":[],"text":"gold balloons will look more yellow than the photo"},"must_keep":["gold","more yellow"],"must_not":["exact match"]}

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MastiPop Vendor — Prototype (sample data)</title>
+<style>
+:root{--mari:#F5A623;--mari-d:#E08E0B;--mari-l:#FFF3DC;--pink:#E8467C;--pink-l:#FDE6EE;--ink:#2B1B12;--ink2:#6B5547;--ink3:#A08C7E;--bg:#FFFAF3;--card:#fff;--line:#F0E3D3;--ok:#2E9E6A;--ok-l:#E3F5EC;--warn:#C9572B}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#FFE7B8,#FBD0DF);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:48px;box-shadow:0 0 0 12px #1d1410,0 30px 80px rgba(80,30,10,.35);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:120px;height:32px;background:#1d1410;border-radius:20px;z-index:50}
+.status{height:48px;flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-size:13px;font-weight:600}
+@media (max-width:480px){body{background:var(--bg);display:block}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}.notch,.status{display:none}}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0}
+.wm{font-weight:800;font-size:20px;letter-spacing:-.5px}.wm b{color:var(--pink)}.wm i{font-style:normal;color:var(--mari-d)}
+.back{border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink)}
+.mia-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--mari),var(--pink));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.sub{font-size:12px;color:var(--ink3)}
+.sample{font-size:10px;background:var(--ink);color:#fff;padding:2px 6px;border-radius:6px;margin-left:auto}
+.body{flex:1;overflow-y:auto;padding:14px 16px 20px}
+.nav{display:flex;border-top:1px solid var(--line);background:#fff;flex-shrink:0;padding-bottom:6px}
+.nav button{flex:1;border:0;background:none;padding:8px 0 4px;font-size:11px;color:var(--ink3);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button span{font-size:20px}.nav button.on{color:var(--pink);font-weight:700}
+.msg{max-width:84%;padding:10px 13px;border-radius:18px;margin:6px 0;font-size:14.5px;line-height:1.4;animation:pop .25s ease}
+.msg.mia{background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.me{background:var(--pink);color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.typing{display:inline-flex;gap:4px;padding:12px 14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1.5px solid var(--mari);background:#fff;color:var(--ink);padding:8px 14px;border-radius:999px;font-size:14px;cursor:pointer;font-weight:500}
+.chip.p{background:var(--pink);border-color:var(--pink);color:#fff}.chip.sel{background:var(--mari-l);border-color:var(--mari-d);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(120,60,20,.05);animation:pop .25s}
+.card h4{font-size:13px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.row+.row{border-top:1px dashed var(--line)}
+.edit{font-size:12px;color:var(--pink);font-weight:600;cursor:pointer;border:0;background:none}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.ph{aspect-ratio:1;border-radius:10px;display:flex;align-items:flex-end;padding:4px;font-size:9px;color:#fff;font-weight:600;position:relative;cursor:pointer}
+.ph.off{opacity:.35}.ph::after{content:"✓";position:absolute;top:4px;right:5px;font-size:11px}.ph.off::after{content:""}
+input.in{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:15px;background:#fff;outline:none}
+input.in:focus{border-color:var(--mari)}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;background:var(--pink);color:#fff;margin-top:10px}
+.btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.mari{background:var(--mari);color:var(--ink)}
+.code{font-size:28px;font-weight:800;letter-spacing:4px;text-align:center;background:var(--mari-l);border-radius:14px;padding:12px;margin:8px 0}
+.warn{background:var(--pink-l);color:#8a1d43;border-radius:12px;padding:10px;font-size:12.5px;margin-top:8px}
+.price{display:flex;justify-content:space-between;font-size:14px;padding:4px 0}.price.big{font-size:17px;font-weight:800;color:var(--ok)}
+.meter{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--mari),var(--pink));border-radius:99px;transition:width 1s}
+.tier{display:flex;gap:6px;flex-wrap:wrap;font-size:11px}.tier span{padding:3px 8px;border-radius:99px;background:var(--line);color:var(--ink2)}.tier span.on{background:var(--ok-l);color:var(--ok);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.day{border:1.5px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;background:#fff;font-size:12px}
+.day b{display:block;font-size:18px}.day.on{background:var(--ok-l);border-color:var(--ok);color:var(--ok)}.day.bk{background:var(--pink-l);border-color:var(--pink);color:var(--pink);cursor:default}
+.hero{background:linear-gradient(135deg,var(--mari),var(--pink));color:#fff;border-radius:22px;padding:18px;margin-bottom:12px}
+.hero .n{font-size:30px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.stat b{display:block;font-size:18px}.stat span{font-size:11px;color:var(--ink3)}
+.badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:99px;font-weight:700}
+.b-ok{background:var(--ok-l);color:var(--ok)}.b-new{background:var(--pink-l);color:var(--pink)}.b-m{background:var(--mari-l);color:var(--mari-d)}
+.list-item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;cursor:pointer}
+.ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--mari-l);flex-shrink:0}
+.grow{flex:1;min-width:0}.t{font-weight:700;font-size:15px}.s{font-size:12.5px;color:var(--ink2)}
+.check{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px;cursor:pointer}.check i{width:22px;height:22px;border-radius:7px;border:2px solid var(--mari);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:#fff;flex-shrink:0}.check.on i{background:var(--ok);border-color:var(--ok)}
+.sec{font-size:13px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 4px}
+.toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;animation:pop .2s}
+.landing{padding:28px 22px;display:flex;flex-direction:column;height:100%}
+.landing h1{font-size:30px;line-height:1.15;margin:22px 0 10px;letter-spacing:-.5px}
+.landing .hl{color:var(--pink)}
+.bul{display:flex;gap:10px;margin:10px 0;font-size:15px;align-items:flex-start}.bul span{font-size:20px}
+.idbox{border:2px dashed var(--mari);border-radius:16px;height:110px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--ink2);cursor:pointer;margin:8px 0;font-size:14px}
+.idbox.done{border-style:solid;border-color:var(--ok);background:var(--ok-l);color:var(--ok);font-weight:700}
+.step{display:flex;gap:6px;margin-bottom:12px}.step i{flex:1;height:4px;border-radius:4px;background:var(--line)}.step i.on{background:var(--pink)}
+</style></head><body>
+<div class="phone"><div class="notch"></div><div class="status"><span>9:41</span><span>●●● 5G ▮</span></div><div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></div></div>
+<script>
+// ===== SAMPLE DATA (fictional vendor) =====
+const V={first:"Priya",last:"Sharma",display:"Priya S.",biz:"Petal & Pop Decor",handle:"@petalandpop.decor",city:"San Jose",code:"MP-4821"};
+const S={live:false,firstAcceptDone:false,photos:[1,1,1,1,1,1,1,0],svc:{decor:1,balloon:1,backdrop:1},radius:"20 mi",cap:"2 / day",lead:"7 days",
+ pkgs:[{n:"Balloon garland + backdrop",kids:"up to 25 guests",dur:"Setup 2 h",rate:300},{n:"Full theme decor",kids:"up to 40 guests",dur:"Setup 3 h",rate:550},{n:"Table centerpieces (x6)",kids:"add-on",dur:"",rate:90}],
+ sats:{"Nov 14":0,"Nov 21":1,"Nov 28":1,"Dec 5":1,"Dec 12":0,"Dec 19":1,"Dec 26":0,"Jan 2":1},
+ offers:[{id:1,date:"Sat Dec 5",time:"2:00–5:00 pm",city:"Fremont",occ:"Aarav's 5th birthday · Jungle theme",guests:22,items:[["Balloon garland + backdrop",300],["Table centerpieces (x6)",90]],status:"new"},
+         {id:2,date:"Sun Dec 13",time:"11:00 am–1:00 pm",city:"Sunnyvale",occ:"Godh bharai · Marigold & pink · booked by Karan (dad)",guests:35,items:[["Full theme decor",550]],status:"new"}],
+ jobs:[], payouts:[{d:"Oct 25",p:"Diya's 1st birthday · Cupertino (host: Arjun & Meera)",a:362.70,st:"Paid"},{d:"Oct 11",p:"Naming ceremony · Milpitas",a:511.50,st:"Paid"}],
+ checks:{}};
+const fee=r=>+(r*0.93).toFixed(2), host=r=>+(r*1.05).toFixed(2), $=n=>"$"+n.toLocaleString(undefined,{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const app=document.getElementById('app');
+let tab="home";
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.querySelector('.phone').appendChild(e);setTimeout(()=>e.remove(),1800)}
+function shell(title,html,{nav=true,back=null,mia=false}={}){
+ app.innerHTML=`<div class="top">${back?`<button class="back" onclick="${back}">‹</button>`:''}${mia?`<div class="mia-av">M</div><div><div style="font-weight:700">Mia from MastiPop</div><div class="sub">Mia · Bookings</div></div>`:`<div class="wm">masti<b>pop</b></div><div class="sub" style="margin-left:6px">${title}</div>`}<span class="sample">SAMPLE</span></div>
+ <div class="body" id="body">${html}</div>${nav?navHtml():''}`;}
+function navHtml(){const it=[["home","🏠","Home"],["offers","✨","Offers"],["cal","📅","Calendar"],["pay","💸","Payouts"],["chat","💬","Mia"]];
+ const n=S.offers.filter(o=>o.status=="new").length;
+ return `<div class="nav">${it.map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="nav('${k}')"><span>${i}</span>${l}${k=='offers'&&n?` (${n})`:''}</button>`).join('')}</div>`}
+function nav(k){tab=k;({home,offers,cal,pay,chat:miaChat})[k]()}
+
+// ===== 1. LANDING =====
+function landing(){app.innerHTML=`<div class="landing"><div style="display:flex;align-items:center"><div class="wm" style="font-size:26px">masti<b>pop</b></div><span class="sample">SAMPLE</span></div>
+<h1>Get <span class="hl">booked parties</span>, not more DMs.</h1>
+<div class="s" style="font-size:15px">Hi Priya! Rahul D. (DJ, Fremont) invited you. South Bay parents are booking December parties right now.</div>
+<div style="margin:18px 0">
+<div class="bul"><span>🎈</span><div>Fixed-price jobs from <b>your own rate card</b>. No haggling.</div></div>
+<div class="bul"><span>⚡</span><div>Go live in <b>under 5 minutes</b>. Just chat with Mia and tap.</div></div>
+<div class="bul"><span>💸</span><div>Paid by Zelle after every party. Free to join.</div></div></div>
+<div class="card" style="margin:0 0 12px"><div class="s">South Bay vendors on MastiPop (sample): Rahul D. · DJ, Sam T. · Photographer, Bee K. · Slime parties, Arjun P. · Bounce house rentals</div></div><div style="margin-top:auto"><button class="btn" onclick="startChat()">Chat with Mia to get started</button><div class="sub" style="text-align:center;margin-top:8px">No password · phone + OTP only</div></div></div>`}
+
+// ===== ONBOARDING CHAT =====
+let flow=[], fi=0;
+function startChat(noRun){shell("",'<div class="step" id="prog"></div><div id="thread"></div><div id="ui"></div>',{nav:false,mia:true,back:"landing()"});fi=0;if(!noRun)run()}
+function body(){return document.getElementById('body')}
+function scroll(){const b=body();setTimeout(()=>b.scrollTop=b.scrollHeight,30)}
+function prog(){const p=document.getElementById('prog');if(p)p.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<=flow[fi]?.ph?'on':''}"></i>`).join('')}
+function say(text,cb,delay=700){const th=document.getElementById('thread');const t=document.createElement('div');t.className='msg mia typing';t.innerHTML='<i></i><i></i><i></i>';th.appendChild(t);scroll();
+ setTimeout(()=>{t.className='msg mia';t.innerHTML=text;scroll();cb&&cb()},window.FAST?0:delay)}
+function me(text){const th=document.getElementById('thread');const d=document.createElement('div');d.className='msg me';d.textContent=text;th.appendChild(d);document.getElementById('ui').innerHTML='';scroll()}
+function ui(h){document.getElementById('ui').innerHTML=h;scroll()}
+function seq(msgs,done){let i=0;(function n(){if(i<msgs.length)say(msgs[i++],n);else done&&done()})()}
+function next(t){if(t)me(t);fi++;run()}
+function run(){prog();const s=flow[fi];if(s)s.f()}
+flow=[
+{ph:0,f:()=>seq(["Hi Priya! 👋 I'm Mia from MastiPop. I'll set up your vendor profile in a few minutes, mostly taps.","First, share <b>your</b> Instagram or Facebook handle or profile link. I'll build your profile from it so you don't have to type."],()=>ui(`<input class="in" id="ig" value="instagram.com/petalandpop.decor"><div class="chips"><button class="chip p" onclick="next(document.getElementById('ig').value)">Share link</button><button class="chip" onclick="next('I don\\'t have Instagram')">I don't have one</button></div>`))},
+{ph:1,f:()=>seq(["Got it! Reading <b>@petalandpop.decor</b>… ✨","Here's your draft. Tap anything that's wrong."],()=>ui(`
+<div class="card"><h4>Profile</h4>
+<div class="row"><div><div class="t">${V.biz}</div><div class="s">Shown to parents as <b>${V.display}</b> · ${V.city}</div></div><button class="edit" onclick="toast('Edit name')">Edit</button></div>
+<div class="row"><div class="s">Bio: "Balloon garlands, backdrops & theme decor for kids' parties and Indian celebrations 🌼"</div><button class="edit" onclick="toast('Edit bio')">Edit</button></div></div>
+<div class="card"><h4>Services I found</h4><div class="chips" id="svc">${[["decor","Theme decor"],["balloon","Balloon garlands"],["backdrop","Backdrops"],["cake","Cakes"]].map(([k,l])=>`<button class="chip ${S.svc[k]?'sel':''}" onclick="S.svc['${k}']=!S.svc['${k}'];this.classList.toggle('sel')">${S.svc[k]?'✓ ':''}${l}</button>`).join('')}</div></div>
+<div class="card"><h4>Photos · tap to include (no kids' faces)</h4><div class="photos">${["Jungle","Godh bharai","Unicorn","Diwali","Space","Naming","Pastel","Selfie"].map((l,i)=>`<div class="ph ${S.photos[i]?'':'off'}" style="background:linear-gradient(135deg,hsl(${30+i*40},80%,65%),hsl(${330+i*20},70%,60%))" onclick="this.classList.toggle('off')">${l}</div>`).join('')}</div></div>
+<div class="card"><h4>Prices from your posts</h4><div class="row"><div class="s">"Balloon garland + backdrop from $300"</div><span class="badge b-m">Found</span></div><div class="row"><div class="s">"Full theme decor $550"</div><span class="badge b-m">Found</span></div></div>
+<div class="chips"><button class="chip p" onclick="next('Looks right 👍')">Looks right</button><button class="chip" onclick="toast('Edit any card above')">Edit something</button></div>`))},
+{ph:1,f:()=>seq([`Quick check that this account is yours. DM this one-time code to <b>@mastipop</b> from <b>${V.handle}</b>:`],()=>ui(`<div class="card"><div class="code">${V.code}</div><div class="s" style="text-align:center">Or add it to your bio for 10 minutes</div>
+<div class="warn">⚠️ Please share only accurate info. False or borrowed accounts, photos or prices permanently disqualify you from being a MastiPop partner.</div></div>
+<div class="chips"><button class="chip p" onclick="verifyCode()">I sent it</button><button class="chip" onclick="toast('Opening Instagram…')">Open Instagram</button></div>`))},
+{ph:2,f:()=>seq(["✅ Verified! Now your rate card. These are <b>your</b> prices. Every job offer pays your rate card − 7%, so you always know what you'll receive."],()=>{ui(pkgUI())})},
+{ph:3,f:()=>seq(["How far will you travel, and how many parties can you do in a day?"],()=>ui(`
+<div class="sec">Travel radius from ${V.city}</div><div class="chips" data-g="radius">${["10 mi","20 mi","30 mi","Anywhere in South Bay"].map(c=>chip(c,'radius')).join('')}</div>
+<div class="sec">Parties per day</div><div class="chips">${["1 / day","2 / day","3 / day"].map(c=>chip(c,'cap')).join('')}</div>
+<div class="sec">Minimum notice</div><div class="chips">${["3 days","7 days","14 days"].map(c=>chip(c,'lead')).join('')}</div>
+<div class="sec">Setup needs</div><div class="chips"><button class="chip sel" onclick="this.classList.toggle('sel')">Indoor ok</button><button class="chip sel" onclick="this.classList.toggle('sel')">Outdoor ok</button><button class="chip" onclick="this.classList.toggle('sel')">Needs power</button><button class="chip" onclick="this.classList.toggle('sel')">Needs ladder space</button></div>
+<button class="btn" onclick="next('Within '+S.radius+', '+S.cap+', '+S.lead+' notice')">Continue</button>`))},
+{ph:4,f:()=>seq(["Which weekends are you free for parties? Tap to toggle. I'll check in every Monday so it stays fresh."],()=>ui(`<div class="card">${calUI()}</div><button class="btn" onclick="next('These weekends work')">Save availability</button>`))},
+{ph:5,f:()=>seq(["Almost done! Do you do any cultural celebrations?"],()=>ui(`<div class="chips">${["Godh bharai","Naming ceremony","Mundan","Diwali","Haldi/Mehndi","Annaprashan"].map(c=>`<button class="chip" onclick="this.classList.toggle('sel')">${c}</button>`).join('')}</div><div class="sec">Languages</div><div class="chips">${["English","Hindi","Gujarati","Tamil","Telugu"].map((c,i)=>`<button class="chip ${i<2?'sel':''}" onclick="this.classList.toggle('sel')">${c}</button>`).join('')}</div><button class="btn" onclick="next('Done!')">Continue</button><button class="btn alt" onclick="next('Skip for now')">Skip for now</button>`))},
+{ph:6,f:()=>{seq(["🎉 You're live in <b>4 min 10 s</b>! Parents can now get you in instant packages."],()=>{S.live=true;goLive()})}},
+];
+function chip(c,k){return `<button class="chip ${S[k]==c?'sel':''}" onclick="S['${k}']='${c}';[...this.parentNode.children].forEach(b=>b.classList.remove('sel'));this.classList.add('sel')">${c}</button>`}
+function verifyCode(){me("I sent it");say('<span class="typing" style="padding:0"><i></i><i></i><i></i></span> Checking DMs…',()=>{fi++;run()},500)}
+function pkgUI(){return S.pkgs.map((p,i)=>`<div class="card"><div class="row" style="border:0"><div><div class="t">${p.n}</div><div class="s">${p.kids}${p.dur?' · '+p.dur:''}</div></div><button class="edit" onclick="toast('Edit package')">Edit</button></div>
+<div style="display:flex;align-items:center;gap:8px;margin:8px 0"><span class="s">Rate card</span><button class="chip" style="padding:4px 12px" onclick="adj(${i},-10)">−</button><b style="font-size:20px" id="r${i}">${$(p.rate)}</b><button class="chip" style="padding:4px 12px" onclick="adj(${i},10)">+</button></div>
+<div class="price big" style="background:var(--ok-l);border-radius:10px;padding:8px"><span>Rate card − 7% = you receive</span><span id="f${i}">${$(fee(p.rate))}</span></div>
+<div class="sub" style="margin-top:6px" id="h${i}">${band(p.rate,i)}</div></div>`).join('')+`<div class="chips"><button class="chip" onclick="toast('Add package')">+ Add package</button><button class="chip" onclick="toast('Add-on added')">+ Add-on</button></div><button class="btn" onclick="next('Prices look good')">Save rate card</button>`}
+function band(r,i){const lo=[220,420,60][i],hi=[380,700,130][i];return r>hi*1.2?`⚠️ Higher than most South Bay vendors ($${lo}–$${hi}). You may get fewer offers.`:r<lo*.8?`Lower than usual ($${lo}–$${hi}). Is this per item?`:`✓ In line with South Bay ($${lo}–$${hi})`}
+function adj(i,d){const p=S.pkgs[i];p.rate=Math.max(10,p.rate+d);document.getElementById('r'+i).textContent=$(p.rate);document.getElementById('f'+i).textContent=$(fee(p.rate));document.getElementById('h'+i).textContent=band(p.rate,i)}
+function calUI(){return `<div class="cal">${Object.entries(S.sats).map(([d,v])=>{const bk=S.jobs.some(j=>j.date.includes(d));return `<div class="day ${bk?'bk':v?'on':''}" onclick="${bk?'':`S.sats['${d}']=${v?0:1};this.outerHTML=this.outerHTML;rerenderCal()`}"><span>${d.split(' ')[0]}</span><b>${d.split(' ')[1]}</b>${bk?'Booked':v?'Free':'—'}</div>`}).join('')}</div>`}
+function rerenderCal(){document.querySelectorAll('.cal').forEach(c=>c.outerHTML=calUI())}
+
+// ===== 7. GO LIVE =====
+function goLive(){shell("You're live",`<div style="text-align:center;padding:20px 0 6px"><div style="font-size:56px">🎉</div><h2 style="margin:6px 0">You're live, ${V.first}!</h2><div class="s">Parents now see you in instant packages as <b>${V.display}</b>.</div></div>
+<div class="card"><h4>Profile strength</h4><div style="display:flex;justify-content:space-between"><b id="pct">55%</b><span class="badge b-ok">Live</span></div><div class="meter"><i id="mt" style="width:0"></i></div>
+<div class="tier"><span class="on">Draft</span><span class="on">Live</span><span>Verified</span><span>Paid-ready</span><span>Pro</span></div>
+<div class="sec">Next step unlocks more</div>
+<div class="list-item" onclick="toast('ID is checked when you accept your first booking')"><div class="ico">🪪</div><div class="grow"><div class="t">ID check</div><div class="s">At your first accepted booking · Vetted badge</div></div></div>
+<div class="list-item" onclick="toast('Add-ons help you rank higher')"><div class="ico">➕</div><div class="grow"><div class="t">Add 2 more add-ons</div><div class="s">Ranked higher in packages</div></div></div></div>
+<div class="card"><h4>How parents see you</h4><div class="list-item" style="cursor:default"><div class="ico" style="background:linear-gradient(135deg,#F5A623,#E8467C)"></div><div class="grow"><div class="s">Decor · Vetted by MastiPop</div><div class="t">${V.display} · Balloon & backdrop</div><div class="s">Jungle, unicorn, godh bharai · New on MastiPop</div></div></div><div class="sub">Parents never see your handle, phone, or your rate card. They see one package total.</div></div>
+<button class="btn" onclick="tab='home';home()">Go to my dashboard</button>`,{nav:false});setTimeout(()=>{const m=document.getElementById('mt');if(m)m.style.width='55%'},100)}
+
+// ===== 8. HOME =====
+function home(){const nw=S.offers.filter(o=>o.status=="new");const earned=S.payouts.reduce((a,p)=>a+p.a,0);
+shell("Bookings",`<div class="hero"><div style="opacity:.9;font-size:13px">Hi ${V.first} 👋 · ${V.biz}</div><div class="n">${$(earned+S.jobs.reduce((a,j)=>a+j.pay,0))}</div><div style="font-size:13px;opacity:.9">earned + upcoming on MastiPop</div></div>
+<div class="card" style="background:var(--mari-l);border-color:#F5D49A"><div style="display:flex;gap:10px"><div class="mia-av">M</div><div class="grow"><div class="t" style="font-size:14px">Still free these Saturdays?</div><div class="s">Nov 21 · Nov 28 · Dec 5</div></div></div>
+<div class="chips" style="margin-bottom:0"><button class="chip p" onclick="S.fresh=1;toast('Thanks! Availability fresh ✓');home()">All still free</button><button class="chip" onclick="nav('cal')">Edit</button></div></div>
+<div class="stats"><div class="stat"><b>${nw.length}</b><span>New offers</span></div><div class="stat"><b>${S.jobs.length}</b><span>Upcoming</span></div><div class="stat"><b style="color:var(--ok)">${S.fresh?'Fresh':'2 d'}</b><span>Calendar</span></div></div>
+${nw.length?`<div class="sec">New offers</div>`+nw.map(offerRow).join(''):''}
+${S.jobs.length?`<div class="sec">Upcoming jobs</div>`+S.jobs.map(j=>`<div class="list-item" onclick="jobDetail(${j.id})"><div class="ico">🎈</div><div class="grow"><div class="t">${j.date} · ${j.city}</div><div class="s">${j.occ}</div></div><span class="badge b-ok">${$(j.pay)}</span></div>`).join(''):''}
+<div class="sec">Profile</div><div class="card"><div style="display:flex;justify-content:space-between"><b>Profile strength ${S.firstAcceptDone?'85%':'55%'}</b><span class="badge b-ok">${S.firstAcceptDone?'Paid-ready':'Live'}</span></div><div class="meter"><i style="width:${S.firstAcceptDone?85:55}%"></i></div></div>`)}
+function offerRow(o){const r=o.items.reduce((a,x)=>a+x[1],0);return `<div class="list-item" onclick="offer(${o.id})"><div class="ico" style="background:var(--pink-l)">✨</div><div class="grow"><div class="t">${o.date} · ${o.city}</div><div class="s">${o.occ}</div></div><div style="text-align:right"><span class="badge b-new">New</span><div class="t" style="color:var(--ok);font-size:14px">${$(fee(r))}</div></div></div>`}
+function offers(){const nw=S.offers.filter(o=>o.status=="new");shell("Offers",nw.length?nw.map(offerRow).join(''):`<div class="card" style="text-align:center"><div style="font-size:40px">🌼</div><div class="t">You're all caught up</div><div class="s">Keep your Saturdays fresh to get more offers.</div></div>`)}
+
+// ===== 9. OFFER =====
+function offer(id){tab="offers";const o=S.offers.find(x=>x.id==id);const r=o.items.reduce((a,x)=>a+x[1],0);
+shell("Job offer",`<div class="card" style="border:2px solid var(--pink)"><span class="badge b-new">New party for you</span><span class="sub" style="float:right">Reply in 3 h 52 m</span>
+<h2 style="margin:10px 0 2px">${o.date}</h2><div class="s">${o.time} · ${o.city} (exact address after confirm)</div>
+<div class="row" style="margin-top:8px"><span>🎂 Occasion</span><b style="font-size:14px;text-align:right">${o.occ}</b></div><div class="row"><span>👥 Guests</span><b>${o.guests}</b></div>
+<div class="sec">What they booked</div>${o.items.map(x=>`<div class="price"><span>${x[0]}</span><span>${$(x[1])}</span></div>`).join('')}
+<div class="price" style="border-top:1px dashed var(--line);margin-top:6px;padding-top:8px"><span>Your rate card</span><b>${$(r)}</b></div>
+<div class="price"><span>MastiPop fee (7%)</span><span>− ${$(+(r*.07).toFixed(2))}</span></div>
+<div class="price big"><span>You receive</span><span>${$(fee(r))}</span></div>
+<div class="sub">Rate card − 7% = ${$(fee(r))}. Paid to your Zelle by MastiPop after the party.</div></div>
+<button class="btn" onclick="accept(${id})">Accept · rate card − 7% = ${$(fee(r))}</button>
+<div style="display:flex;gap:8px"><button class="btn alt" onclick="decline(${id},'Not available')">Not available</button><button class="btn alt" onclick="decline(${id},'Price too low')">Price too low</button></div>`,{back:"nav('home')"})}
+function decline(id,why){const o=S.offers.find(x=>x.id==id);o.status="declined";if(why=="Not available"){const d=o.date.replace(/^\w+ /,'');if(d in S.sats)S.sats[d]=0}
+toast(why=="Price too low"?"Thanks, noted. Mia will use this to tune future offers.":"Got it. I've marked that date busy.");setTimeout(()=>nav('home'),400)}
+function accept(id){if(!S.firstAcceptDone){setup(id,0);return}confirmJob(id)}
+
+// ===== 10. FIRST ACCEPT SETUP =====
+let st={id:0,sel:0,doc:0,agree:{},zelle:""};
+function setup(id,step){st.id=id;const bars=`<div class="step">${[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
+const scr=[
+`${bars}<div class="msg mia">One-time check so parents trust you 🙏 Takes about 60 seconds. I'm holding this party for you for 2 hours.</div>
+<div class="idbox ${st.sel?'done':''}" onclick="st.sel=1;setup(${id},0)">${st.sel?'✓ Live selfie captured':'📷 Take a live selfie'}</div>
+<div class="idbox ${st.doc?'done':''}" onclick="st.doc=1;setup(${id},0)">${st.doc?'✓ ID matched: Priya Sharma':'🪪 Scan driver\'s license or passport'}</div>
+<div class="sub">Your ID is only used to verify you. Parents see "Vetted by MastiPop", never your ID.</div>
+<button class="btn" ${st.sel&&st.doc?'':'disabled style="opacity:.4"'} onclick="setup(${id},1)">Continue</button>`,
+`${bars}<div class="msg mia">Quick partner terms, in plain words:</div>
+<div class="card">${[["fixed","I accept fixed-price jobs at my rate card − 7%, with no negotiation."],["show","I'll show up on time and tell MastiPop at least 72 h ahead if I can't."],["ns","12-month non-solicit: I won't book MastiPop-introduced families outside MastiPop for 12 months after their party."],["true","My account, photos and prices are my own. False info means permanent removal."]].map(([k,t])=>`<div class="check ${st.agree[k]?'on':''}" onclick="st.agree['${k}']=!st.agree['${k}'];setup(${id},1)"><i>${st.agree[k]?'✓':''}</i><span>${t}</span></div>`).join('')}
+<button class="edit" onclick="toast('Full terms open here')">Read full terms</button></div>
+<button class="btn" ${Object.values(st.agree).filter(Boolean).length==4?'':'disabled style="opacity:.4"'} onclick="setup(${id},2)">I agree</button>`,
+`${bars}<div class="msg mia">Last one! Where should I send your money? MastiPop pays by Zelle after each party.</div>
+<div class="sec">Zelle phone or email</div><input class="in" id="z" value="(408) 555-0142" placeholder="Phone or email">
+<div class="idbox" onclick="this.classList.add('done');this.textContent='✓ Zelle QR uploaded'">or upload your Zelle QR</div>
+<div class="sub">Name on Zelle should match your ID (Priya Sharma). Tax form (W-9) is only needed later, before your yearly payouts reach the IRS reporting threshold.</div>
+<button class="btn" onclick="S.firstAcceptDone=true;confirmJob(${id})">Save & confirm booking</button>`][step];
+shell("First booking setup",scr,{nav:false,back:step?`setup(${id},${step-1})`:`offer(${id})`})}
+function confirmJob(id){const o=S.offers.find(x=>x.id==id);o.status="accepted";const r=o.items.reduce((a,x)=>a+x[1],0);
+S.jobs.push({...o,pay:fee(r),addr:"4417 Mahogany Ct, Fremont, CA 94538 (sample)",host:"Vikram M. (dad)"});
+shell("Confirmed",`<div style="text-align:center;padding:30px 0"><div style="font-size:60px">🎊</div><h2>Booked!</h2><div class="s">${o.date} · ${o.city}<br>You'll receive <b style="color:var(--ok)">${$(fee(r))}</b> by Zelle after the party.</div></div>
+<div class="tier" style="justify-content:center"><span class="on">Live</span><span class="on">Verified</span><span class="on">Paid-ready</span></div>
+<button class="btn" onclick="jobDetail(${id})">View job details</button><button class="btn alt" onclick="nav('home')">Back to home</button>`,{nav:false})}
+
+// ===== 11. JOB DETAIL =====
+function jobDetail(id){const j=S.jobs.find(x=>x.id==id);const ck=S.checks[id]||(S.checks[id]={});
+const items=["Confirm theme colors with Mia (jungle: green, gold)","Pack balloon garland kit + backdrop","Leave by 12:15 pm (35 min drive)","Arrive 1:30 pm · setup done by 2:00 pm","Upload 3 party photos after setup","Coordinate with Sam T. (photographer) on backdrop timing"];
+shell("Job details",`<div class="card"><span class="badge b-ok">Confirmed</span><h2 style="margin:8px 0 2px">${j.date}</h2><div class="s">${j.time} · ${j.occ}</div>
+<div class="row" style="margin-top:8px"><span>📍 Address</span><b style="font-size:13px;text-align:right">${j.addr}</b></div>
+<div class="row"><span>👤 Host</span><b>${j.host}</b></div><div class="row"><span>👥 Guests</span><b>${j.guests}</b></div>
+<div class="row"><span>🔌 Venue</span><b style="font-size:13px">Backyard · 1 outlet</b></div>
+<div class="row"><span>💸 You receive</span><b style="color:var(--ok)">${$(j.pay)}</b></div></div>
+<div class="chips"><button class="chip" onclick="toast('Opening maps…')">🗺 Directions</button><button class="chip" onclick="toast('Masked call via MastiPop')">📞 Call host</button><button class="chip" onclick="nav('chat')">💬 Ask Mia</button></div>
+<div class="sec">Day-of checklist</div><div class="card">${items.map((t,i)=>`<div class="check ${ck[i]?'on':''}" onclick="S.checks[${id}][${i}]=!S.checks[${id}][${i}];jobDetail(${id})"><i>${ck[i]?'✓':''}</i><span>${t}</span></div>`).join('')}</div>
+<div class="sec">Day of</div><button class="btn mari" onclick="toast('Host notified: Priya S. has arrived')">I've arrived</button><button class="btn alt" onclick="toast('Running late notice sent to host via Mia')">Running late</button>`,{back:"nav('home')"})}
+
+// ===== CALENDAR / PAYOUTS / CHAT =====
+function cal(){shell("Calendar",`<div class="card" style="background:var(--mari-l);border-color:#F5D49A"><div class="t" style="font-size:14px">📅 Availability ${S.fresh?'confirmed today':'confirmed 2 days ago'}</div><div class="s">Fresh calendars get more offers. Mia asks every Monday.</div></div><div class="card"><h4>Weekends · tap to toggle</h4>${calUI()}</div>
+<div class="sec">Capacity</div><div class="card"><div class="row"><span>Parties per day</span><b>${S.cap}</b></div><div class="row"><span>Minimum notice</span><b>${S.lead}</b></div><div class="row"><span>Travel radius</span><b>${S.radius}</b></div></div>`)}
+function pay(){const up=S.jobs.map(j=>({d:j.date.replace('Sat ','').replace('Sun ',''),p:j.occ.split(' · ')[0]+' · '+j.city,a:j.pay,st:"After party"}));const all=[...up,...S.payouts];
+shell("Payouts",`<div class="hero"><div style="font-size:13px;opacity:.9">Paid to Zelle ••0142</div><div class="n">${$(S.payouts.reduce((a,p)=>a+p.a,0))}</div><div style="font-size:13px;opacity:.9">paid this season${up.length?` · ${$(up.reduce((a,p)=>a+p.a,0))} upcoming`:''}</div></div>
+${all.map(p=>`<div class="list-item" style="cursor:default"><div class="ico">${p.st=="Paid"?'✅':'⏳'}</div><div class="grow"><div class="t">${p.p}</div><div class="s">${p.d} · Zelle (manual, alpha)</div></div><div style="text-align:right"><b>${$(p.a)}</b><div><span class="badge ${p.st=="Paid"?'b-ok':'b-m'}">${p.st}</span></div></div></div>`).join('')}
+<div class="sub" style="margin-top:10px">Each payout is rate card − 7%. MastiPop sends Zelle within 2 days after the party.</div>`)}
+function miaChat(){shell("",`<div id="thread"><div class="msg mia">Hi ${V.first}! I'm here for anything about bookings, dates or payouts. What do you need?</div></div><div id="ui"><div class="chips"><button class="chip" onclick="me('When do I get paid?');say('Within 2 days after each party, by Zelle to ••0142. 💸')">When do I get paid?</button><button class="chip" onclick="me('Block Dec 12');S.sats['Dec 12']=0;say('Done, Dec 12 is blocked. ✓')">Block Dec 12</button><button class="chip" onclick="me('Change my prices');say('Sure, open Profile → Rate card. New prices apply to future offers only.')">Change my prices</button></div></div>`,{mia:true})}
+
+// router for screenshots
+const h=location.hash.slice(1);window.FAST=h.length>0;
+if(h=="chat-prefill"){startChat(1);fi=1;document.getElementById('thread').innerHTML='<div class="msg me">instagram.com/petalandpop.decor</div>';run()}
+else if(h=="chat-pricing"){startChat(1);fi=3;document.getElementById('thread').innerHTML='';run()}
+else if(h=="home"){S.live=1;tab='home';home()}
+else if(h=="offer"){offer(1)}
+else if(h=="golive"){goLive()}
+else landing();
+</script></body></html>

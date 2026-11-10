@@ -1,0 +1,55 @@
+# Message templates
+
+> Status: DRAFT. WhatsApp templates must be **submitted for approval in week one** (approval can take days) and must qualify as *utility*, since marketing templates to US numbers are blocked. Variables are `{{name}}`; every value comes from code.
+
+## WhatsApp: vendor (business-initiated, need approval)
+| Name | Text | Buttons |
+|---|---|---|
+| `job_offer` | Hi {{name}}, it's Mia from MastiPop. A new party job for you: {{category}}: {{job}}. {{date}}, {{arrival_window}}. {{city}} (full address once booked). You receive: {{pay}}. Details and photos: {{link}}. Can you take it? Please reply by {{reply_by}}. | View job · Not available |
+| `job_offer_reminder` | Hi {{name}}, just checking on the {{date}} {{category}} job ({{pay}}). I'll offer it to someone else after {{reply_by}}. | View job · Not available |
+| `photo_check_update` | Hi {{name}}, the host replied about the design for {{date}}. Take a look and accept if it works for you. | View job |
+| `offer_closed` | No worries, I've offered the {{date}} job to another vendor. I'll send you the next one that fits. | — |
+| `hold_released` | Hi {{name}}, the family didn't book the {{date}} party, so your date is free again. Thanks for holding it. | — |
+| `booked` | Great news, {{name}}! The {{date}} job is booked. Address, timings and the agreed design are in the app. Your 20% ({{deposit_pay}}) will be sent on {{deposit_pay_date}}. | View job |
+| `direct_payment_check` | Hi {{name}}, the family says they've sent {{amount}} by Zelle for the {{date}} cake. Please confirm once it arrives. | Received · Not yet |
+| `details_check` | Hi {{name}}, final details for {{date}}: {{kids}} kids, {{changes}}. | Got it · I have a question |
+| `reconfirm` | Hi {{name}}, all set for tomorrow, {{date}}? Arrive by {{arrive_by}}. | On track · There's a problem |
+| `arrival_check` | Hi {{name}}, your arrival window starts now. | Arrived · Running late |
+| `setup_photo` | Please send a photo of the setup when you're ready. Thank you! | — |
+| `payout_sent` | Hi {{name}}, MastiPop sent {{amount}} by Zelle for {{date}}. Reference {{ref}}. | — |
+| `onboarding_nudge` | Hi {{name}}, your MastiPop profile is almost ready. One thing left: {{next_item}}. | Continue |
+| `youre_live` | You're live, {{name}}! I'll message you when a party fits. Tip: {{tip}} | Open app |
+
+The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too low** buttons on `job_offer`. Since the pivot, commitments happen in the app, so the template links to the job. Decided (Q5): vendors accept only in the app.
+
+## Replies inside the 24-hour window (no approval needed)
+| After | Mia says |
+|---|---|
+| Accept | Thank you, {{name}}! You're holding {{date}} for this job. I'll confirm once the family books, usually within 48 hours. |
+| Not available | No problem, thanks for letting me know so quickly! I'll send you the next job that fits. |
+| Price too low | Thanks for being upfront, no worries! I'll check with other vendors for this one. If you'd still like it at {{pay}}, tap below before {{last_call}}, as long as it's still open. [I'll accept at {{pay}} · Not this time] |
+| Late accept, still open | Wonderful, it's yours! You're holding {{date}}. |
+| Late accept, filled | Thank you so much! This one has just been taken, but I'll keep you in mind for the next job. |
+| Photo check, comments sent | Thanks, I've noted exactly that. I'll show the host a version with your changes and come back here. The job stays held for you. |
+| Photo check, agreed | Good news! The host is happy with the updated version. Here's what was agreed: {{points}}. You can accept now. |
+| Free text | Thanks! I've passed your message to the MastiPop team; they'll reply here shortly. |
+
+## WhatsApp: host (utility, after booking only)
+`booking_confirmed`, `vendors_confirmed` ("Your vendors are ready. Book by {{time}}"), `payment_reminder` ("{{amount}} is due on {{due_date}} by Zelle"), `photo_check_host` ("Your {{category}} vendor has a note on the photo you shared. Take a look."), `details_check_host`, `party_eve`, `setup_done` (with photo), `feedback`.
+
+## SMS (Twilio Verify)
+- Code: "{{code}} is your MastiPop code. It expires in 10 minutes. Don't share it."
+
+## Email
+| Name | When | Subject |
+|---|---|---|
+| `waitlist_host` | waitlist join | You're on the MastiPop list |
+| `waitlist_vendor` | waitlist join | Thanks for your interest in MastiPop |
+| `signin_code` | sign-in | Your MastiPop code: {{code}} |
+| `package_saved` | Save my package | Your party plan for {{child}} |
+| `package_checkin` | 48 h after save, no hold | {{child}}'s party plan, and invites when you're ready |
+| `booking_receipt` | booked | {{child}}'s party is booked (payment plan, Zelle instructions, cancellation rules) |
+| `payment_due` | T−4 and T−1 evening | {{amount}} due for {{child}}'s party on {{due_date}} |
+| `guest_invite` | host taps "Email it for me" | {{from_line}} invites you to {{child}}'s party |
+
+Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include the promise "You pay what vendors charge. No MastiPop fees for you."

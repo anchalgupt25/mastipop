@@ -1,0 +1,64 @@
+# 02 · Host intake chat
+
+> Status: rewritten Nov 10, 2026 from the founder's intake order (venue first, listen before suggesting, budget after priorities). The host prototype's intake order is out of date until the founder updates it; this doc wins.
+
+**Goal:** In about 5–8 minutes the host tells Mia about the party in their own words and ends with a confirmed brief that Mia clearly understood: must-haves, nice-to-haves, no-gos, firm limits. The package built from it should make the host think "this is a great deal, I can't miss it", not "I'll find these vendors myself for less". No account needed.
+
+## Principles
+- Mia leads with one question at a time. Chips for quick answers, and a free-text box always open.
+- **Mia listens first.** If the host already has ideas, Mia builds around them. She suggests only when the host asks or has nothing in mind.
+- Mia skips anything already answered ("Myra's 5th, jungle theme, Dec 5" fills 4 fields at once).
+- Each answer is saved through `save_answer(field, value)`, schema-checked. The booking record is the truth; the chat is the log.
+- Any question can be answered "not sure yet". Mia moves on and comes back at the summary.
+- Every price or range Mia says comes from a tool result (`get_budget_options`, `get_package_estimate`).
+- Home is led by Mia: her card says what's next, with a reply box.
+
+## Step order (code decides the next step with `nextStep(brief)`)
+| # | Field(s) | Mia asks (sample) | Widget |
+|---|---|---|---|
+| 1 | venue_status | "Is your venue booked?" | chips: Yes · Not yet |
+| 1a | venue (booked) | "Lovely. Where is it?" then indoor/outdoor, outside-vendor rules, power, parking | address card |
+| 1b | zip, occasion, date, time_of_day, venue_prefs (not booked) | "Let's find you a few options. What's your ZIP, what are we celebrating, and when?" then "Morning, afternoon or evening?" then indoor/outdoor, rough headcount, venue budget | chips + date picker + "I'm flexible" range |
+| 1c | venue options | 3–5 venues from the `venues` table only, each with simple booking steps if publicly known, otherwise the venue's phone number. "Book the one you like on your own and tell me which you chose." | venue cards: "I booked this" · "I'm leaning towards this" |
+| 1d | tentative venue | "While you decide, pick the one you picture celebrating at, so I can start imagining the party." | venue cards |
+| 2 | occasion, date, time_of_day (if 1a) | "What are we celebrating, and when?" then "Morning, afternoon or evening?" | chips + date picker |
+| 3 | kids, adults | "Roughly how many kids and adults?" then: "Once your package is final, I'll make a theme invite you can send to your guests, so you know exactly who's coming and I'll note any allergies for your food planning." | two counters |
+| 4 | theme | "Do you have a theme in mind, or would you like ideas?" | chips: I have one · Give me ideas |
+| 4a | theme ideas | child's name and age, gender (optional: Boy · Girl · Skip), what they love → up to 5 themes from `suggest_themes`, one marked "My pick for {child}" | theme cards |
+| 5 | ideas, loves | Age 3+: "What's {child} into right now?" Age 1–2 or baby shower: "What are you in the mood for? Tell me anything you already have in mind." If the host has ideas, Mia repeats them back and builds around them; if not, she suggests. | text |
+| 6 | priorities | Per category: Must have · Nice to have · Don't want · Don't mind, plus a 1–5 rating for included ones, and "anything you definitely don't want?" | priority widget |
+| 6a | return gifts | "Return gifts: theme-based, something generic, or will you buy them?" then 3 per-gift ranges from code, or type your own | chips |
+| 7 | budget | "For a party with everything you picked, packages usually come to $X–$Y." 3–4 options from `get_budget_options` (e.g. essentials · your full list · full list with upgrades). Then "Is that number firm, or flexible if something is worth it?" and the same question per must-have category | option cards + Firm · Flexible |
+| 8 | kids' ages | "What ages are the kids?" | chips by range |
+| 9 | vision | pick inspiration photos from real vendor portfolios, filtered by budget, venue and theme; optional single upload | photo grid + upload |
+| 10 | memory | "What should the kids remember?" | text |
+| 11 | details | cultural elements, cake allergens, caterer time, other no-gos | text + chips |
+| 12 | people | other decision-maker and their WhatsApp (optional) | form |
+| 13 | confirm | summary card with must-haves, nice-to-haves, no-gos and firm limits listed back → "I'll create a draft package you can customise further." → "Confirm and see my package" | summary card |
+
+## Acceptance criteria
+- Given a new host, then the first question is whether the venue is booked.
+- Given "Not yet", then ZIP, occasion, date and time of day are asked, venue options come only from the `venues` table with booking steps or a phone number, and an outdoor date from Nov to Mar adds a covered or indoor backup suggestion.
+- Given the host picks "I'm leaning towards this", then `venue_status = tentative`, `venue_id` is set, and intake continues; the booking never waits in a separate venue state.
+- Given a host types "Myra turns 5 on Dec 5, she loves jungle animals", then occasion, child name, age, date and loves are saved, and Mia's next question is the next missing field in the order above.
+- Given the host says what they already want, then Mia repeats it back and doesn't propose a different theme or idea unless asked.
+- Given the host asks for theme ideas, then at most 5 themes are shown and exactly one is marked as Mia's pick; gender is optional and never required.
+- Given a 1st or 2nd birthday or a baby shower, then step 5 asks the parents, not about the child's interests.
+- Given priorities are not yet set, then Mia doesn't ask the budget question.
+- Given step 7, then every amount Mia shows comes from `get_budget_options`, and the copy never says "families spent" until the basis is past parties (`business-rules.md` §1.5).
+- Given "what can $1,500 get me?" at any step, then Mia answers using `get_package_estimate`, not her own numbers, and returns to the current step.
+- Given a date under 14 days away, then Mia says MastiPop needs 14 days' notice and offers to keep the plan for a later date.
+- Given the host uploads a photo, then it's saved as `inspiration_photos.source = uploaded` and flagged for the vendor photo check (flow 07).
+- Given the host closes the tab mid-intake, when they return on the same device, then the chat resumes at the next missing field.
+- Mia never states a price that isn't from a tool, a vendor name or a confirmed date in intake.
+- The summary lists every field, including must-haves, nice-to-haves, no-gos and firm limits, with an edit link for each; Confirm moves INTAKE → PACKAGE_SHOWN.
+
+## Edge cases
+- Off-topic or abusive text: one polite redirect, then a link to contact the team.
+- A host writing in Hinglish: Mia understands it and replies in English (alpha).
+- Twins, or two kids' joint party: allow two names in `child`.
+- No venue in the list fits: Mia says so and calls `escalate_to_ops`; she never suggests a venue from general knowledge.
+- Venue still tentative 48 h after intake: one nudge with the shortlist, then weekly until booked.
+
+## Events
+`intake_start`, `intake_step {n}`, `intake_skip {field}`, `venue_help_shown`, `venue_tentative`, `venue_booked`, `theme_ideas_shown`, `budget_options_shown {picked}`, `photo_upload`, `intake_complete`.

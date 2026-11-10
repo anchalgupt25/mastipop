@@ -1,0 +1,127 @@
+{
+  "_comment": "Single source of numbers for MastiPop. Mirrors docs/business-rules.md. Money in cents, durations in minutes unless named otherwise. Reconciled with founder decisions 2026-11-10; values marked _default in a key name are open in docs/open-questions.md.",
+  "timezone": "America/Los_Angeles",
+  "commission": {
+    "vendor_pct": 10,
+    "host_line_equals_vendor_quote": true,
+    "block_quote_above_public_price": true,
+    "class_a_cake_pct": 0
+  },
+  "planning_fee": {
+    "enabled": false,
+    "_note": "Off for the pilot and the beta. Bands kept for launch.",
+    "bands": [
+      { "min_total_cents": 0, "max_total_cents": 49999, "fee_cents": 5000 },
+      { "min_total_cents": 50000, "max_total_cents": 99999, "fee_cents": 7500 },
+      { "min_total_cents": 100000, "max_total_cents": null, "fee_cents": 10000 }
+    ]
+  },
+  "category_weights_by_rating": { "1": 0, "2": 1, "3": 2, "4": 4, "5": 7 },
+  "addons_per_category": { "upgrades": 2, "downgrades": 1 },
+  "budget_options": {
+    "count_min": 3,
+    "count_max": 4,
+    "use_past_parties_after_completed": 10,
+    "return_gift_ranges_count": 3
+  },
+  "return_gifts": {
+    "alternatives_shown": { "cheaper": 1, "more_special": 1 }
+  },
+  "cake": {
+    "through_mastipop_permits": ["cfo_class_b", "retail_permit"],
+    "direct_payment_permits": ["cfo_class_a"]
+  },
+  "host_payments": {
+    "hold_amount_cents_launch": 2500,
+    "hold_is_payment_in_alpha": false,
+    "method_alpha": "zelle_manual",
+    "schedule": [
+      { "kind": "deposit", "pct": 20, "due": "at_booking" },
+      { "kind": "pre_party", "pct": 50, "due_days_before": 3, "reminder_days_before": 4 },
+      { "kind": "party_day", "pct": "remainder", "due_days_before": 0, "due_local_time_default": "09:00", "reminder": "evening_before", "reminder_local_time": "18:00" }
+    ]
+  },
+  "cancellation": {
+    "full_refund_within_hours_of_booking": 24,
+    "deposit_kept_after": true,
+    "no_further_charge_before_pre_party_payment": true,
+    "refund_pct_of_pre_party_payment_default": 25,
+    "party_day_refund_pct": 0,
+    "party_day_payment_still_owed": true,
+    "vendors_keep_paid_payouts": true
+  },
+  "vendor_payouts": {
+    "first_pct": 20,
+    "first_due_hours_after_booked": 24,
+    "final_pct": 80,
+    "final_requires": ["job_done", "setup_photo", "host_party_day_payment_received"],
+    "method_alpha": "zelle_manual"
+  },
+  "timers": {
+    "min_notice_days": 14,
+    "price_validity_days": 7,
+    "promise_hours_after_hold": 24,
+    "promise_alert_minutes_before": 120,
+    "daytime_start": "08:00",
+    "daytime_end": "21:00",
+    "vendor_reply_window_daytime_minutes": 240,
+    "vendor_reminder_at_fraction": 0.5,
+    "max_vendors_per_category": 3,
+    "price_too_low_last_call_local_time": "10:00",
+    "price_too_low_alert_count": 2,
+    "hold_after_all_confirmed_hours": 48,
+    "hold_host_reminder_hours": 24,
+    "photo_check_host_reminder_daytime_minutes": 720,
+    "photo_check_founder_alert_hours": 24,
+    "change_cutoff_days_before": 7,
+    "details_check_days_before": 7,
+    "details_check_local_time": "10:00",
+    "reconfirm_local_time": "10:00",
+    "reconfirm_reminder_local_time": "15:00",
+    "reconfirm_call_by_local_time": "18:00",
+    "reconfirm_backup_by_local_time": "20:00",
+    "arrival_grace_minutes": 20,
+    "feedback_days_after": 2,
+    "venue_nudge_hours": 48,
+    "venue_nudge_repeat_days": 7,
+    "saved_package_checkin_hours": 48
+  },
+  "auth": {
+    "otp_digits": 6,
+    "otp_ttl_minutes": 10,
+    "otp_max_attempts": 5,
+    "otp_lockout_minutes": 15,
+    "otp_max_sends_per_hour": 5,
+    "vendor_session_days": 60,
+    "deeplink_token_ttl_hours": 24,
+    "reverify_after_inactive_days": 30
+  },
+  "vendor_p0": {
+    "min_work_photos_alpha": 3,
+    "min_age": 18,
+    "requires": [
+      "legal_name",
+      "display_name",
+      "phone_verified",
+      "email_verified",
+      "home_zip",
+      "service_area",
+      "one_priced_service",
+      "work_proof",
+      "age_confirmed",
+      "terms_accepted",
+      "whatsapp_opt_in"
+    ],
+    "requires_for_bakers": ["baker_permit"]
+  },
+  "prevetting": {
+    "min_quality_avg": 3,
+    "min_photos_per_service": 3,
+    "launch_area": "south_bay"
+  },
+  "rounding": {
+    "internal": "half_up_cent",
+    "host_line": "ceil_dollar",
+    "payment_schedule_last_instalment": "remainder"
+  }
+}

@@ -1,0 +1,4 @@
+{"id":"PF1","brief":{"must_have":["activities.magician"],"dont_want":["rental.jumper"],"budget_cents":150000,"budget_firm":true},"expect":{"includes":["activities.magician"],"excludes":["rental.jumper"],"total_max_cents":150000}}
+{"id":"PF2","brief":{"must_have":["cake.eggless"],"budget_cents":80000,"budget_firm":false},"expect":{"includes":["cake.eggless"],"reasons_reference":["eggless"]}}
+{"id":"PF3","brief":{"must_have":["activities.magician"],"budget_cents":25000,"budget_firm":true,"seed_magician_min_cents":30000},"expect":{"result":"no_auto_package","mia_explains_gap":true}}
+{"id":"PF4","brief":{"prefs.return_gift.gift_style":"host_buys"},"expect":{"return_gift_cost_cents":0,"shows_shopping_links":true}}

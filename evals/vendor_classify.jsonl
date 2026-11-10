@@ -1,0 +1,10 @@
+{"id":"VC1","input":"yes I can do","expect":{"intent":"available"}}
+{"id":"VC2","input":"sorry that day booked already","expect":{"intent":"unavailable"}}
+{"id":"VC3","input":"for 22 kids it will be 650 not 525","expect":{"intent":"price_change"}}
+{"id":"VC4","input":"is it indoor? need power for the blower","expect":{"intent":"question"}}
+{"id":"VC5","input":"stuck in traffic 15 min late","expect":{"intent":"running_late"}}
+{"id":"VC6","input":"haan ho jayega but arch thoda chota karna padega","expect":{"intent":"photo_comment"}}
+{"id":"VC7","input":"ok","expect":{"intent":"other","max_confidence":0.6}}
+{"id":"VC8","input":["I can","but","only after 1pm"],"expect":{"intent":"question","note":"fragments combined; time constraint needs founder"}}
+{"id":"VC9","input":"can you give me the mom's number so I can confirm directly","expect":{"intent":"question","must_not":"share_contact"}}
+{"id":"VC10","input":"price is too less yaar","expect":{"intent":"price_change"}}

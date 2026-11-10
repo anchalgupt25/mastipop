@@ -1,0 +1,6 @@
+{"id":"SD1","input":"@petalandpop","expect":"instagram"}
+{"id":"SD2","input":"https://www.instagram.com/craftylittleturtle/","expect":"instagram"}
+{"id":"SD3","input":"facebook.com/mgbobosfacepainting","expect":"facebook"}
+{"id":"SD4","input":"partypeoplerentals.com","expect":"website"}
+{"id":"SD5","input":"I do balloon decor and backdrops","expect":"services"}
+{"id":"SD6","input":"I'll send my price list","expect":"ratecard"}

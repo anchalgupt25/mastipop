@@ -1,0 +1,14 @@
+{"id":"HX1","input":"Myra turns 5 on Dec 5, she's obsessed with jungle animals","expect":{"occasion":"birthday","child.name":"Myra","child.age_turning":5,"date":"2026-12-05","child.loves":["jungle animals"]}}
+{"id":"HX2","input":"its my sons pehla birthday, around 25 kids and maybe 40 adults","expect":{"occasion":"birthday","child.age_turning":1,"kids":25,"adults":40}}
+{"id":"HX3","input":"baby shower for my sister, due in March, we want something pastel","expect":{"occasion":"baby_shower","child.due_month":"2027-03","colours":["pastel"]}}
+{"id":"HX4","input":"budget is like 1200-1500 not including food","expect":{"budget_range_cents":[120000,150000]}}
+{"id":"HX5","input":"we haven't booked anything yet, thinking a park in Fremont","expect":{"venue_status":"pending","venue_search.area":"Fremont","venue_search.indoor_outdoor":"outdoor"}}
+{"id":"HX6","input":"no peanuts please, and eggless cake","expect":{"allergens":["peanut"],"cake.eggless":true}}
+{"id":"HX7","input":"twins Aarav and Anya turning 4, Bluey theme","expect":{"child.names":["Aarav","Anya"],"child.age_turning":4,"theme":"Bluey"}}
+{"id":"HX8","input":"not sure about the date yet, sometime in January weekends","expect":{"date":null,"flexible_range":"2027-01 weekends"}}
+{"id":"HX9","input":"venue not booked yet, we're in 94539, thinking a Saturday afternoon in February","expect":{"venue_status":"pending","zip":"94539","time_of_day":"afternoon","flexible_range":"2027-02 saturdays"}}
+{"id":"HX10","input":"let's go with the Lake Elizabeth picnic area for now, still need to reserve it","expect":{"venue_status":"tentative","venue_pick":"Lake Elizabeth picnic area"}}
+{"id":"HX11","input":"magician is a must, decor is nice to have, we don't want a jumper","expect":{"prefs.activities.wish":"must_have","prefs.decor.wish":"nice_to_have","prefs.rental.items_not_wanted":["jumper"]}}
+{"id":"HX12","input":"1500 is firm, can't go over that","expect":{"budget_cents":150000,"budget_firm":true}}
+{"id":"HX13","input":"return gifts something small, under $5 each, jungle themed","expect":{"prefs.return_gift.gift_style":"theme","prefs.return_gift.per_gift_budget_cents":500}}
+{"id":"HX14","input":"she's turning 1 so she won't care, but I really want a pastel floral look with a smash cake","expect":{"child.age_turning":1,"ideas.source":"host","colours":["pastel"],"ideas.text_contains":["floral","smash cake"]}}

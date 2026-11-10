@@ -1,0 +1,47 @@
+# Decisions
+
+Newest first. One line each: the decision, then why. Add a row whenever a build choice is made.
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-10 | Host intake is venue first: booked → details; not booked → ZIP, occasion, date, time of day, venue options with booking steps or phone, and a tentative pick so intake carries on (flow 02). Hold allowed with a tentative venue; Book needs a booked venue | the venue decides what's possible; hosts shouldn't stall while they book it |
+| 2026-11-10 | Mia listens first: builds around the host's own ideas, suggests only when asked; theme ideas up to 5 with one recommended; gender optional (Boy · Girl · Skip); parents asked for 1st/2nd birthdays | the package must feel like what the host wanted, not Mia's taste |
+| 2026-11-10 | Priorities (must have · nice to have · don't want · don't mind, plus return-gift style and per-gift range) come before budget; budget shown as 3–4 options from real price lists, "packages usually come to $X–$Y", firm vs flexible saved; "families spent" only after 10 completed parties | honest numbers; the host sees what their wish list costs before naming a figure |
+| 2026-11-10 | Flat 10% commission from vendors; no tier (Q2) | lets us promise hosts "You pay what vendors charge. No MastiPop fees for you." |
+| 2026-11-10 | No host planning fee in the pilot or the beta (Q18, extended); bands kept in config, switched off | the promise above; simpler first parties |
+| 2026-11-10 | A vendor's MastiPop quote may not exceed their public price (blocked, founder override with reason) | keeps the price promise true |
+| 2026-11-10 | Host pays MastiPop by Zelle: 20% at booking, 50% at T−3, 30% on party day by 09:00 (Q6, Q11). Full refund within 24 h of booking; then the deposit is kept; after the T−3 payment, 25% of it refunded (to confirm, R1); no refund on party day and the 30% is still owed | cash collected runs ahead of payouts; clear rules |
+| 2026-11-10 | Vendor payouts by Zelle: 20% 24 h after booking, 80% after job done + setup photo + host's party-day payment; vendors keep paid payouts if a party is cancelled | protects vendors from late cancellations and MastiPop from paying before it's paid |
+| 2026-11-10 | Cake is in the package (Q15). Bakers declare their permit at onboarding. CFO Class B or retail permit → paid through MastiPop, 10% commission. CFO Class A → paid directly by the host, no commission, both sides confirm in the app. No permit → not eligible | Class A covers direct sales only; lawyer to confirm |
+| 2026-11-10 | Class A baker's display name and Zelle details shown to the host only on the Pay your baker screen after booking | the one accepted exception to hidden vendor contacts; Zelle shows the payee's name anyway |
+| 2026-11-10 | Vendors never get the host's phone or contact details; full address at BOOKED (Q7) | Mia relays; protects hosts and the marketplace |
+| 2026-11-10 | Invites: drafted by Mia after booking, host approves the design and sends from their own phone (share sheet) or has MastiPop email typed addresses; invite-first offered by email 48 h after a saved, unbooked package (Q8) | MastiPop can't message guests who haven't opted in; iPhones don't share contacts with websites |
+| 2026-11-10 | Instagram/Facebook via Meta login is the goal (Q10); alpha reads public posts, websites, photos and rate cards; Meta app review started when convenient | many vendors use personal accounts; review takes weeks and isn't urgent |
+| 2026-11-10 | Vendor ID checked by hand by the founder in the alpha; Stripe Identity at first accept in the beta (Q4) | no Stripe in the alpha |
+| 2026-11-10 | Vendors accept only in the app; WhatsApp alerts link to the job (Q5) | commitments by tap, with full context |
+| 2026-11-10 | Work proof: at least 3 photos; Mia asks for more when they look too alike (Q12) | low barrier, but enough to judge range |
+| 2026-11-10 | Background checks: optional badge in the beta (Q13) | not needed for the alpha's hand-picked vendors |
+| 2026-11-10 | Host line prices round up to the whole dollar (Q16) | clean prices |
+| 2026-11-10 | Port the Nov 9 waitlist page's copy and look; forms follow flow 01; no emoji; example chat shows only what MastiPop offers (Q17) | it already looks right; the forms needed to match the data model |
+| 2026-11-10 | Host pink #D6336C; Mia marigold on both apps; no coral (Q9) | one Mia everywhere |
+| 2026-11-10 | mastipop.com is the primary domain (Q3) | the waitlist already uses it |
+| 2026-11-10 | Stack confirmed: Next.js + Supabase + Vercel + Twilio + Resend + Claude API (Q1), with the changes below | |
+| 2026-11-10 | Server code uses Drizzle over a direct Postgres connection; migrations are SQL via the Supabase CLI | `transition()` needs the state change and its log row in one transaction, which the Supabase JS client can't do |
+| 2026-11-10 | Local dev runs Supabase in Docker Desktop; Node 22 LTS + pnpm | tests and dev never touch a cloud database |
+| 2026-11-10 | Vercel Hobby while building, Pro ($20/month) before mastipop.com goes public | Hobby is for non-commercial use only |
+| 2026-11-10 | Sign-in is our own auth module: Twilio Verify for SMS codes, Resend for email codes, our code for lockout, rate limits, device sessions, step-up and deep links; server issues Supabase-compatible JWTs so RLS still applies | Supabase's built-in phone login can't do the lockout, per-device 60-day sessions, step-up or single-use job links in `business-rules.md` §7 |
+| 2026-11-10 | Timers use a `scheduled_jobs` table run every minute by Supabase `pg_cron`, not pg-boss; hosting on Vercel | Vercel has no always-on worker for pg-boss; pg_cron is free and built in; one "process due jobs" step is easy to test with a fake clock |
+| 2026-11-09 | mastipop.com starts as a waitlist for hosts (free invite to try) and vendors (contacted when sign-up opens), promoted by QR at talks | capture interest before the vendor side is ready; must look legitimate, not loud |
+| 2026-11-04 | Build with focused docs in `/docs`, tests first, evals in CI | smoother build than last time; quality designed in |
+| 2026-11-03 | Vendor sign-in = one-time code to verified phone, email backup, long device sessions, step-up for sensitive changes | no passwords to forget; payout details are the target to protect |
+| 2026-11-02 | Job offers carry the host's inspiration photos, theme and notes; host uploads need the vendor's photo check, with no direct rejection; Mia runs a round with the host before Accept | design is a discussion, not a yes/no; protects the host's vision and the vendor's time |
+| 2026-11-02 | Vendor onboarding starts as a chat, one question at a time; any one source is enough | the 5-option home felt like 5 chores to vendors |
+| 2026-11-02 | Mia learns what a vendor offers from Instagram, Facebook, website, rate card or conversation; every imported item stays editable | nobody is blocked; human in the loop |
+| 2026-11-02 | Name MastiPop; one brand and agent (Mia) for both apps; host pink-led, vendor marigold-led | one brand; vendor side should feel like jobs and earnings |
+| 2026-10-27 | Pivot: host side is a no-install website; the vendor app is the main build | vendors feel the pain daily; hosts plan once or twice a year |
+| 2026-10-27 | ~~Revenue: 10% vendor commission (5% below market average) + flat host planning fee $50/$75/$100 by package size~~ Superseded 2026-11-10 (flat 10%, no host fee) | one transparent cut; vendors paid fairly |
+| 2026-10 | Orchestrator is code and makes every decision; one LLM agent in two roles only talks | money and dates must never come from model text |
+| 2026-10 | Commitments by tap, never by a typed "yes" | auditability and fewer misunderstandings |
+| 2026-10 | ~~Host 30% deposit / 70% at T−2; vendors 20% on booking / 80% on party day~~ Superseded 2026-11-10 (20/50/30; payouts 20% at booking + 24 h) | cash collected always runs ahead of cash owed |
+| 2026-10 | ~~Cake is a direct sale from the baker, no commission~~ Superseded 2026-11-10 (by permit type) | permits and resale rules |
+| 2026-10 | Postgres (Supabase) as the single source of truth; no vector DB in the MVP | structured data; exact records through tools |
