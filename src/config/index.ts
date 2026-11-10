@@ -1,0 +1,152 @@
+// The single source of business numbers. Code reads `config`; tests can use
+// `withOverrides` (e.g. to switch the planning fee on) without touching the file.
+import { z } from "zod";
+import raw from "../../config/business-rules.json";
+
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "expected HH:MM");
+const pct = z.number().min(0).max(100);
+const cents = z.number().int().nonnegative();
+
+const schema = z.object({
+  timezone: z.string(),
+  commission: z.object({
+    vendor_pct: pct,
+    host_line_equals_vendor_quote: z.literal(true),
+    block_quote_above_public_price: z.boolean(),
+    class_a_cake_pct: pct,
+  }),
+  planning_fee: z.object({
+    enabled: z.boolean(),
+    bands: z
+      .array(z.object({ min_total_cents: cents, max_total_cents: cents.nullable(), fee_cents: cents }))
+      .min(1),
+  }),
+  category_weights_by_rating: z.record(z.enum(["1", "2", "3", "4", "5"]), z.number().nonnegative()),
+  addons_per_category: z.object({ upgrades: z.number().int(), downgrades: z.number().int() }),
+  budget_options: z.object({
+    count_min: z.number().int(),
+    count_max: z.number().int(),
+    use_past_parties_after_completed: z.number().int(),
+    return_gift_ranges_count: z.number().int(),
+  }),
+  return_gifts: z.object({ alternatives_shown: z.object({ cheaper: z.number().int(), more_special: z.number().int() }) }),
+  cake: z.object({
+    through_mastipop_permits: z.array(z.string()),
+    direct_payment_permits: z.array(z.string()),
+  }),
+  host_payments: z.object({
+    hold_amount_cents_launch: cents,
+    hold_is_payment_in_alpha: z.boolean(),
+    method_alpha: z.string(),
+    schedule: z
+      .tuple([
+        z.object({ kind: z.literal("deposit"), pct, due: z.literal("at_booking") }),
+        z.object({ kind: z.literal("pre_party"), pct, due_days_before: z.number().int(), reminder_days_before: z.number().int() }),
+        z.object({
+          kind: z.literal("party_day"),
+          pct: z.literal("remainder", { error: "the last instalment must be the remainder" }),
+          due_days_before: z.literal(0),
+          due_local_time_default: hhmm,
+          reminder: z.string(),
+          reminder_local_time: hhmm,
+        }),
+      ]),
+  }),
+  cancellation: z.object({
+    full_refund_within_hours_of_booking: z.number().nonnegative(),
+    deposit_kept_after: z.boolean(),
+    no_further_charge_before_pre_party_payment: z.boolean(),
+    refund_pct_of_pre_party_payment_default: pct,
+    party_day_refund_pct: pct,
+    party_day_payment_still_owed: z.boolean(),
+    vendors_keep_paid_payouts: z.boolean(),
+  }),
+  vendor_payouts: z.object({
+    first_pct: pct,
+    first_due_hours_after_booked: z.number(),
+    final_pct: pct,
+    final_requires: z.array(z.string()),
+    method_alpha: z.string(),
+  }),
+  timers: z.object({
+    min_notice_days: z.number().int(),
+    price_validity_days: z.number().int(),
+    promise_hours_after_hold: z.number(),
+    promise_alert_minutes_before: z.number(),
+    daytime_start: hhmm,
+    daytime_end: hhmm,
+    vendor_reply_window_daytime_minutes: z.number().positive(),
+    vendor_reminder_at_fraction: z.number().gt(0).lt(1),
+    max_vendors_per_category: z.number().int(),
+    price_too_low_last_call_local_time: hhmm,
+    price_too_low_alert_count: z.number().int(),
+    hold_after_all_confirmed_hours: z.number(),
+    hold_host_reminder_hours: z.number(),
+    photo_check_host_reminder_daytime_minutes: z.number(),
+    photo_check_founder_alert_hours: z.number(),
+    change_cutoff_days_before: z.number().int(),
+    details_check_days_before: z.number().int(),
+    details_check_local_time: hhmm,
+    reconfirm_local_time: hhmm,
+    reconfirm_reminder_local_time: hhmm,
+    reconfirm_call_by_local_time: hhmm,
+    reconfirm_backup_by_local_time: hhmm,
+    arrival_grace_minutes: z.number(),
+    feedback_days_after: z.number().int(),
+    venue_nudge_hours: z.number(),
+    venue_nudge_repeat_days: z.number(),
+    saved_package_checkin_hours: z.number(),
+  }),
+  auth: z.object({
+    otp_digits: z.number().int(),
+    otp_ttl_minutes: z.number(),
+    otp_max_attempts: z.number().int(),
+    otp_lockout_minutes: z.number(),
+    otp_max_sends_per_hour: z.number().int(),
+    vendor_session_days: z.number(),
+    deeplink_token_ttl_hours: z.number(),
+    reverify_after_inactive_days: z.number(),
+  }),
+  vendor_p0: z.object({
+    min_work_photos_alpha: z.number().int(),
+    min_age: z.number().int(),
+    requires: z.array(z.string()),
+    requires_for_bakers: z.array(z.string()),
+  }),
+  prevetting: z.object({ min_quality_avg: z.number(), min_photos_per_service: z.number().int(), launch_area: z.string() }),
+  rounding: z.object({
+    internal: z.literal("half_up_cent"),
+    host_line: z.literal("ceil_dollar"),
+    payment_schedule_last_instalment: z.literal("remainder"),
+  }),
+});
+
+export type Config = z.infer<typeof schema>;
+
+export function parseConfig(input: unknown): Config {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);
+    throw new Error(`config/business-rules.json is invalid:\n- ${problems.join("\n- ")}`);
+  }
+  return result.data;
+}
+
+export const config: Config = Object.freeze(parseConfig(raw)) as Config;
+
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
+
+function merge<T>(base: T, patch: DeepPartial<T> | undefined): T {
+  if (patch === undefined) return base;
+  if (Array.isArray(base) || typeof base !== "object" || base === null) return patch as T;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    out[k] = merge((base as Record<string, unknown>)[k], v as never);
+  }
+  return out as T;
+}
+
+/** A validated copy of the config with some values changed. For tests and what-ifs only. */
+export function withOverrides(patch: DeepPartial<Config>): Config {
+  return parseConfig(merge(structuredClone(raw) as unknown as Config, patch));
+}
