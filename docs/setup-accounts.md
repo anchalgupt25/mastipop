@@ -30,7 +30,7 @@
 
 **What Claude needs from you right now:** nothing for slice 0 (it runs entirely on your Mac with fake email, SMS, WhatsApp and Mia). For slice 1: the Supabase, Resend and PostHog values in §7, §9 and §10, and access to the domain's DNS (§3). Everything else stays on the fake adapters until its slice.
 
-**Question for you:** is MastiPop a registered business (an LLC or similar)? Meta business verification (§5) needs the legal name, address and one official document, such as the formation certificate or the IRS EIN letter.
+**Status (Nov 10):** mastipop.com is owned, with auto-renew on. MastiPop isn't registered as an LLC yet (planned for about mid-December 2026). Meta business verification (§5) needs the legal name and an official document, so §5 and §6 start once the LLC exists. WhatsApp is first needed at slice 4 and stays on the fake adapter until then.
 
 ---
 
