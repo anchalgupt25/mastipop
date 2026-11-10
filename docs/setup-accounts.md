@@ -102,6 +102,8 @@ Settings: Docker Desktop → Settings → General → leave **Start Docker Deskt
 
 **What it's for:** DNS is the domain's address book. We'll add records to it for the website (Vercel), email you receive (Google Workspace) and email we send (Resend).
 
+**Status (Nov 10):** mastipop.com is registered at **Cloudflare**, with Cloudflare DNS ("DNS Setup: Full") and no records yet. Add records only when a step below gives them. On Cloudflare, set every record for Vercel, Google and Resend to **DNS only** (grey cloud), not **Proxied** (orange cloud), unless Claude says otherwise; proxying breaks Vercel's certificates and email checks.
+
 1. **If you already own mastipop.com:** find where you bought it (search your email for "mastipop.com" receipts: GoDaddy, Namecheap, Squarespace, Cloudflare…). Sign in there and check you can see the **DNS** or **DNS records** page for mastipop.com. Tell Claude the registrar's name.
 2. **If you don't own it yet:** buy it at https://www.cloudflare.com/products/registrar/ (at-cost price, about $10–12/year, free DNS). Turn on **auto-renew**.
 3. **Either way:**
