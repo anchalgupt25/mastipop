@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MastiPop host app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23302A}a:hover{color:#2F4A3A}
+button{font-family:'Figtree',sans-serif}
+@keyframes avsaaPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@keyframes avsaaRing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.55);opacity:0}}
+@keyframes avsaaPop{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes avsaaDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #FBF7F1; color: #23302A; font-family: 'Figtree', sans-serif; overflow: hidden; box-sizing: border-box">
+
+<sc-if value="{{isChat}}" hint-placeholder-val="{{ false }}">
+<header style="height: 68px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 6px; border-bottom: 1px solid #EFE7DB; background: #FBF7F1">
+<button onClick="{{closeChat}}" aria-label="Back to home" style="width: 44px; height: 44px; border: none; background: transparent; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+</button>
+<div style="position: relative; width: 40px; height: 40px; flex-shrink: 0">
+<span style="position: absolute; inset: 0; border-radius: 999px; background: #E98C7A; animation: avsaaRing 2.4s ease-out infinite"></span>
+<span style="position: absolute; inset: 0; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center"><svg width="24" height="8" viewBox="0 0 24 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="#FFFFFF"></circle><circle cx="12" cy="4" r="3" fill="#FFFFFF"></circle><circle cx="20" cy="4" r="3" fill="#FFFFFF"></circle></svg></span>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding-left: 4px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 17px">Mia</span>
+<span style="font-size: 13px; color: #6A6C64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{chatStatus}}</span>
+</div>
+<button onClick="{{openBrief}}" aria-label="Open your party brief" style="min-height: 40px; padding: 0 12px; border: 1px solid #E8DFD2; border-radius: 999px; background: #FFFFFF; color: #23302A; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; font-weight: 600">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"></rect><path d="M3.5 9h17"></path></svg>
+{{briefShort}}
+</button>
+</header>
+</sc-if>
+
+<sc-if value="{{isFlow}}" hint-placeholder-val="{{ false }}">
+<header style="flex-shrink: 0; padding: 8px 12px 6px 6px; display: flex; align-items: center; gap: 8px">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{goBack}}" aria-label="Back" style="width: 44px; height: 44px; border: none; background: transparent; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+</button>
+</sc-if>
+<sc-if value="{{noBack}}" hint-placeholder-val="{{ false }}"><span style="width: 14px"></span></sc-if>
+<span style="flex: 1; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.3px">{{flowTitle}}</span>
+<div style="display: flex; gap: 4px" aria-hidden="true">
+<sc-for list="{{miniFlags}}" as="mf" hint-placeholder-count="4">
+<svg width="14" height="18" viewBox="0 0 14 18"><path d="M1 1h12L7 17z" fill="{{mf.fill}}" stroke="{{mf.stroke}}" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+</sc-for>
+</div>
+</header>
+</sc-if>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 6px 16px 128px 16px">
+<div style="height: 56px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px">
+<span role="img" aria-label="mastipop" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.84px; line-height: 1; white-space: nowrap"><span aria-hidden="true">mastip</span><svg width="14.6" height="21.3" viewBox="0 0 14.6 21.3" aria-hidden="true" style="vertical-align: -6.7px; margin: 0 0.4px"><circle cx="7.28" cy="7.28" r="7.28" fill="#E98C7A"></circle><circle cx="4.5" cy="4.4" r="1.5" fill="#FFFFFF" fill-opacity="0.5"></circle><path d="M7.28 14.56c-1.1 2.3 1.1 4 0 6.6" stroke="#23302A" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg><span aria-hidden="true">p</span></span>
+</div>
+<div style="display: flex; gap: 4px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border: none; background: transparent; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+</button>
+<button aria-label="Profile" style="width: 44px; height: 44px; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<span style="width: 34px; height: 34px; border-radius: 999px; background: #DCE9DD; color: #2F4A3A; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center">A</span>
+</button>
+</div>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 30px; padding: 20px 18px 18px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 22px rgba(35,48,42,0.05)">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="position: relative; width: 44px; height: 44px; flex-shrink: 0">
+<span style="position: absolute; inset: 0; border-radius: 999px; background: #E98C7A; animation: avsaaRing 2.4s ease-out infinite"></span>
+<span style="position: absolute; inset: 0; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center"><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><circle cx="4" cy="4" r="3.2" fill="#FFFFFF"></circle><circle cx="13" cy="4" r="3.2" fill="#FFFFFF"></circle><circle cx="22" cy="4" r="3.2" fill="#FFFFFF"></circle></svg></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 17px">Mia</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #6A6C64"><span style="width: 7px; height: 7px; border-radius: 999px; background: #5E9E6E"></span>{{agentStatus}}</span>
+</div>
+</div>
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 27px; line-height: 1.15; letter-spacing: -0.5px">{{agentLine}}</p>
+<sc-if value="{{showComposer}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{startPlan}}" style="min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 18px; border: 1px solid #E3D8C8; border-radius: 999px; background: #FBF7F1; color: #6A6C64; cursor: pointer; text-align: left">
+<span style="flex: 1; font-size: 16px">{{composerHint}}</span>
+<span style="width: 42px; height: 42px; border-radius: 999px; background: #F0A93B; color: #23302A; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg></span>
+</button>
+</sc-if>
+<sc-if value="{{showStarters}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{starters}}" as="st" hint-placeholder-count="4">
+<button onClick="{{st.pick}}" style="min-height: 40px; padding: 8px 14px; border: none; border-radius: 999px; background: #F3ECE0; color: #23302A; font-size: 14px; font-weight: 600; cursor: pointer">{{st.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showHomeAction}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{homeAction}}" style="min-height: 52px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16px; cursor: pointer">{{homeActionLabel}}</button>
+</sc-if>
+</section>
+
+<sc-if value="{{started}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{inviteTap}}" aria-label="{{inviteAria}}" style="{{invite.cardBtnStyle}}">
+<svg width="358" height="44" viewBox="0 0 358 44" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 32 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M8 7L32 7L20 27z" fill="#F0A93B"></path><path d="M47 11.7L71 11.7L59 31.7z" fill="#E98C7A"></path><path d="M86 15.1L110 15.1L98 35.1z" fill="#7FA58A"></path><path d="M126 17.3L150 17.3L138 37.3z" fill="#8DB7D3"></path><path d="M167 18L191 18L179 38z" fill="#F0A93B"></path><path d="M208 17.3L232 17.3L220 37.3z" fill="#E98C7A"></path><path d="M248 15.1L272 15.1L260 35.1z" fill="#7FA58A"></path><path d="M287 11.7L311 11.7L299 31.7z" fill="#8DB7D3"></path><path d="M326 7L350 7L338 27z" fill="#F0A93B"></path></svg>
+<span style="position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 30px; text-align: left">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #3C4A41">{{invite.kicker}}</span>
+<sc-if value="{{invite.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; background: #23302A; color: #FFFFFF; padding: 5px 11px; border-radius: 999px">{{invite.badge}}</span></sc-if>
+</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -1px">{{invite.title}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="{{invite.dateStyle}}">{{invite.date}}</span>
+<span style="{{invite.guestStyle}}">{{invite.guests}}</span>
+<span style="{{invite.venueStyle}}">{{invite.venue}}</span>
+</span>
+</span>
+</button>
+</sc-if>
+
+<section aria-label="{{garlandLabel}}" style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 16px 12px 14px 12px">
+<div style="position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<svg width="100%" height="20" viewBox="0 0 320 20" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q160 18 320 4" fill="none" stroke="#C9BFAF" stroke-width="1.4"></path></svg>
+<sc-for list="{{garland}}" as="g" hint-placeholder-count="4">
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true" style="{{g.flagStyle}}"><path d="M3 3h40L23 49z" fill="{{g.fill}}" stroke="{{g.stroke}}" stroke-width="2" stroke-dasharray="{{g.dash}}" stroke-linejoin="round"></path></svg>
+<sc-if value="{{g.done}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 10px; left: 0; right: 0; display: flex; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span></sc-if>
+<span style="font-size: 13.5px; font-weight: 700">{{g.label}}</span>
+<span style="font-size: 12px; color: #6A6C64; margin-top: -4px; line-height: 1.25">{{g.sub}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<button onClick="{{invitesTile}}" aria-disabled="{{invLockedAria}}" style="{{invTileStyle}}">
+<span style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left">
+<span style="font-size: 16px; font-weight: 600">Invites</span>
+<span style="font-size: 13.5px; color: #4A4F49">{{invTileSub}}</span>
+</span>
+<sc-if value="{{invLocked}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6A6C64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>
+<sc-if value="{{invOpen}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isParty}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 6px 16px 128px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 56px; display: flex; align-items: center">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.5px">My party</h1>
+</div>
+<sc-if value="{{noBooking}}" hint-placeholder-val="{{ true }}">
+<div style="border: 2px dashed #DCD1C1; border-radius: 28px; padding: 36px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<svg width="80" height="60" viewBox="0 0 80 60" aria-hidden="true"><path d="M0 6 Q40 26 80 6" fill="none" stroke="#C9BFAF" stroke-width="1.4"></path><path d="M6 9h16L14 27z" fill="#F0A93B"></path><path d="M32 14h16L40 32z" fill="#E98C7A"></path><path d="M58 9h16L66 27z" fill="#8DB7D3"></path></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px">Nothing booked yet</span>
+<button onClick="{{startPlan}}" style="min-height: 50px; padding: 0 24px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16px; cursor: pointer">{{partyEmptyCta}}</button>
+</div>
+</sc-if>
+<sc-if value="{{hasBooking}}" hint-placeholder-val="{{ false }}">
+<div style="{{invite.cardStyle}}">
+<svg width="358" height="44" viewBox="0 0 358 44" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 32 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M8 7L32 7L20 27z" fill="#F0A93B"></path><path d="M47 11.7L71 11.7L59 31.7z" fill="#E98C7A"></path><path d="M86 15.1L110 15.1L98 35.1z" fill="#7FA58A"></path><path d="M126 17.3L150 17.3L138 37.3z" fill="#8DB7D3"></path><path d="M167 18L191 18L179 38z" fill="#F0A93B"></path><path d="M208 17.3L232 17.3L220 37.3z" fill="#E98C7A"></path><path d="M248 15.1L272 15.1L260 35.1z" fill="#7FA58A"></path><path d="M287 11.7L311 11.7L299 31.7z" fill="#8DB7D3"></path><path d="M326 7L350 7L338 27z" fill="#F0A93B"></path></svg>
+<div style="position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 30px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 600; color: #3C4A41">{{invite.kicker}}</span><span style="font-size: 13px; font-weight: 700; background: #23302A; color: #FFFFFF; padding: 5px 11px; border-radius: 999px">{{invite.badge}}</span></div>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -1px">{{invite.title}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="{{invite.dateStyle}}">{{invite.date}}</span>
+<span style="{{invite.guestStyle}}">{{invite.guests}}</span>
+<span style="{{invite.venueStyle}}">{{invite.venue}}</span>
+</div>
+</div>
+</div>
+<button onClick="{{goInvites}}" style="display: flex; align-items: center; gap: 14px; padding: 16px; border: none; border-radius: 24px; background: #F9DAD2; color: #23302A; cursor: pointer; text-align: left">
+<span style="width: 48px; height: 48px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 600; color: #7A3E30">{{invKicker}}</span>
+<span style="font-size: 16px; font-weight: 600">{{invTitle}}</span>
+</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 4px 16px">
+<sc-for list="{{pkgItems}}" as="p" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #F3ECE2">
+<div style="{{p.thumbStyle}}"></div>
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">
+<span style="font-size: 12.5px; font-weight: 700; color: #6A6C64">{{p.cat}}</span>
+<span style="font-size: 15.5px; font-weight: 600; line-height: 1.25">{{p.title}}</span>
+<span style="font-size: 13.5px; color: #6A6C64; line-height: 1.4">{{p.vendor}}</span>
+<span style="font-size: 13.5px; color: #2F4A3A; font-weight: 600; line-height: 1.4">{{p.window}}</span>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; justify-content: space-between; font-size: 14.5px; padding: 14px 0"><span style="color: #6A6C64">Paid {{depositText}} · balance {{balanceText}} 2 days before</span><span style="font-weight: 700">{{totalText}}</span></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 14px 16px 8px 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">The day</span>
+<span style="font-size: 12.5px; color: #6A6C64">Times confirmed the day before</span>
+</div>
+<sc-for list="{{dayPlan}}" as="d" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; font-size: 14.5px; padding: 8px 0">
+<span style="width: 74px; flex-shrink: 0; font-weight: 700">~{{d.time}}</span>
+<span style="color: #4A4F49">{{d.what}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 16px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">Small changes until {{changesBy}}</span>
+<span style="font-size: 13.5px; line-height: 1.45; color: #6A6C64">Like a cake message, a few more kids or an arrival time, if your vendor can do it. A new date, theme or vendor usually isn't possible after booking.</span>
+</span>
+</div>
+<button onClick="{{openPlanner}}" style="min-height: 52px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 16px; cursor: pointer">Request a small change</button>
+<sc-if value="{{askOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="plannerText" style="font-size: 13.5px; font-weight: 600; color: #6A6C64">Your planner checks with the vendor and confirms any price change before anything is updated.</label>
+<textarea id="plannerText" rows="3" placeholder="e.g. Can the cake arrive 15 minutes earlier?" style="border: 1px solid #E8DFD2; border-radius: 16px; padding: 12px 14px; font-size: 15px; font-family: 'Figtree', sans-serif; color: #23302A; resize: none; background: #FFFFFF"></textarea>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isChat}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 16px; padding: 12px 16px 12px 16px">
+
+<sc-if value="{{hasChips}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-left: 38px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="min-height: 44px; max-width: 100%; padding: 10px 16px; border-radius: 18px; border: 1px solid #E3D8C8; background: #FFFFFF; color: #23302A; font-size: 14.5px; font-weight: 500; line-height: 1.35; text-align: left; cursor: pointer">{{c.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{w.date}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="partyDate" style="font-size: 13px; font-weight: 600; color: #6A6C64">Date</label>
+<input id="partyDate" type="date" value="{{wd.date}}" min="2026-11-02" onChange="{{dateChange}}" style="height: 48px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{timeOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{toggleFlex}}" aria-pressed="{{flexPressed}}" style="{{flexStyle}}"><span style="{{flexBox}}"></span>My dates are flexible by a weekend</button>
+<button onClick="{{commitDate}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Use this date</button>
+</div>
+</sc-if>
+
+<sc-if value="{{w.address}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="venueAddr" style="font-size: 13px; font-weight: 600; color: #6A6C64">Venue address</label>
+<input id="venueAddr" type="text" value="{{wd.address}}" onChange="{{addrChange}}" placeholder="Street, city" autocomplete="street-address" style="height: 48px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{settingOpts}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+<span style="font-size: 13px; font-weight: 600; color: #6A6C64">Does the venue allow outside decorators and entertainers?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{rulesOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+<span style="display: flex; gap: 6px; align-items: center; font-size: 13px; color: #6A6C64"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Address goes to vendors only after you book</span>
+<button onClick="{{commitAddr}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Save venue</button>
+</div>
+</sc-if>
+
+<sc-if value="{{w.ages}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ageOpts}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{commitAges}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Done</button>
+</div>
+</sc-if>
+
+<sc-if value="{{w.vision}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 600; color: #2F4A3A; background: #DCE9DD; padding: 6px 10px; border-radius: 999px; align-self: flex-start">{{visionFilter}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{visionTiles}}" as="t" hint-placeholder-count="6">
+<button onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" aria-label="{{t.name}}" style="{{t.style}}">
+<span style="{{t.imgStyle}}">
+<sc-if value="{{t.isUpload}}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></sc-if>
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 999px; background: #F0A93B; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span></sc-if>
+</span>
+<span style="display: block; font-size: 13px; font-weight: 600; line-height: 1.25; padding: 6px 2px 2px 2px; text-align: left">{{t.name}}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{visionReady}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{commitVision}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">{{visionCta}}</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{w.prio}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 6px 12px 12px 12px; display: flex; flex-direction: column">
+<sc-for list="{{prioRows}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid #F3ECE2">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 6px">
+<span style="font-size: 15px; font-weight: 600">{{r.label}}</span>
+<div role="group" aria-label="{{r.groupAria}}" style="display: flex; background: #F3ECE0; border-radius: 999px; padding: 3px">
+<sc-for list="{{r.modes}}" as="md" hint-placeholder-count="3">
+<button onClick="{{md.pick}}" aria-pressed="{{md.pressed}}" style="{{md.style}}">{{md.label}}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{r.included}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 12.5px; color: #6A6C64">{{r.rateText}}</span>
+<div style="display: flex; gap: 2px" role="group" aria-label="{{r.rateAria}}">
+<sc-for list="{{r.dots}}" as="dt" hint-placeholder-count="5">
+<button onClick="{{dt.pick}}" aria-label="{{dt.aria}}" aria-pressed="{{dt.pressed}}" style="width: 32px; height: 32px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="{{dt.style}}"></span></button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<button onClick="{{commitPrio}}" style="margin-top: 10px; min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Looks right</button>
+</div>
+</sc-if>
+
+<sc-if value="{{w.details}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{detailOpts}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+<span style="font-size: 12.5px; color: #6A6C64">Or type anything else below.</span>
+<button onClick="{{commitDetails}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">{{detailsCta}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{w.people}}" hint-placeholder-val="{{ false }}">
+<div style="margin-left: 38px; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pName" style="font-size: 13px; font-weight: 600; color: #6A6C64">Name</label>
+<input id="pName" type="text" value="{{wd.pname}}" onChange="{{pnameChange}}" placeholder="e.g. Arpit" style="height: 46px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pPhone" style="font-size: 13px; font-weight: 600; color: #6A6C64">WhatsApp number</label>
+<input id="pPhone" type="tel" value="{{wd.pphone}}" onChange="{{pphoneChange}}" placeholder="(555) 000-0000" style="height: 46px; border: 1px solid #E3D8C8; border-radius: 14px; padding: 0 14px; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+</div>
+<button onClick="{{commitPeople}}" style="min-height: 48px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 15.5px; cursor: pointer">Add them</button>
+</div>
+</sc-if>
+
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; align-items: flex-end" aria-label="Mia is typing">
+<span style="width: 30px; height: 30px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><circle cx="3" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="9" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="15" cy="3" r="2.3" fill="#FFFFFF"></circle></svg></span>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; padding: 14px 16px; border-radius: 20px 20px 20px 6px; display: flex; gap: 5px">
+<span style="width: 7px; height: 7px; border-radius: 999px; background: #8A8C84; animation: avsaaDot 1s infinite"></span>
+<span style="width: 7px; height: 7px; border-radius: 999px; background: #8A8C84; animation: avsaaDot 1s 0.15s infinite"></span>
+<span style="width: 7px; height: 7px; border-radius: 999px; background: #8A8C84; animation: avsaaDot 1s 0.3s infinite"></span>
+</div>
+</div>
+</sc-if>
+
+<sc-for list="{{chatItems}}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px; animation: avsaaPop 0.25s ease-out">
+<sc-if value="{{m.isAgent}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<span style="width: 30px; height: 30px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><circle cx="3" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="9" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="15" cy="3" r="2.3" fill="#FFFFFF"></circle></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 88%; min-width: 0">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; font-size: 15.5px; line-height: 1.5; padding: 12px 15px; border-radius: 20px 20px 20px 6px">{{m.text}}</div>
+<sc-if value="{{m.hasPhotos}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px">
+<sc-for list="{{m.photos}}" as="ph" hint-placeholder-count="4">
+<button onClick="{{ph.pick}}" aria-label="{{ph.label}}" style="{{ph.style}}"><span style="position: absolute; left: 6px; right: 6px; bottom: 6px; font-size: 12px; font-weight: 700; line-height: 1.25; background: rgba(255,255,255,0.92); color: #23302A; padding: 5px 7px; border-radius: 10px; text-align: left">{{ph.label}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{m.hasVenues}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{m.hasWeather}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 1.4; background: #D9E8F1; padding: 8px 12px; border-radius: 14px">{{m.weather}}</span></sc-if>
+<sc-for list="{{m.venues}}" as="vn" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline">
+<span style="font-size: 15px; font-weight: 700; line-height: 1.25">{{vn.name}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #4A4F49; background: #F3ECE0; padding: 3px 8px; border-radius: 999px; flex-shrink: 0">{{vn.setting}}</span>
+</div>
+<span style="font-size: 13px; color: #4A4F49">{{vn.cap}} · {{vn.price}}</span>
+<span style="{{vn.ruleStyle}}">{{vn.rule}}</span>
+<div style="display: flex; gap: 8px; margin-top: 4px">
+<button aria-label="{{vn.linkAria}}" style="flex: 1; min-height: 40px; border: 1px solid #E3D8C8; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 13.5px; font-weight: 600; cursor: pointer">Booking link</button>
+<button onClick="{{vn.pick}}" style="flex: 1; min-height: 40px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-size: 13.5px; font-weight: 600; cursor: pointer">I booked this</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{m.hasTags}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openBrief}}" aria-label="Added to your brief. Open brief." style="display: flex; flex-wrap: wrap; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer; text-align: left">
+<sc-for list="{{m.tags}}" as="tg" hint-placeholder-count="2">
+<span style="{{tg.style}}">+ {{tg.text}}</span>
+</sc-for>
+</button>
+</sc-if>
+<sc-if value="{{m.ready}}" hint-placeholder-val="{{ false }}">
+<div style="{{readyStyle}}">
+<span style="font-size: 13px; font-weight: 600; color: #3C4A41">Your brief</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; line-height: 1.05; letter-spacing: -0.6px">{{invite.title}}</span>
+<sc-for list="{{summaryLines}}" as="sl" hint-placeholder-count="5">
+<span style="display: flex; gap: 8px; font-size: 14px; line-height: 1.4"><span style="width: 76px; flex-shrink: 0; color: #4A4F49">{{sl.label}}</span><span style="font-weight: 600">{{sl.value}}</span></span>
+</sc-for>
+<sc-if value="{{notConfirmed}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{confirmBrief}}" style="margin-top: 8px; min-height: 50px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16px; cursor: pointer">Confirm and find my vendors</button>
+<button onClick="{{openBrief}}" style="min-height: 40px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 14.5px; cursor: pointer">Review or change anything</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{m.isHost}}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 84%; display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
+<sc-if value="{{m.voice}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #6A6C64"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg>Voice note</span>
+</sc-if>
+<sc-if value="{{m.photo}}" hint-placeholder-val="{{ false }}">
+<div style="width: 196px; height: 136px; border-radius: 20px 20px 6px 20px; background: #C7D6BD; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #23302A">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>
+<span style="font-size: 13px; font-weight: 600">Inspiration photo</span>
+</div>
+</sc-if>
+<sc-if value="{{m.hasText}}" hint-placeholder-val="{{ true }}">
+<div style="background: #2F4A3A; color: #FFFFFF; font-size: 15.5px; line-height: 1.45; padding: 12px 16px; border-radius: 20px 20px 6px 20px">{{m.text}}</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="{{readyStyle}}">
+<span style="font-size: 13px; font-weight: 600; color: #3C4A41">Package ready by</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -1px">6 pm tomorrow</span>
+<span style="font-size: 14px; color: #3C4A41">I'll WhatsApp you the moment it's ready</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 6px 16px">
+<sc-for list="{{sourcing}}" as="sr" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid #F3ECE2">
+<div style="{{sr.thumbStyle}}"></div>
+<span style="flex: 1; font-size: 15.5px; font-weight: 600">{{sr.cat}}</span>
+<span style="{{sr.pillStyle}}">
+<sc-if value="{{sr.pending}}" hint-placeholder-val="{{ false }}"><span style="width: 7px; height: 7px; border-radius: 999px; background: #B4561F; animation: avsaaPulse 1.2s ease-in-out infinite"></span></sc-if>
+<sc-if value="{{sr.ok}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+{{sr.status}}
+</span>
+</div>
+</sc-for>
+<div style="font-size: 13px; color: #6A6C64; padding: 12px 0 10px 0; line-height: 1.45">Every vendor gets your brief and the photos you picked.</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isPackage}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 24px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="{{invite.cardStyle}}">
+<svg width="358" height="44" viewBox="0 0 358 44" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 32 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M8 7L32 7L20 27z" fill="#F0A93B"></path><path d="M47 11.7L71 11.7L59 31.7z" fill="#E98C7A"></path><path d="M86 15.1L110 15.1L98 35.1z" fill="#7FA58A"></path><path d="M126 17.3L150 17.3L138 37.3z" fill="#8DB7D3"></path><path d="M167 18L191 18L179 38z" fill="#F0A93B"></path><path d="M208 17.3L232 17.3L220 37.3z" fill="#E98C7A"></path><path d="M248 15.1L272 15.1L260 35.1z" fill="#7FA58A"></path><path d="M287 11.7L311 11.7L299 31.7z" fill="#8DB7D3"></path><path d="M326 7L350 7L338 27z" fill="#F0A93B"></path></svg>
+<div style="position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 30px">
+<span style="font-size: 14px; font-weight: 600; color: #3C4A41">Made for {{madeFor}}</span>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -1px">{{invite.title}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="{{invite.dateStyle}}">{{invite.date}}</span>
+<span style="{{invite.guestStyle}}">{{invite.guests}}</span>
+<span style="{{invite.venueStyle}}">{{invite.venue}}</span>
+</div>
+<span style="display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; background: rgba(255,255,255,0.8); padding: 8px 12px; border-radius: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#23302A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Your vendors are holding {{dateShort}} for you until {{holdUntil}}</span>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 4px 16px">
+<sc-for list="{{pkgItems}}" as="p" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #F3ECE2">
+<div style="{{p.thumbStyle}}"></div>
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">
+<span style="font-size: 12.5px; font-weight: 700; color: #6A6C64">{{p.cat}}</span>
+<span style="font-size: 15.5px; font-weight: 600; line-height: 1.25">{{p.title}}</span>
+<span style="font-size: 13.5px; color: #6A6C64; line-height: 1.35">{{p.detail}}</span>
+<span style="display: flex; gap: 6px; align-items: flex-start; font-size: 13px; font-weight: 600; color: #7A4210; line-height: 1.35; margin-top: 2px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#F0A93B" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M12 2.5l1.9 6.1 6.1 1.9-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9z"></path></svg>{{p.reason}}</span>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{hasExcluded}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13.5px; color: #6A6C64; padding: 12px 0; line-height: 1.4">{{excludedText}}</div>
+</sc-if>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 14px; font-weight: 600; color: #4A4F49">Your budget</span>
+<span style="{{budgetNoteStyle}}">{{budgetNote}}</span>
+</div>
+<div style="height: 10px; border-radius: 999px; background: #F3ECE0; overflow: hidden"><div style="{{budgetBarStyle}}"></div></div>
+<span style="font-size: 13px; color: #6A6C64">{{totalText}} of {{budgetText}} · one price, everything included</span>
+</div>
+
+<sc-if value="{{hasActivities}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">Activities</span>
+<span style="font-size: 13px; color: #6A6C64">Pick one</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{actOpts}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">
+<span style="font-size: 15px; font-weight: 600; line-height: 1.25">{{o.name}}</span>
+<span style="font-size: 12.5px; color: #6A6C64">{{o.sub}}</span>
+<span style="font-size: 13px; font-weight: 700; margin-top: 4px">{{o.delta}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasGifts}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px; padding: 0 2px 2px 2px">Return gifts</span>
+<sc-for list="{{giftOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">
+<span style="{{o.radioStyle}}"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left">
+<span style="font-size: 15px; font-weight: 600">{{o.name}}</span>
+<span style="font-size: 12.5px; color: #6A6C64; line-height: 1.35">{{o.sub}}</span>
+</span>
+<span style="font-size: 13.5px; font-weight: 700">{{o.delta}}</span>
+</button>
+</sc-for>
+<sc-if value="{{giftLinks}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px; background: #F7F3EC; border-radius: 16px; padding: 6px 12px">
+<sc-for list="{{linkItems}}" as="li" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 56px">
+<span style="{{li.thumbStyle}}"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 14.5px; font-weight: 600">{{li.name}}</span>
+<span style="font-size: 12.5px; color: #6A6C64">{{li.price}}</span>
+</span>
+<button aria-label="{{li.aria}}" style="min-height: 36px; padding: 0 14px; border: 1px solid #2F4A3A; border-radius: 999px; background: #FFFFFF; color: #23302A; font-size: 13.5px; font-weight: 600; cursor: pointer">Shop</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{hasAddons}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 6px 16px">
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px; padding: 12px 0 4px 0">Add-ons</div>
+<sc-for list="{{addons}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.toggle}}" aria-pressed="{{a.pressed}}" style="width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: none; border-top: 1px solid #F3ECE2; background: transparent; color: #23302A; cursor: pointer; text-align: left">
+<span style="flex: 1; font-size: 15.5px; font-weight: 500">{{a.label}}</span>
+<span style="font-size: 14.5px; font-weight: 700; color: #4A4F49">{{a.deltaText}}</span>
+<span style="{{a.trackStyle}}"><span style="{{a.knobStyle}}"></span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="background: #FCE7C3; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: center">
+<span style="width: 30px; height: 30px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><circle cx="3" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="9" cy="3" r="2.3" fill="#FFFFFF"></circle><circle cx="15" cy="3" r="2.3" fill="#FFFFFF"></circle></svg></span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">Want something different?</span>
+</div>
+<div style="display: flex; gap: 8px; align-items: center; background: #FFFFFF; border-radius: 999px; padding: 4px 4px 4px 16px">
+<input type="text" aria-label="Ask Mia about your package" value="{{pkgInput}}" onChange="{{pkgInputChange}}" onKeyDown="{{pkgKey}}" placeholder="Ask Mia to change anything" style="flex: 1; min-width: 0; height: 44px; border: none; outline: none; font-size: 15px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent">
+<button onClick="{{pkgSend}}" aria-label="Send" style="width: 44px; height: 44px; flex-shrink: 0; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{pkgChips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(35,48,42,0.15); background: rgba(255,255,255,0.7); color: #23302A; font-size: 14px; font-weight: 500; cursor: pointer">{{c.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{hasPkgReply}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="align-self: flex-end; max-width: 85%; background: #2F4A3A; color: #FFFFFF; font-size: 15px; padding: 10px 14px; border-radius: 18px 18px 6px 18px">{{pkgQ}}</div>
+<div style="max-width: 92%; background: #FFFFFF; font-size: 15px; line-height: 1.5; padding: 10px 14px; border-radius: 18px 18px 18px 6px">{{pkgReply}}</div>
+<sc-if value="{{hasPkgOffer}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{pkgOfferToggle}}" aria-pressed="{{pkgOfferPressed}}" style="{{pkgOfferStyle}}">
+<span style="flex: 1; text-align: left; font-weight: 600; font-size: 15px">{{pkgOfferLabel}}</span>
+<span style="font-weight: 700; font-size: 15px">{{pkgOfferAction}}</span>
+</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">Mia takes care of all of it</span>
+<sc-for list="{{handles}}" as="h" hint-placeholder-count="5">
+<span style="display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.4"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E7F67" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>{{h.text}}</span>
+</sc-for>
+</div>
+
+<sc-if value="{{hasPartner}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{sharePartner}}" style="{{partnerStyle}}">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: #DCE9DD; color: #2F4A3A; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{partnerInitial}}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px; text-align: left">
+<span style="font-size: 15px; font-weight: 600">{{partnerTitle}}</span>
+<span style="font-size: 13px; color: #6A6C64">{{partnerSub}}</span>
+</span>
+</button>
+</sc-if>
+
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px; padding: 12px 16px 8px 16px">
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px; padding-bottom: 4px">The day</div>
+<sc-for list="{{dayPlan}}" as="d" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; font-size: 14.5px; padding: 8px 0">
+<span style="width: 70px; flex-shrink: 0; font-weight: 700">{{d.time}}</span>
+<span style="color: #4A4F49">{{d.what}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isBooked}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: center; padding-top: 4px">
+<svg width="300" height="120" viewBox="0 0 300 120" aria-hidden="true"><circle cx="150" cy="64" r="40" fill="#F0A93B"></circle><path d="M132 64l12 12 24-24" fill="none" stroke="#23302A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path><rect x="40" y="30" width="10" height="10" rx="2" fill="#E98C7A" transform="rotate(20 45 35)"></rect><circle cx="78" cy="90" r="6" fill="#8DB7D3"></circle><circle cx="60" cy="58" r="4" fill="#7FA58A"></circle><rect x="236" y="22" width="12" height="12" rx="2" fill="#8DB7D3" transform="rotate(-15 242 28)"></rect><circle cx="220" cy="92" r="7" fill="#E98C7A"></circle><circle cx="256" cy="66" r="4" fill="#F0A93B"></circle><circle cx="110" cy="16" r="4" fill="#E98C7A"></circle><circle cx="196" cy="14" r="5" fill="#7FA58A"></circle></svg>
+</div>
+<div style="text-align: center; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 36px; letter-spacing: -1px">It's happening!</span>
+<span style="font-size: 15.5px; color: #4A4F49">{{invite.title}} · {{invite.date}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">{{daysText}}</span><span style="font-size: 12.5px; color: #6A6C64">days to go</span></div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">{{depositText}}</span><span style="font-size: 12.5px; color: #6A6C64">paid today</span></div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 20px; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">{{balanceText}}</span><span style="font-size: 12.5px; color: #6A6C64">2 days before</span></div>
+</div>
+<ol style="margin: 0; padding: 16px 16px 2px 16px; list-style: none; display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 24px">
+<sc-for list="{{bookedSteps}}" as="b" hint-placeholder-count="6">
+<li style="display: flex; gap: 14px">
+<div style="display: flex; flex-direction: column; align-items: center; width: 16px; flex-shrink: 0"><span style="{{b.dotStyle}}"></span><span style="{{b.lineStyle}}"></span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 14px"><span style="font-size: 12.5px; font-weight: 700; color: #6A6C64">{{b.when}}</span><span style="font-size: 15px; line-height: 1.4">{{b.what}}</span></div>
+</li>
+</sc-for>
+</ol>
+</div>
+</sc-if>
+
+<sc-if value="{{isInvites}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="{{invCardStyle}}">
+<svg width="358" height="44" viewBox="0 0 358 44" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M0 4 Q179 32 358 4" fill="none" stroke="#23302A" stroke-opacity="0.35" stroke-width="1.2"></path><path d="M8 7L32 7L20 27z" fill="#F0A93B"></path><path d="M47 11.7L71 11.7L59 31.7z" fill="#E98C7A"></path><path d="M86 15.1L110 15.1L98 35.1z" fill="#7FA58A"></path><path d="M126 17.3L150 17.3L138 37.3z" fill="#8DB7D3"></path><path d="M167 18L191 18L179 38z" fill="#F0A93B"></path><path d="M208 17.3L232 17.3L220 37.3z" fill="#E98C7A"></path><path d="M248 15.1L272 15.1L260 35.1z" fill="#7FA58A"></path><path d="M287 11.7L311 11.7L299 31.7z" fill="#8DB7D3"></path><path d="M326 7L350 7L338 27z" fill="#F0A93B"></path></svg>
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 40px 8px 26px 8px">
+<span style="font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #3C4A41">YOU'RE INVITED</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -1.2px">{{invite.title}}</span>
+<sc-if value="{{hasThemeLine}}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; font-weight: 600; color: #3C4A41">{{themeLine}}</span></sc-if>
+<span style="width: 40px; height: 2px; background: rgba(35,48,42,0.25); border-radius: 2px; margin: 4px 0"></span>
+<span style="font-size: 16px; font-weight: 700">{{invWhen}}</span>
+<span style="font-size: 14.5px; color: #3C4A41">{{invWhere}}</span>
+<span style="font-size: 14.5px; color: #3C4A41">{{invHostLine}}</span>
+<span style="margin-top: 6px; font-size: 13.5px; font-weight: 700; background: #23302A; color: #FFFFFF; padding: 7px 14px; border-radius: 999px">RSVP by {{invRsvpShort}}</span>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 14px; font-weight: 600; color: #6A6C64">Card colour</span>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{swatches}}" as="sw" hint-placeholder-count="4">
+<button onClick="{{sw.pick}}" aria-pressed="{{sw.pressed}}" aria-label="{{sw.aria}}" style="{{sw.style}}"></button>
+</sc-for>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 4px 16px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #F3ECE2">
+<label for="invHost" style="font-size: 13px; font-weight: 600; color: #6A6C64">From</label>
+<input id="invHost" type="text" value="{{inv.host}}" onChange="{{invHostChange}}" placeholder="e.g. Love, the Sharma family" style="height: 40px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent; padding: 0">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0">
+<label for="invRsvp" style="font-size: 13px; font-weight: 600; color: #6A6C64">RSVP by</label>
+<input id="invRsvp" type="date" value="{{invRsvpIso}}" max="{{invRsvpMax}}" onChange="{{invRsvpChange}}" style="height: 40px; border: 1px solid #E3D8C8; border-radius: 12px; padding: 0 10px; font-size: 15px; font-family: 'Figtree', sans-serif; color: #23302A; background: #FFFFFF">
+</div>
+</div>
+<sc-if value="{{invitesSent}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px">RSVPs</span>
+<span style="font-size: 12.5px; color: #6A6C64">Sample replies (prototype)</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{rsvpTiles}}" as="rt" hint-placeholder-count="3">
+<div style="{{rt.style}}"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">{{rt.n}}</span><span style="font-size: 13px; font-weight: 600">{{rt.label}}</span></div>
+</sc-for>
+</div>
+<span style="font-size: 13.5px; line-height: 1.45; color: #4A4F49">Replies roll into your headcount check on {{changesBy}}, so you just confirm the number.</span>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</main>
+
+<sc-if value="{{isChat}}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; padding: 8px 12px 20px 12px; border-top: 1px solid #EFE7DB; background: #FBF7F1">
+<div style="display: flex; align-items: center; gap: 6px">
+<button onClick="{{sendPhoto}}" aria-label="Add an inspiration photo" style="width: 46px; height: 46px; flex-shrink: 0; border: 1px solid #E3D8C8; border-radius: 999px; background: #FFFFFF; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E3D8C8; border-radius: 24px; padding: 0 4px 0 16px">
+<input type="text" aria-label="Message Mia" value="{{inputVal}}" onChange="{{onInput}}" onKeyDown="{{onKey}}" placeholder="Message Mia" style="flex: 1; min-width: 0; height: 46px; border: none; outline: none; font-size: 16px; font-family: 'Figtree', sans-serif; color: #23302A; background: transparent">
+<sc-if value="{{hasInput}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{sendInput}}" aria-label="Send" style="width: 40px; height: 40px; flex-shrink: 0; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
+</sc-if>
+<sc-if value="{{noInput}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{voice}}" aria-label="Send a voice note" style="width: 40px; height: 40px; flex-shrink: 0; border: none; border-radius: 999px; background: #F0A93B; color: #23302A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg></button>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFlow}}" hint-placeholder-val="{{ false }}">
+<footer style="flex-shrink: 0; padding: 12px 16px 20px 16px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #EFE7DB; background: #FBF7F1">
+<sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{sourcingDone}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toPackage}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">See your package</button>
+</sc-if>
+<sc-if value="{{sourcingBusy}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{goHome}}" style="min-height: 56px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 17px; cursor: pointer">I'll check back later</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{isPackage}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{book}}" style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 22px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; cursor: pointer">
+<span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 16.5px; font-weight: 700">Book · {{depositText}} today</span><span style="font-size: 12.5px; opacity: 0.85">{{totalText}} total, everything included</span></span>
+<span style="width: 44px; height: 44px; border-radius: 999px; background: #F0A93B; color: #23302A; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</button>
+<span style="text-align: center; font-size: 12.5px; color: #6A6C64; padding-top: 4px">Full refund if you cancel within 24 hours of booking</span>
+</sc-if>
+<sc-if value="{{isBooked}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goInvites}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Send your invites</button>
+<button onClick="{{goHome}}" style="min-height: 44px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 15px; cursor: pointer">Later</button>
+<button onClick="{{restart}}" style="min-height: 40px; border: none; background: transparent; color: #6A6C64; font-size: 14px; cursor: pointer">Start the prototype again</button>
+</sc-if>
+<sc-if value="{{isInvites}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{invNotSent}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{sendInvites}}" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path></svg>Share on WhatsApp</button>
+<button onClick="{{copyLink}}" style="min-height: 44px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 15px; cursor: pointer">{{copyText}}</button>
+</sc-if>
+<sc-if value="{{invitesSent}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goParty}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Done</button>
+<button onClick="{{sendInvites}}" style="min-height: 44px; border: none; background: transparent; color: #2F4A3A; font-weight: 600; font-size: 15px; cursor: pointer">Share with more guests</button>
+</sc-if>
+</sc-if>
+</footer>
+</sc-if>
+
+<sc-if value="{{isTab}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Main" style="position: absolute; left: 16px; right: 16px; bottom: 18px; height: 68px; border-radius: 24px; background: #23302A; display: flex; align-items: center; justify-content: space-around; padding: 0 8px; box-shadow: 0 10px 24px rgba(35,48,42,0.25)">
+<button onClick="{{goHome}}" aria-current="{{homeCurrent}}" style="{{homeTabStyle}}">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"></path></svg>
+<span style="font-size: 12px">Home</span>
+</button>
+<button onClick="{{openChatTab}}" aria-label="Talk to Mia" style="width: 66px; height: 66px; margin-top: -30px; flex-shrink: 0; border-radius: 999px; border: 5px solid #FBF7F1; background: #E98C7A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 14px rgba(35,48,42,0.2)">
+<svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><circle cx="4" cy="4" r="3.4" fill="#FFFFFF"></circle><circle cx="14" cy="4" r="3.4" fill="#FFFFFF"></circle><circle cx="24" cy="4" r="3.4" fill="#FFFFFF"></circle></svg>
+</button>
+<button onClick="{{goParty}}" aria-current="{{partyCurrent}}" style="{{partyTabStyle}}">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path></svg>
+<span style="font-size: 12px">My party</span>
+</button>
+</nav>
+</sc-if>
+
+<sc-if value="{{briefOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(35,48,42,0.38)">
+<button onClick="{{closeBrief}}" aria-label="Close brief" style="flex: 1; border: none; background: transparent; cursor: pointer"></button>
+<div style="background: #FBF7F1; border-radius: 30px 30px 0 0; padding: 10px 16px 22px 16px; display: flex; flex-direction: column; gap: 12px; max-height: 760px; overflow-y: auto">
+<span style="width: 40px; height: 5px; border-radius: 999px; background: #DCD1C1; align-self: center"></span>
+<div style="{{readyStyle}}">
+<span style="font-size: 13px; font-weight: 600; color: #3C4A41">{{briefKicker}}</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; line-height: 1.02; letter-spacing: -0.8px">{{invite.title}}</span>
+<div style="display: flex; gap: 4px; margin-top: 4px">
+<sc-for list="{{briefSegs}}" as="sg" hint-placeholder-count="10"><span style="{{sg.style}}"></span></sc-for>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 22px; padding: 0 14px">
+<sc-for list="{{briefRows}}" as="r" hint-placeholder-count="10">
+<button onClick="{{r.edit}}" aria-label="{{r.aria}}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: none; border-bottom: 1px solid #F3ECE2; background: transparent; color: #23302A; cursor: pointer; text-align: left">
+<span style="width: 84px; flex-shrink: 0; font-size: 13.5px; color: #6A6C64">{{r.label}}</span>
+<span style="{{r.valueStyle}}">{{r.value}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9C968C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path></svg>
+</button>
+</sc-for>
+<sc-if value="{{hasNotes}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; padding: 12px 0">
+<span style="width: 84px; flex-shrink: 0; font-size: 13.5px; color: #6A6C64">For your planner</span>
+<span style="display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; line-height: 1.4">
+<sc-for list="{{notesList}}" as="n" hint-placeholder-count="1"><span>{{n.text}}</span></sc-for>
+</span>
+</div>
+</sc-if>
+</div>
+<button onClick="{{closeBrief}}" style="min-height: 54px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 16.5px; cursor: pointer">Back to Mia</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{leaveOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(35,48,42,0.38)">
+<span style="flex: 1"></span>
+<div style="background: #FBF7F1; border-radius: 30px 30px 0 0; padding: 10px 20px 22px 20px; display: flex; flex-direction: column; gap: 14px">
+<span style="width: 40px; height: 5px; border-radius: 999px; background: #DCD1C1; align-self: center"></span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.5px; padding-top: 8px">{{leaveTitle}}</span>
+<span style="font-size: 15px; line-height: 1.5; color: #4A4F49">{{leaveBody}}</span>
+<button onClick="{{stayPackage}}" style="min-height: 56px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Keep looking at my package</button>
+<button onClick="{{remindLater}}" style="min-height: 50px; border: 1.5px solid #2F4A3A; border-radius: 999px; background: transparent; color: #23302A; font-weight: 600; font-size: 16px; cursor: pointer">Remind me tomorrow on WhatsApp</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{trustOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(35,48,42,0.38)">
+<span style="flex: 1"></span>
+<div style="background: #FBF7F1; border-radius: 30px 30px 0 0; padding: 10px 20px 22px 20px; display: flex; flex-direction: column; gap: 14px">
+<span style="width: 40px; height: 5px; border-radius: 999px; background: #DCD1C1; align-self: center"></span>
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 8px">
+<span style="width: 52px; height: 52px; border-radius: 999px; background: #E98C7A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="30" height="9" viewBox="0 0 30 9" aria-hidden="true"><circle cx="4.5" cy="4.5" r="3.7" fill="#FFFFFF"></circle><circle cx="15" cy="4.5" r="3.7" fill="#FFFFFF"></circle><circle cx="25.5" cy="4.5" r="3.7" fill="#FFFFFF"></circle></svg></span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.5px">Meet Mia</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{trustPoints}}" as="tp" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; align-items: flex-start; background: #FFFFFF; border: 1px solid #EFE7DB; border-radius: 18px; padding: 14px">
+<span style="{{tp.dotStyle}}"></span>
+<span style="font-size: 15px; line-height: 1.45">{{tp.text}}</span>
+</div>
+</sc-for>
+</div>
+<button onClick="{{acceptTrust}}" style="min-height: 56px; margin-top: 4px; border: none; border-radius: 999px; background: #2F4A3A; color: #FFFFFF; font-weight: 600; font-size: 17px; cursor: pointer">Let's plan</button>
+<button onClick="{{dismissTrust}}" style="min-height: 44px; border: none; background: transparent; color: #6A6C64; font-size: 15px; cursor: pointer">Not now</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.fresh();
+  }
+
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      const st = this.state;
+      if (st.screen === 'waiting' && st.srcStep < st.srcTotal) this.setState({ srcStep: st.srcStep + 1 });
+      if (st.invitesSent && st.rsvpTick < 5) this.setState({ rsvpTick: st.rsvpTick + 1 });
+    }, 1600);
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); if (this.tt) clearTimeout(this.tt); }
+
+  defaultPrio() {
+    const o = {};
+    ['Decor', 'Cake', 'Photography', 'Activities', 'Return gifts'].forEach((c) => { o[c] = { m: 'in', r: 3 }; });
+    return o;
+  }
+
+  fresh() {
+    return {
+      screen: 'home', trustOpen: false, trustSeen: false, pendingSend: null,
+      msgs: [{ from: 'agent', text: 'Hi, I’m Mia, your party planner at MastiPop! Tell me about the celebration you’re dreaming of, any way you like. I’ll ask only what I still need, and handle every vendor for you.' }],
+      typing: false, ask: null, widget: null, input: '', briefOpen: false, askOpen: false, leaveOpen: false, remindSet: false,
+      b: {
+        name: null, occasion: null, age: null, honoree: null, loves: null, whoSkipped: false,
+        date: null, time: null, flexible: false,
+        venueStatus: null, venue: null, address: null, setting: null, rules: null, venuePref: null,
+        kids: null, adults: null, total: null, parentsHint: false, ages: [],
+        budget: null, budgetRange: null, theme: null, vision: [], memory: null,
+        prio: null, details: [], diet: [], detailsDone: false, people: null, confirmed: false,
+        activity: null, gift: null
+      },
+      notes: [],
+      wd: { date: '2026-12-05', time: 'Afternoon', flexible: false, address: '', setting: 'Indoor', rules: 'Yes', ages: [], vision: [], prio: this.defaultPrio(), details: [], pname: '', pphone: '' },
+      uploadVision: false,
+      pkgSeen: false, pkgSeenAt: null, srcStep: 0, srcTotal: 4,
+      actChoice: null, giftChoice: null, addons: {}, booked: false, sharedPartner: false,
+      invitesSent: false, rsvpTick: 0, copied: false, inv: { host: '', rsvpBy: null, swatch: 0 },
+      pkgInput: '', pkgQ: '', pkgReply: '', pkgOffer: null
+    };
+  }
+
+  fmt(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  ordinal(n) { const s = ['th', 'st', 'nd', 'rd']; const v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  title(str) { return str.replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
+  pad(n) { return (n < 10 ? '0' : '') + n; }
+  fmtDate(iso) {
+    const dt = new Date(iso + 'T12:00:00');
+    if (isNaN(dt.getTime())) return iso;
+    return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  uniq(a) { return a.filter((x, i) => a.indexOf(x) === i); }
+  ageBand(a) { return a < 2 ? 'Under 2' : a <= 4 ? '2–4' : a <= 8 ? '5–8' : '9+'; }
+
+  // ---------- conversation sequence (from the requirements doc) ----------
+  nextStep(b) {
+    if (!b.occasion) return 'occasion';
+    if (b.occasion !== 'Baby shower' && !b.name && !b.whoSkipped) return 'who';
+    if (!b.date) return 'date';
+    if (!b.venueStatus) return 'venue';
+    if (b.venueStatus === 'none' && !b.venue) return b.venuePref ? 'venuePick' : 'venueHelp';
+    if (b.venueStatus === 'booked' && !b.address) return 'address';
+    if (b.kids == null) return 'kids';
+    if (b.adults == null) return 'adults';
+    if (!b.ages.length) return 'ages';
+    if (!b.budget) return b.budgetRange ? 'budgetConfirm' : 'budget';
+    if (!b.theme) return 'theme';
+    if (!b.vision.length) return 'vision';
+    if (!b.memory) return 'memory';
+    if (!b.prio) return 'priorities';
+    if (!b.detailsDone) return 'details';
+    if (!b.people) return 'people';
+    if (!b.confirmed) return 'confirm';
+    return null;
+  }
+  items(b) {
+    return [
+      !!b.occasion && (!!b.name || b.occasion === 'Baby shower' || b.whoSkipped),
+      !!b.date,
+      !!b.venue && !!b.address,
+      b.kids != null && b.adults != null && b.ages.length > 0,
+      !!b.budget,
+      !!b.theme,
+      b.vision.length > 0 && !!b.memory,
+      !!b.prio,
+      b.detailsDone,
+      !!b.people
+    ];
+  }
+  nFilled(b) { return this.items(b).filter(Boolean).length; }
+
+  askFor(f, b) {
+    const who = b.name || (b.age ? 'your ' + b.age + '-year-old' : 'your little one');
+    switch (f) {
+      case 'occasion': return { text: 'What are we celebrating?' };
+      case 'who': return { text: 'Lovely! Who’s the birthday star? Tell me their name, the age they’re turning, and what they love right now.' };
+      case 'date': return { text: 'When’s the big day? If you’re flexible, say so. It helps me get the best vendors.', widget: 'date' };
+      case 'venue': return { text: 'Do you have a venue booked? It decides what’s possible for decor, activities and setup.' };
+      case 'venueHelp': return { text: 'Happy to help you find one. Indoor or outdoor, and which area?' };
+      case 'venuePick': return { text: 'Book the one you like, then tap “I booked this” and I’ll plan around it.' };
+      case 'address': return { text: 'Where is it exactly, and is it indoors or outdoors? I’ll also check whether they allow outside vendors.', widget: 'address' };
+      case 'kids': return { text: b.total ? 'Of those ' + b.total + ' guests, about how many are kids?' : 'How many kids are coming? Siblings count.' };
+      case 'adults': return { text: b.parentsHint ? 'And roughly how many grown-ups with them?' : 'And roughly how many adults?' };
+      case 'ages': return { text: 'What ages are the kids, roughly? Pick all that apply.', widget: 'ages' };
+      case 'budget': return { text: 'What budget feels comfortable, not counting venue and food? A range is fine.' };
+      case 'budgetConfirm': return { text: 'Shall I plan up to ' + this.fmt(b.budgetRange[1]) + ', or keep it closer to ' + this.fmt(Math.round((b.budgetRange[0] + b.budgetRange[1]) / 2 / 100) * 100) + '? I’ll never go over it.' };
+      case 'theme': return { text: b.loves ? who + ' loves ' + b.loves.toLowerCase() + '. Shall we build the party around that, or want a few ideas?' : 'Do you have a theme in mind? If not, I’ll suggest a few.' };
+      case 'vision': return { text: 'Now the fun part. Tap the photos that feel like your party. They’re real work by our vendors, picked to fit your budget and venue.', widget: 'vision' };
+      case 'memory': return { text: 'Love these! One open question: what should the kids remember most about this party?' };
+      case 'priorities': return { text: 'Here’s how I’d cover everything. Include, skip or handle anything yourself, and tell me what matters most.', widget: 'prio' };
+      case 'details': return { text: 'Anything else I should know? Cake allergies, cultural touches, when your caterer arrives, must-haves or no-gos.', widget: 'details' };
+      case 'people': return { text: 'Last one: should anyone else see the package before you book? I can send it to them on WhatsApp.' };
+      case 'confirm': return { text: 'That’s everything! Here’s your brief. Confirm and I’ll start checking real vendors right away.' };
+      default: return { text: '' };
+    }
+  }
+
+  chipsFor(f, b, starter) {
+    if (starter) return ['Mira turns 3 on Dec 5, afternoon. About 20 kids plus their parents at our clubhouse. She’s obsessed with trucks, budget around $2k.', 'What can $1,500 get me?', 'Baby shower for my sister in December', 'Help me get started'];
+    const r5 = (n) => Math.max(5, Math.round(n / 5) * 5);
+    switch (f) {
+      case 'occasion': return ['1st birthday', 'Kid’s birthday', 'Baby shower', 'Naming ceremony'];
+      case 'who': return ['Mira, turning 3, loves trucks', 'Aarav, turning 1', 'I’d rather skip this'];
+      case 'venue': return ['Yes, at home', 'Yes, our clubhouse', 'Yes, a party hall', 'Our backyard', 'Not yet, help me find one'];
+      case 'venueHelp': return ['Indoor, Fremont', 'Outdoor, Milpitas', 'No preference, San Jose'];
+      case 'venuePick': return ['Show indoor only', 'I’ll book one later'];
+      case 'kids': return b.total ? [r5(b.total * 0.4), r5(b.total * 0.5), r5(b.total * 0.6)].map((n) => 'About ' + n + ' kids') : ['About 10 kids', 'About 20 kids', 'About 30 kids'];
+      case 'adults': { const k = b.kids || 20; return ['About ' + r5(k) + ' adults', 'About ' + r5(k * 1.5) + ' adults', 'About ' + r5(k * 2) + ' adults']; }
+      case 'budget': return ['$1,000 to $1,500', '$1,500 to $2,500', '$2,500 to $4,000', 'Not sure, suggest one'];
+      case 'budgetConfirm': return ['Up to ' + this.fmt(b.budgetRange[1]), 'Up to ' + this.fmt(Math.round((b.budgetRange[0] + b.budgetRange[1]) / 2 / 100) * 100)];
+      case 'theme': return b.loves ? ['Yes, a ' + b.loves.toLowerCase() + ' party', 'Show me ideas'] : ['Jungle safari', 'Under the sea', 'Show me ideas'];
+      case 'memory': return ['Meeting the magician', 'Their own face paint', 'The giant theme cake', 'Just playing with friends'];
+      case 'people': return ['Just me', 'Add someone'];
+      default: return [];
+    }
+  }
+
+  voiceFor(f) {
+    return ({
+      occasion: 'It’s her third birthday',
+      who: 'Her name is Mira, she’s turning 3 and loves trucks',
+      date: 'Saturday Dec 5, in the afternoon',
+      venue: 'Yes, at our community clubhouse',
+      address: 'It’s the Lakeview clubhouse, 100 Main Street, indoors',
+      kids: 'Probably around 20 kids',
+      adults: 'Maybe 25 adults',
+      budget: 'Somewhere between 1,500 and 2,500',
+      theme: 'Yes, trucks!',
+      memory: 'The magician, for sure',
+      details: 'Eggless cake please, and the caterer comes at noon',
+      people: 'Just me'
+    })[f] || 'Mira turns 3 on Dec 5, afternoon. About 20 kids plus their parents at our clubhouse. She’s obsessed with trucks, budget around $2k.';
+  }
+
+  themePhotos(theme) {
+    const lc = theme.toLowerCase();
+    let cols = ['#F2D29A', '#E6D3BE', '#F8DCD3', '#C7D9BE'];
+    if (/jungle|safari|dino/.test(lc)) cols = ['#C7D9BE', '#E6D3BE', '#DCEADB', '#F2D29A'];
+    else if (/sea|mermaid|ocean/.test(lc)) cols = ['#CBDFE6', '#D6E7F0', '#E6D3BE', '#BFD6DB'];
+    else if (/floral|pastel|butterfl|unicorn/.test(lc)) cols = ['#F1CFD2', '#EED6DF', '#F8E3D3', '#DCEADB'];
+    else if (/astronaut|space|star/.test(lc)) cols = ['#DCD6EE', '#CBDFE6', '#E3DEF2', '#F2D29A'];
+    return [theme + ' backdrop', theme + ' cake', 'Table and favours', 'Balloon garland'].map((label, i) => ({ label, bg: cols[i] }));
+  }
+  themeIdeas(b) {
+    const base = [['Jungle safari', '#C7D9BE'], ['Under the sea', '#CBDFE6'], ['Little astronaut', '#DCD6EE'], ['Floral and pastel', '#F1CFD2']];
+    if (b && b.loves) base.unshift([this.title(b.loves), '#F2D29A']);
+    return base.slice(0, 4).map(([label, bg]) => ({ label, bg, pick: 'Let’s go with ' + label.toLowerCase() }));
+  }
+  venuesFor(pref, b) {
+    const area = pref && pref.area ? pref.area : 'your area';
+    const ALL = [
+      { id: 'v1', name: 'Community centre party room', setting: 'Indoor', cap: 'Up to 60 guests', price: '$150–$300 for 3 hours', rule: 'Outside decor and entertainers allowed', ok: true },
+      { id: 'v2', name: 'City park covered pavilion', setting: 'Outdoor', cap: 'Up to 80 guests', price: '$100–$200 to reserve', rule: 'Decor allowed; no helium tanks', ok: true },
+      { id: 'v3', name: 'Kids’ play café party room', setting: 'Indoor', cap: 'Up to 25 kids', price: '$350–$500 package', rule: 'No outside decor: limits your package', ok: false },
+      { id: 'v4', name: 'Banquet hall, small room', setting: 'Indoor', cap: 'Up to 100 guests', price: '$600–$1,200', rule: 'Outside vendors allowed with insurance', ok: true }
+    ];
+    let list = ALL;
+    if (pref && pref.setting === 'Indoor') list = ALL.filter((v) => v.setting === 'Indoor');
+    if (pref && pref.setting === 'Outdoor') list = [ALL[1], ALL[0]];
+    return list.map((v) => Object.assign({ area }, v));
+  }
+
+  parse(raw, ctx, b) {
+    const t = raw.toLowerCase().replace(/[‘’]/g, "'");
+    const p = {}; const tags = []; const notes = []; let prefix = '';
+    const STOP = ['She', 'He', 'It', 'My', 'Our', 'Baby', 'Yes', 'No', 'The', 'Her', 'His', 'We', 'I', 'Its', 'Just', 'About', 'Maybe', 'Probably', 'Dec', 'Nov', 'Jan', 'Saturday', 'Sunday', 'Honestly', 'Let', 'Help', 'What'];
+
+    // who: name, age, loves
+    let nm = raw.match(/\b([A-Z][a-z]{1,15})(?:'s)?\s+(?:turns|is turning|will be|is going to be)\b/) || raw.match(/\b(?:name is|named|called|for)\s+([A-Z][a-z]{1,15})\b/);
+    if (!nm && ctx === 'who') nm = raw.match(/\b([A-Z][a-z]{1,15})\b/);
+    if (nm && STOP.indexOf(nm[1]) < 0) p.name = nm[1];
+    if (ctx === 'who' && /skip|rather not|later/.test(t)) p.whoSkipped = true;
+
+    let occ = null, age = null;
+    if (/baby shower|godh bharai|seemantham/.test(t)) occ = 'Baby shower';
+    else if (/naming|namkaran|naamkaran/.test(t)) occ = 'Naming ceremony';
+    else {
+      const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+      const m = t.match(/turn(?:s|ing)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/);
+      const m2 = t.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+(?:birthday|bday)/);
+      const m3 = t.match(/\b(first|second|third)\s+birthday/);
+      if (m) age = isNaN(+m[1]) ? words[m[1]] : +m[1];
+      else if (m2) age = +m2[1];
+      else if (m3) age = { first: 1, second: 2, third: 3 }[m3[1]];
+      else if (ctx === 'who') { const bm0 = t.match(/\b(\d{1,2})\b/); if (bm0) age = +bm0[1]; }
+      if (age) occ = this.ordinal(age) + ' birthday';
+      else if (/birthday|bday/.test(t)) occ = 'Birthday';
+    }
+    if (!occ && ctx === 'occasion') occ = this.title(raw.trim());
+    if (occ && !(b.occasion && occ === 'Birthday')) { p.occasion = occ; if (age) p.age = age; tags.push(occ + (p.name ? ' for ' + p.name : '')); }
+    else if (p.name) tags.push('For ' + p.name);
+    const hon = t.match(/for my (sister|cousin|friend|wife|sister-in-law|daughter|bhabhi)/);
+    if (hon && occ === 'Baby shower') { p.honoree = 'my ' + hon[1]; }
+
+    const lm = t.match(/(?:loves|obsessed with|is into|really into|crazy about|fan of|favou?rite (?:thing )?is)\s+([a-z][a-z' ]{1,30}?)(?=[,.!;]|\s+and\b|\s+so\b|\s+right now|$)/);
+    if (lm) { p.loves = this.title(lm[1].trim().replace(/^(a|an|the)\s+/, '')); tags.push('Loves ' + p.loves.toLowerCase()); }
+    if (p.age && !b.ages.length) p.ages = [this.ageBand(p.age)];
+
+    // date
+    const MONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+    let mon = null, day = null;
+    let dm = t.match(new RegExp('\\b' + MON + '\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b'));
+    if (dm) { mon = dm[1]; day = +dm[2]; }
+    else { dm = t.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MON)); if (dm) { day = +dm[1]; mon = dm[2]; } }
+    let tm = null;
+    if (/morning|brunch/.test(t)) tm = 'Morning'; else if (/afternoon/.test(t)) tm = 'Afternoon'; else if (/evening|night/.test(t)) tm = 'Evening';
+    if (mon && day >= 1 && day <= 31) {
+      const mi = MONS.indexOf(mon); const yr = mi >= 10 ? 2026 : 2027;
+      p.date = yr + '-' + this.pad(mi + 1) + '-' + this.pad(day);
+      p.time = tm || b.time || 'Afternoon';
+      tags.push(this.fmtDate(p.date) + ', ' + p.time.toLowerCase());
+    } else if (tm && (b.date || ctx === 'date')) { p.time = tm; tags.push(tm); }
+    if (/flexible|any weekend|either weekend|give or take/.test(t)) { p.flexible = true; tags.push('Flexible dates'); }
+
+    // venue
+    let v = null;
+    if (/back ?yard/.test(t)) v = 'Backyard';
+    else if (/club ?house/.test(t)) v = 'Clubhouse';
+    else if (/community (hall|cent(er|re))|banquet|party hall|\bhall\b/.test(t)) v = 'Party hall';
+    else if (/restaurant/.test(t)) v = 'Restaurant';
+    else if (/\b(at home|our home|our house|my house|my place|our place)\b/.test(t)) v = 'Home';
+    else if (/\bpark\b/.test(t) && ctx !== 'venueHelp') v = 'Park';
+    const noVenue = /not yet|no venue|help me find|haven'?t booked|don'?t have (a )?venue|still looking/.test(t);
+    if (noVenue && (ctx === 'venue' || ctx === null || !b.venueStatus)) { p.venueStatus = 'none'; tags.push('Needs a venue'); }
+    else if (v && ctx !== 'address' && ctx !== 'venueHelp') {
+      p.venue = v; p.venueStatus = 'booked'; tags.push(v);
+      if (v === 'Home' || v === 'Backyard') p.setting = v === 'Backyard' ? 'Outdoor' : 'Indoor';
+    }
+    if (ctx === 'venueHelp' || (b.venueStatus === 'none' && !b.venuePref)) {
+      const st = /indoor/.test(t) ? 'Indoor' : /outdoor/.test(t) ? 'Outdoor' : (/no preference|either|any/.test(t) ? 'Any' : null);
+      const ar = t.match(/fremont|milpitas|san jose|sunnyvale|santa clara|cupertino|union city|newark|mountain view/);
+      if (st || ar) { p.venuePref = { setting: st || 'Any', area: ar ? this.title(ar[0]) : 'South Bay' }; tags.push((st && st !== 'Any' ? st + ', ' : '') + (ar ? this.title(ar[0]) : 'South Bay')); }
+    }
+    if (ctx === 'venuePick' && /later/.test(t)) { p.venue = 'Venue TBD'; p.address = 'To confirm'; tags.push('Venue later'); notes.push('Host will book the venue later; nudge in 48 hours'); }
+    if (ctx === 'address') {
+      p.address = raw.trim(); tags.push('Address saved');
+      if (/indoor|inside/.test(t)) p.setting = 'Indoor'; else if (/outdoor|outside|garden|yard/.test(t)) p.setting = 'Outdoor';
+    }
+    if (!p.setting && ctx !== 'venueHelp') { if (/\bindoors?\b/.test(t)) p.setting = 'Indoor'; else if (/\boutdoors?\b/.test(t)) p.setting = 'Outdoor'; }
+
+    // guests
+    const km = t.match(/(\d{1,3})\s*\+?\s*(?:kids|children|toddlers|little ones|kiddos)/);
+    const am = t.match(/(\d{1,3})\s*\+?\s*(?:adults|grown[- ]?ups|parents)/);
+    const gm = t.match(/(\d{1,3})\s*(?:people|guests|ppl)/);
+    if (km) { p.kids = +km[1]; tags.push(km[1] + ' kids'); }
+    if (am) { p.adults = +am[1]; tags.push(am[1] + ' adults'); }
+    if (gm && !km && !am) { p.total = +gm[1]; tags.push(gm[1] + ' guests'); }
+    if (/(plus|and|with|their)\s+(the\s+)?parents/.test(t) && !am) p.parentsHint = true;
+    if (/toddlers/.test(t) && !b.ages.length && !p.ages) p.ages = ['2–4'];
+    const bareM = t.match(/(\d{1,4})/); const bare = bareM ? +bareM[1] : null;
+    if (ctx === 'kids' && p.kids == null && bare != null && !p.date && !/\$/.test(t)) { p.kids = bare; tags.push(bare + ' kids'); }
+    if (ctx === 'adults' && p.adults == null && bare != null && !p.date && !/\$/.test(t)) { p.adults = bare; tags.push(bare + ' adults'); }
+
+    // budget
+    const nums = (t.match(/\$?\s?\d[\d,]*(?:\.\d+)?\s*k?\b/g) || []).map((x) => { const k = /k/.test(x); return parseFloat(x.replace(/[$,\sk]/g, '')) * (k ? 1000 : 1); }).filter((x) => x >= 200 && x <= 50000);
+    const budgetCtx = ctx === 'budget' || ctx === 'budgetConfirm' || /budget|\$|spend|\bk\b/.test(t);
+    if (budgetCtx && (!(ctx === 'kids' || ctx === 'adults' || ctx === 'address') || /\$|budget/.test(t))) {
+      if (nums.length >= 2 && /to|-|–|between|and/.test(t) && ctx !== 'budgetConfirm') {
+        p.budgetRange = [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])]; tags.push('Budget ' + this.fmt(p.budgetRange[0]) + '–' + this.fmt(p.budgetRange[1]));
+      } else if (nums.length >= 1) {
+        p.budget = Math.round(nums[nums.length - 1]); tags.push('Up to ' + this.fmt(p.budget));
+        if (/what can|what does/.test(t)) prefix += 'Plenty to work with! I’ll fit decor, cake, photos and an activity into ' + this.fmt(p.budget) + ', sized to your guests. ';
+      } else if (ctx === 'budget' && /not sure|suggest|no idea|guide/.test(t)) {
+        const k = b.kids || 20, a = b.adults || 20;
+        p.budget = Math.max(1000, Math.round((k * 55 + a * 15) / 250) * 250);
+        prefix += 'For your guest count I’d start at ' + this.fmt(p.budget) + '. That covers decor, cake, photos and an activity. ';
+        tags.push('Up to ' + this.fmt(p.budget));
+      }
+    }
+
+    // theme
+    let th = null;
+    if (ctx === 'theme' && /show me|ideas|suggest/.test(t)) p.wantIdeas = true;
+    else if (ctx === 'theme' && /^(yes|yeah|yep|sure|ok)/.test(t) && b.loves) th = b.loves;
+    else if (/let'?s go with|theme/.test(t) || ctx === 'theme') {
+      const g = t.match(/let'?s go with\s+([a-z' ]+)/); if (g) th = g[1].trim();
+      else { const KW = ['under the sea', 'jungle safari', 'jungle', 'safari', 'trucks', 'construction zone', 'construction', 'outer space', 'little astronaut', 'astronaut', 'dinosaurs', 'unicorns', 'mermaids', 'floral and pastel', 'floral', 'pastel', 'butterflies', 'trains', 'superheroes', 'rainbow', 'cricket', 'twinkle little star']; th = KW.find((k) => t.indexOf(k) >= 0) || (ctx === 'theme' ? raw.trim().replace(/^yes,?\s*(a\s+)?/i, '').replace(/\s+party$/i, '') : null); }
+    }
+    if (th) { th = this.title(th.replace(/^(a|an|the)\s+/i, '').replace(/\s+(theme|party)$/i, '')); p.theme = th; tags.push(th + ' theme'); }
+
+    // memory
+    if (ctx === 'memory') { p.memory = raw.trim(); tags.push('Remember: ' + raw.trim().toLowerCase()); }
+
+    // priorities in words
+    const PR = [['Decor', /decor|decoration|balloon(?! twist)|backdrop/], ['Cake', /cake/], ['Photography', /photo|pictures|pics/], ['Activities', /activit|games|entertain|magic|face paint/], ['Return gifts', /return gift|favou?rs|goodie/]];
+    if (ctx === 'priorities' || /(matter|important|priority|care about|focus on|most)/.test(t) || /skip|we'?ll handle|i'?ll handle|ourselves/.test(t)) {
+      const pr = JSON.parse(JSON.stringify(b.prio || this.defaultPrio())); let changed = false;
+      t.split(/[,.;!]|\bbut\b/).forEach((cl) => {
+        PR.forEach(([n, re]) => {
+          if (!re.test(cl)) return;
+          if (/(skip|no need|don'?t need|without|not needed)/.test(cl)) { pr[n].m = 'skip'; changed = true; }
+          else if (/(ourselves|we'?ll handle|i'?ll handle|myself|we have|i have)/.test(cl)) { pr[n].m = 'mine'; changed = true; }
+          else if (/(matter|important|most|priority|care|focus|wow)/.test(cl)) { pr[n].m = 'in'; pr[n].r = 5; changed = true; }
+        });
+      });
+      if (changed && (ctx === 'priorities' || b.prio || ctx === null || true)) {
+        p.prio = pr;
+        const top = Object.keys(pr).filter((k) => pr[k].m === 'in' && pr[k].r >= 5);
+        const sk = Object.keys(pr).filter((k) => pr[k].m === 'skip');
+        const mn = Object.keys(pr).filter((k) => pr[k].m === 'mine');
+        if (top.length) tags.push('Focus: ' + top.join(', ').toLowerCase());
+        if (sk.length) tags.push('Skip ' + sk.join(', ').toLowerCase());
+        if (mn.length) tags.push('You handle ' + mn.join(', ').toLowerCase());
+        if (ctx !== 'priorities') p.prioPartial = true;
+      }
+    }
+
+    // details
+    const dd = [];
+    if (/eggless|no eggs?\b|without eggs?|egg[- ]free/.test(t)) dd.push('Eggless cake');
+    if (/\bnuts?\b|nut[- ]free|peanut/.test(t)) dd.push('Nut-free');
+    if (/jain/.test(t)) dd.push('Jain-friendly');
+    if (/gluten/.test(t)) dd.push('Gluten-free');
+    if (/puja|pooja|aarti|rangoli|cultural|traditional|haldi|tilak/.test(t)) dd.push('Cultural touches');
+    if (/no balloons?/.test(t)) dd.push('No balloons');
+    const cm = t.match(/cater\w*\s+(?:comes|arrives|at|is at|by)?\s*(?:at\s*)?(\d{1,2}(?::\d{2})?\s*(?:am|pm)?|noon)/);
+    if (cm) dd.push('Caterer arrives ' + cm[1]);
+    else if (/cater|\bfood\b|lunch|dinner|menu|snacks/.test(t)) { prefix += 'We don’t arrange food yet, so I’ll plan the timing around your caterer. '; notes.push('Food by host; plan around caterer timing'); }
+    if (dd.length) { p.details = dd; tags.push(dd.join(', ')); }
+    if (ctx === 'details') { p.detailsDone = true; if (!dd.length && !/nothing|no|none|all good/.test(t)) { p.details = [raw.trim()]; tags.push('Noted for vendors'); } else if (!dd.length) tags.push('Nothing else'); }
+
+    // people
+    if (ctx === 'people') {
+      if (/just me|only me|no one|nobody/.test(t)) { p.people = ['Just me']; tags.push('Just you'); }
+      else if (/add someone/.test(t)) { p.wantPeople = true; }
+      else { const pn = raw.match(/\b([A-Z][a-z]{1,15})\b/); const ph = raw.match(/(\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4})/); if (pn && STOP.indexOf(pn[1]) < 0) { p.people = [{ name: pn[1], phone: ph ? ph[1] : '' }]; tags.push('Share with ' + pn[1]); } }
+    }
+
+    // activities and return gifts
+    const acts = [];
+    if (/face ?paint/.test(t)) acts.push('face');
+    if (/balloon (twist|animal|art|sculpt)/.test(t)) acts.push('balloon');
+    if (/tattoo/.test(t)) acts.push('tattoo');
+    if (/magic/.test(t)) acts.push('magic');
+    if (acts.length) {
+      p.activity = acts.indexOf('face') >= 0 && acts.indexOf('balloon') >= 0 ? 'combo' : acts[0];
+      tags.push('Activity: ' + ({ face: 'face painting', balloon: 'balloon twisting', tattoo: 'glitter tattoos', magic: 'magician', combo: 'face painting + balloons' })[p.activity]);
+    }
+    if (/(send|share) (me )?(the )?links|buy (the )?(return )?gifts? (myself|ourselves)|i'?ll buy/.test(t)) { p.gift = 'links'; tags.push('Return gifts: send me links'); }
+    else if (/personali[sz]ed|name gift/.test(t)) { p.gift = 'custom'; tags.push('Return gifts: personalised'); }
+
+    const ex = t.match(/bounce house|bouncy castle|\bdj\b|mehndi|henna|puppet show|photo booth/);
+    if (ex) { prefix += 'I’ve added ' + ex[0] + ' as a request; your planner will confirm it with a price. '; notes.push('Request: ' + ex[0]); }
+    return { p, tags, notes, prefix };
+  }
+
+  merge(b, p) {
+    const nb = Object.assign({}, b);
+    ['name', 'occasion', 'age', 'honoree', 'loves', 'date', 'time', 'venueStatus', 'venue', 'address', 'setting', 'venuePref', 'kids', 'adults', 'total', 'budget', 'budgetRange', 'theme', 'memory', 'prio', 'people', 'activity', 'gift'].forEach((k) => { if (p[k] != null) nb[k] = p[k]; });
+    if (p.whoSkipped) nb.whoSkipped = true;
+    if (p.flexible) nb.flexible = true;
+    if (p.parentsHint) nb.parentsHint = true;
+    if (p.ages) nb.ages = p.ages;
+    if (p.details) { nb.details = this.uniq(b.details.concat(p.details)); nb.diet = nb.details.filter((d) => /Eggless|Nut|Jain|Gluten/.test(d)); }
+    if (p.detailsDone) nb.detailsDone = true;
+    if (p.budget) nb.budgetRange = null;
+    if (p.venueStatus === 'booked' && !p.address && b.venueStatus === 'none') nb.address = null;
+    return nb;
+  }
+
+  reply(hostMsg, b, notes, tags, prefix, unparsed, lead, extra) {
+    const s = this.state;
+    const prevB = s.b;
+    const msgs0 = hostMsg ? s.msgs.concat([hostMsg]) : s.msgs;
+    this.setState({ msgs: msgs0, typing: true, input: '', widget: null });
+    if (this.tt) clearTimeout(this.tt);
+    this.tt = setTimeout(() => {
+      const st = this.state;
+      let text = lead || '';
+      if (tags.length) text += ['Love it! ', 'Ooh, fun. ', 'Perfect. ', 'Got it. ', 'Lovely. '][st.msgs.length % 5];
+      if (b.name && !prevB.name) text = (b.name + ' it is! ') + text.replace(/^(Love it! |Ooh, fun\. |Perfect\. |Got it\. |Lovely\. )/, '');
+      text += prefix || '';
+      if (unparsed) text += 'I’ve saved that for your planner so nothing gets lost. ';
+      const next = this.nextStep(b);
+      let widget = null;
+      const ex = extra || {};
+      if (next) { const a = this.askFor(next, b); if (!ex.skipAsk) text += a.text; widget = a.widget || null; }
+      let photos = ex.photos || null;
+      if (!photos && b.theme && b.theme !== prevB.theme) photos = this.themePhotos(b.theme).map((x) => Object.assign({ view: true }, x));
+      let venues = ex.venues || null; let weather = ex.weather || null;
+      if (next === 'venuePick' && !venues) {
+        venues = this.venuesFor(b.venuePref, b);
+        const mo = b.date ? +b.date.slice(5, 7) : 12;
+        if (b.venuePref && b.venuePref.setting === 'Outdoor' && (mo >= 11 || mo <= 3)) weather = 'Outdoors in winter? I’ve put a covered pavilion first and kept an indoor backup.';
+        text = (lead || '') + 'Here are a few in ' + (b.venuePref ? b.venuePref.area : 'your area') + ' that fit ' + ((b.kids || 0) + (b.adults || 0) || 'your') + ' guests' + (b.date ? ' on ' + this.fmtDate(b.date) : '') + '. ' + this.askFor('venuePick', b).text;
+      }
+      const wd = Object.assign({}, st.wd);
+      if (next === 'date' && b.date) wd.date = b.date;
+      if (next === 'ages') wd.ages = b.ages.slice();
+      if (next === 'priorities') wd.prio = JSON.parse(JSON.stringify(b.prio || this.defaultPrio()));
+      if (next === 'details') wd.details = b.details.slice();
+      if (next === 'address' && b.setting) wd.setting = b.setting;
+      if (ex.forceWidget) widget = ex.forceWidget;
+      this.setState({
+        typing: false,
+        msgs: st.msgs.concat([{ from: 'agent', text: text.trim(), tags: tags.map((x) => ({ text: x })), ready: next === 'confirm', photos, venues, weather }]),
+        b, notes, ask: next || 'done', widget, wd
+      });
+    }, 700);
+  }
+
+  send(text, voice) {
+    const s = this.state;
+    if (!text || !text.trim() || s.typing) return;
+    const host = { from: 'host', text: text.trim(), voice: !!voice };
+    if (s.ask === null && /help me (get )?start/i.test(text)) { this.reply(host, s.b, s.notes, [], '', false, 'Happy to! We’ll go one step at a time. '); return; }
+    if (/pick a theme|theme ideas|show me ideas|suggest a theme/i.test(text)) {
+      this.reply(host, s.b, s.notes, [], '', false, 'Here are a few to spark ideas. Tap one, or tell me what your little one loves and I’ll match it.', { photos: this.themeIdeas(s.b), skipAsk: true });
+      return;
+    }
+    if (s.ask === 'people' && /add someone/i.test(text)) { this.reply(host, s.b, s.notes, [], '', false, 'Sure! Who should I send it to?', { skipAsk: true, forceWidget: 'people' }); return; }
+    if (s.ask === 'venuePick' && /indoor only/i.test(text)) {
+      const nb = Object.assign({}, s.b, { venuePref: Object.assign({}, s.b.venuePref || { area: 'South Bay' }, { setting: 'Indoor' }) });
+      this.reply(host, nb, s.notes, ['Indoor only'], '', false, '', { venues: this.venuesFor(nb.venuePref, nb) });
+      return;
+    }
+    const r = this.parse(text, s.ask, s.b);
+    const b = this.merge(s.b, r.p);
+    const notes = s.notes.concat(r.notes);
+    const unparsed = !r.tags.length && !r.notes.length && !r.prefix && !r.p.wantIdeas;
+    if (unparsed) notes.push('“' + text.trim() + '”');
+    if (r.p.wantIdeas) { this.reply(host, b, notes, [], '', false, 'Here are a few to spark ideas. Tap one, or tell me more about what your little one loves.', { photos: this.themeIdeas(b), skipAsk: true }); return; }
+    this.reply(host, b, notes, r.tags, r.prefix, unparsed);
+  }
+
+  sendPhoto() {
+    const s = this.state;
+    if (s.typing) return;
+    this.setState({ uploadVision: true });
+    this.reply({ from: 'host', photo: true, text: '' }, s.b, s.notes.concat(['Inspiration photo shared']), ['Inspiration photo'], 'Gorgeous! I’ll match this to real work by our vendors. ', false);
+  }
+
+  pickVenue(v) {
+    const s = this.state;
+    const nb = Object.assign({}, s.b, { venue: v.name, address: v.name + ', ' + v.area, setting: v.setting, rules: v.ok ? 'Outside vendors allowed' : 'No outside decor', venueStatus: 'none' });
+    const notes = v.ok ? s.notes : s.notes.concat(['Venue does not allow outside decor; adjust package']);
+    this.reply({ from: 'host', text: 'I booked the ' + v.name.toLowerCase() }, nb, notes, [v.name, v.setting], v.ok ? '' : 'Heads up: they don’t allow outside decor, so I’ll focus on cake, photos and activities. ', false);
+  }
+
+  editField(f) {
+    const s = this.state;
+    const map = { occasion: 'occasion', date: 'date', venue: 'venue', guests: 'kids', budget: 'budget', theme: 'theme', vision: 'vision', priorities: 'priorities', details: 'details', people: 'people' };
+    const step = map[f] || f;
+    const a = this.askFor(step, s.b);
+    const wd = Object.assign({}, s.wd);
+    if (step === 'date' && s.b.date) { wd.date = s.b.date; wd.time = s.b.time || wd.time; wd.flexible = s.b.flexible; }
+    if (step === 'priorities') wd.prio = JSON.parse(JSON.stringify(s.b.prio || this.defaultPrio()));
+    if (step === 'details') wd.details = s.b.details.slice();
+    if (step === 'vision') wd.vision = s.b.vision.slice();
+    this.setState({
+      screen: 'chat', briefOpen: false,
+      msgs: s.msgs.concat([{ from: 'agent', text: 'Sure, let’s change that. ' + a.text }]),
+      ask: step, widget: a.widget || null, wd
+    });
+  }
+
+  askPkg(text) {
+    const s = this.state;
+    if (!text || !text.trim()) return;
+    const t = text.toLowerCase();
+    let reply = '', offer = null, act = null;
+    if (/arch|bigger|balloon/.test(t)) { reply = 'Yes! The decorator can go bigger on the arch. Tap to add it.'; offer = 'arch'; }
+    else if (/smash/.test(t)) { reply = 'A smash cake is easy to add. Tap to add it.'; offer = 'smash'; }
+    else if (/photo|hour|longer/.test(t)) { reply = 'The photographer can stay an extra hour. Tap to add it.'; offer = 'photo'; }
+    else if (/magic/.test(t)) { reply = 'Done. I’ve switched activities to the magician show; the price is updated above.'; act = 'magic'; }
+    else if (/face/.test(t)) { reply = 'Done. Face painting is in; the price is updated above.'; act = 'face'; }
+    else if (/simpl|cheaper|lower|reduce|save/.test(t)) { reply = 'To save a little, I can swap to a simpler cake in the same style.'; offer = 'simple'; }
+    else if (/egg|nut|jain|gluten/.test(t)) { reply = 'Your cake is planned as ' + (s.b.diet.join(', ').toLowerCase() || 'you asked') + '. The baker has it in the brief.'; }
+    else { reply = 'Love that idea. I’ll check it with your planner, and they’ll add it here as a priced option, usually within a few hours.'; }
+    const patch = { pkgQ: text.trim(), pkgReply: reply, pkgOffer: offer, pkgInput: '' };
+    if (act) patch.actChoice = act;
+    this.setState(patch);
+  }
+
+  openChat(firstText) {
+    const s = this.state;
+    if (!s.trustSeen) { this.setState({ trustOpen: true, pendingSend: firstText || null }); return; }
+    this.setState({ screen: 'chat' });
+    if (firstText && s.ask === null) setTimeout(() => this.send(firstText), 30);
+  }
+
+  renderVals() {
+    const s = this.state;
+    const b = s.b;
+    const wd = s.wd;
+    const set = (patch) => this.setState(patch);
+    const setWd = (patch) => this.setState({ wd: Object.assign({}, this.state.wd, patch) });
+    const fmt = (n) => this.fmt(n);
+    const DARK = '#2F4A3A';
+    const chip = (sel) => 'min-height: 44px; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14.5px; cursor: pointer; ' +
+      (sel ? 'border: 1.5px solid ' + DARK + '; background: ' + DARK + '; color: #FFFFFF' : 'border: 1px solid #E3D8C8; background: #FFFFFF; color: #23302A');
+    const toggleIn = (arr, v) => arr.indexOf(v) >= 0 ? arr.filter((x) => x !== v) : arr.concat([v]);
+    const CATS = ['Decor', 'Cake', 'Photography', 'Activities', 'Return gifts'];
+
+    const TAB = ['home', 'party'];
+    const FLOW = ['waiting', 'package', 'booked', 'invites'];
+    const isTab = TAB.indexOf(s.screen) >= 0;
+    const isFlow = FLOW.indexOf(s.screen) >= 0;
+    const goBack = () => {
+      if (s.screen === 'waiting') set({ screen: 'home' });
+      else if (s.screen === 'package') set({ leaveOpen: true });
+      else if (s.screen === 'invites') set({ screen: 'party' });
+    };
+
+    // ---------- identity ----------
+    const started = s.ask !== null;
+    const nItems = this.nFilled(b);
+    const timeOfDay = b.time || 'Afternoon';
+    const dateIso = b.date || '2026-12-05';
+    const themeKey = (b.theme || b.loves || '').toLowerCase();
+    let tint = '#F3ECE0';
+    if (/truck|construct|cricket|superhero|car/.test(themeKey)) tint = '#FBE3B5';
+    else if (/jungle|safari|dino/.test(themeKey)) tint = '#DCEADB';
+    else if (/sea|mermaid|ocean|train/.test(themeKey)) tint = '#D6E7F0';
+    else if (/floral|pastel|butterfl|unicorn|rainbow/.test(themeKey)) tint = '#F8DCD3';
+    else if (/astronaut|space|star/.test(themeKey)) tint = '#E3DEF2';
+    else if (b.theme) tint = '#F6E3C9';
+    const titleText = b.name && b.age ? b.name + ' turns ' + b.age
+      : b.name ? b.name + '’s ' + (b.occasion || 'party').toLowerCase()
+      : b.occasion === 'Baby shower' && b.honoree ? 'Baby shower for ' + b.honoree
+      : b.occasion ? b.occasion : 'Your party';
+    const pill = (ok) => 'display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 600; box-sizing: border-box; ' +
+      (ok ? 'background: rgba(255,255,255,0.8); color: #23302A' : 'background: transparent; color: #5E615A; border: 1.5px dashed rgba(35,48,42,0.25)');
+    const guestsInvite = b.kids != null || b.adults != null ? [b.kids != null ? b.kids + ' kids' : null, b.adults != null ? b.adults + ' adults' : null].filter(Boolean).join(' · ') : 'Guests';
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    const pd = new Date(dateIso + 'T12:00:00');
+    const days = Math.max(0, Math.round((pd - today) / 86400000));
+    const hcDate = new Date(pd.getTime() - 7 * 86400000);
+    const mmdd = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const holdAt = new Date((s.pkgSeenAt || Date.now()) + 48 * 3600000);
+    const holdUntil = holdAt.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + holdAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(':00', '');
+    const tw = b.theme ? b.theme : null;
+    const invite = {
+      cardStyle: 'position: relative; overflow: hidden; border-radius: 30px; padding: 18px; background: ' + tint + '; transition: background 0.4s',
+      cardBtnStyle: 'position: relative; overflow: hidden; border-radius: 30px; padding: 18px; border: none; width: 100%; color: #23302A; cursor: pointer; display: block; background: ' + tint + '; transition: background 0.4s',
+      kicker: s.booked ? (tw ? tw + ' theme' : 'Booked') : tw ? tw + ' theme' : nItems + ' of 10 details',
+      title: titleText,
+      date: b.date ? this.fmtDate(b.date) + ' · ' + timeOfDay.toLowerCase() : 'Date', dateStyle: pill(!!b.date),
+      guests: guestsInvite, guestStyle: pill(b.kids != null && b.adults != null),
+      venue: b.venue || 'Venue', venueStyle: pill(!!b.venue),
+      hasBadge: s.booked || s.pkgSeen,
+      badge: s.booked ? days + ' days to go' : 'Held till ' + holdAt.toLocaleDateString('en-US', { weekday: 'short' })
+    };
+    const readyStyle = 'display: flex; flex-direction: column; gap: 4px; border-radius: 24px; padding: 18px; background: ' + tint;
+
+    // ---------- brief ----------
+    const prio = b.prio;
+    const prioSummary = prio ? CATS.filter((c) => prio[c].m === 'in').map((c) => c + (prio[c].r >= 5 ? ' ★' : '')).join(', ') + (CATS.some((c) => prio[c].m !== 'in') ? ' · ' + CATS.filter((c) => prio[c].m !== 'in').map((c) => (prio[c].m === 'skip' ? 'skip ' : 'you: ') + c.toLowerCase()).join(', ') : '') : null;
+    const peopleVal = b.people ? (b.people[0] === 'Just me' ? 'Just you' : 'You + ' + b.people.map((x) => x.name).join(', ')) : null;
+    const rows = [
+      ['occasion', 'Occasion', b.occasion ? b.occasion + (b.name ? ' · ' + b.name : '') + (b.loves ? ' · loves ' + b.loves.toLowerCase() : '') : null],
+      ['date', 'When', b.date ? this.fmtDate(b.date) + ', ' + timeOfDay.toLowerCase() + (b.flexible ? ' · flexible' : '') : null],
+      ['venue', 'Venue', b.venue ? b.venue + (b.address && b.address !== b.venue ? ' · ' + b.address : '') + (b.setting ? ' · ' + b.setting.toLowerCase() : '') : (b.venueStatus === 'none' ? 'Finding one' : null)],
+      ['guests', 'Guests', b.kids != null || b.adults != null ? (b.kids != null ? b.kids : '?') + ' kids, ' + (b.adults != null ? b.adults : '?') + ' adults' + (b.ages.length ? ' · ages ' + b.ages.join(', ') : '') : null],
+      ['budget', 'Budget', b.budget ? 'Up to ' + fmt(b.budget) : b.budgetRange ? fmt(b.budgetRange[0]) + '–' + fmt(b.budgetRange[1]) : null],
+      ['theme', 'Theme', b.theme],
+      ['vision', 'Vision', b.vision.length ? b.vision.length + ' photos' + (b.memory ? ' · “' + b.memory + '”' : '') : null],
+      ['priorities', 'Priorities', prioSummary],
+      ['details', 'Details', b.detailsDone ? (b.details.length ? b.details.join(', ') : 'Nothing extra') : null],
+      ['people', 'Approvers', peopleVal]
+    ];
+    const done = this.items(b);
+    const briefRows = rows.map(([f, label, val], i) => ({
+      label, value: val || 'Add', aria: 'Change ' + label.toLowerCase(),
+      valueStyle: 'flex: 1; font-size: 15px; line-height: 1.4; ' + (done[i] ? 'color: #23302A; font-weight: 600' : 'color: #9C968C'),
+      edit: () => this.editField(f)
+    }));
+    const segCols = ['#F0A93B', '#E98C7A', '#7FA58A', '#8DB7D3'];
+    const briefSegs = done.map((d, i) => ({ style: 'flex: 1; height: 6px; border-radius: 999px; background: ' + (d ? segCols[i % 4] : 'rgba(35,48,42,0.12)') }));
+    const summaryLines = rows.filter((r, i) => ['date', 'venue', 'guests', 'budget', 'theme', 'priorities'].indexOf(r[0]) >= 0 && r[2]).map((r) => ({ label: r[1], value: r[2] }));
+
+    // ---------- chat ----------
+    const tagCols = ['#FCE7C3', '#F9DAD2', '#D9E8F1', '#DCE9DD'];
+    const chatItems = s.msgs.slice().reverse().map((m) => ({
+      isAgent: m.from === 'agent', isHost: m.from === 'host', text: m.text || '', hasText: !!m.text,
+      voice: !!m.voice, photo: !!m.photo, ready: !!m.ready,
+      tags: (m.tags || []).map((tg, i) => ({ text: tg.text, style: 'display: inline-flex; align-items: center; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: #23302A; background: ' + tagCols[i % 4] })),
+      hasTags: !!(m.tags && m.tags.length),
+      hasPhotos: !!(m.photos && m.photos.length),
+      photos: (m.photos || []).map((ph) => ({
+        label: ph.label,
+        style: 'position: relative; flex-shrink: 0; width: 108px; height: 134px; border-radius: 16px; border: none; padding: 0; cursor: ' + (ph.pick ? 'pointer' : 'default') + '; background: ' + ph.bg,
+        pick: () => { if (ph.pick) this.send(ph.pick); }
+      })),
+      hasVenues: !!(m.venues && m.venues.length), hasWeather: !!m.weather, weather: m.weather || '',
+      venues: (m.venues || []).map((v) => ({
+        name: v.name, setting: v.setting, cap: v.cap, price: v.price, rule: v.rule, linkAria: 'Booking link for ' + v.name,
+        ruleStyle: 'font-size: 13px; font-weight: 600; ' + (v.ok ? 'color: #2F4A3A' : 'color: #A33A2A'),
+        pick: () => this.pickVenue(v)
+      }))
+    }));
+    const starter = s.ask === null;
+    const chipList = s.typing || s.ask === 'done' || s.ask === 'confirm' ? [] : this.chipsFor(starter ? null : s.ask, b, starter);
+    const chips = chipList.map((c) => ({ label: c, pick: () => this.send(c) }));
+    const stepLabel = { occasion: 'the occasion', who: 'who it’s for', date: 'the date', venue: 'the venue', venueHelp: 'finding a venue', venuePick: 'picking a venue', address: 'the venue address', kids: 'guest count', adults: 'guest count', ages: 'kids’ ages', budget: 'budget', budgetConfirm: 'budget', theme: 'theme', vision: 'your vision', memory: 'your vision', priorities: 'priorities', details: 'final details', people: 'who approves', confirm: 'your confirmation' };
+    const nextS = this.nextStep(b);
+    const chatStatus = s.typing ? 'Typing…' : b.confirmed ? 'Finding your vendors' : nextS === 'confirm' ? 'Your brief is ready' : (started ? 'Building your brief · ' + nItems + ' of 10' : 'Your party planner');
+
+    const w = { date: !s.typing && s.widget === 'date', address: !s.typing && s.widget === 'address', ages: !s.typing && s.widget === 'ages', vision: !s.typing && s.widget === 'vision', prio: !s.typing && s.widget === 'prio', details: !s.typing && s.widget === 'details', people: !s.typing && s.widget === 'people' };
+
+    const timeOpts = ['Morning', 'Afternoon', 'Evening'].map((t) => ({ label: t, pressed: wd.time === t ? 'true' : 'false', style: chip(wd.time === t), pick: () => setWd({ time: t }) }));
+    const commitDate = () => {
+      const st = this.state; const x = st.wd;
+      const nb = Object.assign({}, st.b, { date: x.date, time: x.time, flexible: x.flexible });
+      const label = this.fmtDate(x.date) + ', ' + x.time.toLowerCase() + (x.flexible ? ' (flexible)' : '');
+      this.reply({ from: 'host', text: label }, nb, st.notes, [label], x.flexible ? 'Flexibility really helps with vendors. ' : '', false);
+    };
+    const settingOpts = ['Indoor', 'Outdoor'].map((t) => ({ label: t, pressed: wd.setting === t ? 'true' : 'false', style: chip(wd.setting === t), pick: () => setWd({ setting: t }) }));
+    const rulesOpts = [['Yes', 'Yes'], ['No', 'No'], ['Not sure', 'Not sure']].map(([l, v]) => ({ label: l, pressed: wd.rules === v ? 'true' : 'false', style: chip(wd.rules === v), pick: () => setWd({ rules: v }) }));
+    const commitAddr = () => {
+      const st = this.state; const x = st.wd; const a = (x.address || '').trim();
+      if (!a) return;
+      const nb = Object.assign({}, st.b, { address: a, setting: x.setting, rules: x.rules === 'Yes' ? 'Outside vendors allowed' : x.rules === 'No' ? 'No outside vendors' : 'Rules to confirm' });
+      const notes = x.rules === 'Not sure' ? st.notes.concat(['Confirm venue rules on outside vendors']) : st.notes;
+      this.reply({ from: 'host', text: a + ' · ' + x.setting.toLowerCase() }, nb, notes, ['Address saved', x.setting], x.rules === 'Not sure' ? 'No worries, I’ll check their vendor rules for you. ' : x.rules === 'No' ? 'Noted. I’ll plan around what the venue allows. ' : '', false);
+    };
+    const AGES = ['Under 2', '2–4', '5–8', '9+'];
+    const ageOpts = AGES.map((a) => { const on = wd.ages.indexOf(a) >= 0; return { label: a, pressed: on ? 'true' : 'false', style: chip(on), pick: () => setWd({ ages: toggleIn(this.state.wd.ages, a) }) }; });
+    const commitAges = () => {
+      const st = this.state; if (!st.wd.ages.length) return;
+      const nb = Object.assign({}, st.b, { ages: st.wd.ages.slice() });
+      this.reply({ from: 'host', text: 'Ages ' + st.wd.ages.join(', ') }, nb, st.notes, ['Ages ' + st.wd.ages.join(', ')], '', false);
+    };
+
+    // vision photos (filtered to budget and venue)
+    const VISION = [
+      { id: 'd1', kind: 'decor', name: tw ? tw + ' balloon arch' : 'Leafy balloon arch', bg: '#C7D9BE' },
+      { id: 'c1', kind: 'cake', name: tw ? 'Two-tier ' + tw.toLowerCase() + ' cake' : 'Two-tier theme cake', bg: '#E6D3BE' },
+      { id: 'd2', kind: 'decor', name: 'Pastel garland wall', bg: '#F1CFD2' },
+      { id: 'c2', kind: 'cake', name: 'Buttercream florals', bg: '#EED6DF' },
+      { id: 'd3', kind: 'decor', name: 'Marigold and brass', bg: '#F2D29A' },
+      { id: 'c3', kind: 'cake', name: 'Drip cake, name topper', bg: '#CBDFE6' }
+    ];
+    const visionTiles = VISION.map((o) => {
+      const sel = wd.vision.indexOf(o.id) >= 0;
+      return {
+        name: o.name, selected: sel, pressed: sel ? 'true' : 'false', isUpload: false,
+        style: 'display: flex; flex-direction: column; padding: 4px; border-radius: 18px; cursor: pointer; color: #23302A; background: #FFFFFF; box-sizing: border-box; ' + (sel ? 'border: 2px solid #E2A33C' : 'border: 1px solid #EFE7DB; margin: 1px'),
+        imgStyle: 'position: relative; display: flex; align-items: center; justify-content: center; height: 104px; border-radius: 14px; background: ' + o.bg,
+        pick: () => setWd({ vision: toggleIn(this.state.wd.vision, o.id) })
+      };
+    });
+    const upSel = wd.vision.indexOf('mine') >= 0;
+    visionTiles.push({
+      name: s.uploadVision ? 'Your photo' : 'Upload yours', selected: upSel, pressed: upSel ? 'true' : 'false', isUpload: !s.uploadVision,
+      style: 'display: flex; flex-direction: column; padding: 4px; border-radius: 18px; cursor: pointer; color: #23302A; background: #FFFFFF; box-sizing: border-box; ' + (upSel ? 'border: 2px solid #E2A33C' : 'border: 1px solid #EFE7DB; margin: 1px'),
+      imgStyle: 'position: relative; display: flex; align-items: center; justify-content: center; height: 104px; border-radius: 14px; ' + (s.uploadVision ? 'background: #C7D6BD' : 'background: #F7F3EC; border: 1.5px dashed #D6CBBB'),
+      pick: () => { this.setState({ uploadVision: true }); setWd({ vision: toggleIn(this.state.wd.vision, 'mine') }); }
+    });
+    const visionFilter = 'Fits ' + (b.budget ? fmt(b.budget) : 'your budget') + (b.setting ? ' · ' + b.setting.toLowerCase() + ' venue' : '');
+    const commitVision = () => {
+      const st = this.state; if (!st.wd.vision.length) return;
+      const nb = Object.assign({}, st.b, { vision: st.wd.vision.slice() });
+      this.reply({ from: 'host', text: 'These are the vibe (' + st.wd.vision.length + ' photos)' }, nb, st.notes, ['Vision: ' + st.wd.vision.length + ' photos'], '', false);
+    };
+
+    // priorities widget
+    const MODES = [['in', 'Include'], ['mine', 'I’ll do it'], ['skip', 'Skip']];
+    const rateWords = ['', 'Keep it simple', 'Nice to have', 'Matters', 'Really matters', 'Wow factor'];
+    const prioRows = CATS.map((c) => {
+      const cur = wd.prio[c];
+      return {
+        label: c, groupAria: c + ' option', included: cur.m === 'in', rateText: rateWords[cur.r], rateAria: 'How much ' + c.toLowerCase() + ' matters',
+        modes: MODES.map(([k, l]) => ({ label: l, pressed: cur.m === k ? 'true' : 'false',
+          style: 'min-height: 34px; padding: 0 10px; border: none; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; ' + (cur.m === k ? 'background: #23302A; color: #FFFFFF' : 'background: transparent; color: #4A4F49'),
+          pick: () => { const np = JSON.parse(JSON.stringify(this.state.wd.prio)); np[c].m = k; setWd({ prio: np }); } })),
+        dots: [1, 2, 3, 4, 5].map((n) => ({ aria: c + ' ' + n + ' of 5', pressed: cur.r === n ? 'true' : 'false',
+          style: 'width: 18px; height: 18px; border-radius: 999px; box-sizing: border-box; ' + (n <= cur.r ? 'background: #F0A93B' : 'background: #FFFFFF; border: 1.5px solid #D6CBBB'),
+          pick: () => { const np = JSON.parse(JSON.stringify(this.state.wd.prio)); np[c].r = n; setWd({ prio: np }); } }))
+      };
+    });
+    const commitPrio = () => {
+      const st = this.state; const np = st.wd.prio;
+      const nb = Object.assign({}, st.b, { prio: JSON.parse(JSON.stringify(np)) });
+      const top = CATS.filter((c) => np[c].m === 'in' && np[c].r >= 5);
+      const sk = CATS.filter((c) => np[c].m === 'skip'); const mn = CATS.filter((c) => np[c].m === 'mine');
+      const tags = [].concat(top.length ? ['Wow: ' + top.join(', ').toLowerCase()] : [], sk.length ? ['Skip ' + sk.join(', ').toLowerCase()] : [], mn.length ? ['You handle ' + mn.join(', ').toLowerCase()] : []);
+      this.reply({ from: 'host', text: 'Priorities set' }, nb, st.notes, tags.length ? tags : ['Priorities set'], '', false);
+    };
+
+    // details widget
+    const DETAILS = ['Eggless cake', 'Nut-free', 'Jain-friendly', 'Cultural touches', 'Caterer arrives at noon', 'No balloons'];
+    const detailOpts = DETAILS.map((d) => { const on = wd.details.indexOf(d) >= 0; return { label: d, pressed: on ? 'true' : 'false', style: chip(on), pick: () => setWd({ details: toggleIn(this.state.wd.details, d) }) }; });
+    const commitDetails = () => {
+      const st = this.state; const ds = st.wd.details.slice();
+      const nb = Object.assign({}, st.b, { details: ds, diet: ds.filter((d) => /Eggless|Nut|Jain|Gluten/.test(d)), detailsDone: true });
+      this.reply({ from: 'host', text: ds.length ? ds.join(', ') : 'Nothing else' }, nb, st.notes, ds.length ? ds : ['Nothing else'], '', false);
+    };
+    const commitPeople = () => {
+      const st = this.state; const n = (st.wd.pname || '').trim(); if (!n) return;
+      const nb = Object.assign({}, st.b, { people: [{ name: n, phone: (st.wd.pphone || '').trim() }] });
+      this.reply({ from: 'host', text: 'Add ' + n }, nb, st.notes, ['Share with ' + n], '', false);
+    };
+    const confirmBrief = () => {
+      const st = this.state;
+      const nb = Object.assign({}, st.b, { confirmed: true });
+      this.setState({
+        b: nb, ask: 'done', widget: null, srcStep: 0, screen: 'waiting',
+        msgs: st.msgs.concat([{ from: 'host', text: 'Confirmed!' }, { from: 'agent', text: 'Yay! I’m asking vendors now. Your package will be ready by 6 pm tomorrow, and I’ll WhatsApp you the moment it is.' }])
+      });
+    };
+
+    // ---------- package ----------
+    const excl = prio ? CATS.filter((c) => prio[c].m !== 'in') : [];
+    const isIn = (c) => excl.indexOf(c) < 0;
+    const rate = (c) => (prio ? prio[c].r : 3);
+    const budget = b.budget || 2000;
+    const base = budget - 5;
+    const ADDON_DEFS = [
+      { id: 'arch', cat: 'Decor', label: 'Bigger balloon arch', delta: 80 },
+      { id: 'smash', cat: 'Cake', label: 'Smash cake', delta: 45 },
+      { id: 'photo', cat: 'Photography', label: 'Extra hour of photos', delta: 150 },
+      { id: 'simple', cat: 'Cake', label: 'Simpler cake', delta: -40 }
+    ];
+    const ADDONS = ADDON_DEFS.filter((a) => isIn(a.cat));
+    let total = base - excl.length * 180;
+    ADDONS.forEach((a) => { if (s.addons[a.id]) total += a.delta; });
+    const kidsN = b.kids != null ? b.kids : 20;
+    const dText = (d) => d === 0 ? 'Included' : (d > 0 ? '+$' + d : '−$' + Math.abs(d));
+    const ACTS = [
+      { id: 'games', name: 'Themed games host', sub: '90 minutes', delta: 0 },
+      { id: 'face', name: 'Face painting', sub: '2 hours, 1 artist', delta: 30 },
+      { id: 'balloon', name: 'Balloon twisting', sub: '2 hours', delta: 20 },
+      { id: 'tattoo', name: 'Glitter tattoos', sub: '2 hours', delta: -20 },
+      { id: 'magic', name: 'Magician show', sub: '45-minute show', delta: 120 },
+      { id: 'combo', name: 'Face paint + balloons', sub: 'Two artists, 2 hours', delta: 190 }
+    ];
+    let actAuto = 'games';
+    if (b.memory && /magic/i.test(b.memory)) actAuto = 'magic'; else if (b.memory && /face/i.test(b.memory)) actAuto = 'face';
+    const actSel = s.actChoice || b.activity || actAuto;
+    const actDef = ACTS.find((a) => a.id === actSel) || ACTS[0];
+    const hasActivities = isIn('Activities');
+    const actBase = ACTS.find((a) => a.id === (b.activity || actAuto)) || ACTS[0];
+    if (hasActivities) total += actDef.delta - actBase.delta;
+    const optStyle = (sel) => 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: 12px; border-radius: 16px; cursor: pointer; text-align: left; color: #23302A; box-sizing: border-box; ' + (sel ? 'background: #FCE7C3; border: 2px solid #E2A33C' : 'background: #FFFFFF; border: 1px solid #E3D8C8; margin: 1px');
+    const actOpts = ACTS.map((a) => ({ name: a.name, sub: a.sub, delta: dText(a.delta), pressed: a.id === actSel ? 'true' : 'false', style: optStyle(a.id === actSel), pick: () => set({ actChoice: a.id }) }));
+    const giftWord = tw || 'Theme';
+    const GIFTS = [
+      { id: 'craft', name: giftWord + ' craft kit', sub: 'Decorate-your-own, made to match your theme', delta: 0 },
+      { id: 'custom', name: 'Personalised name gift', sub: 'Each kid’s name on a themed keepsake', delta: 60 },
+      { id: 'links', name: 'I’ll buy them', sub: 'Mia sends you curated shopping links', delta: -(Math.round(kidsN * 6 * 1.2 / 5) * 5) }
+    ];
+    const giftSel = s.giftChoice || b.gift || 'craft';
+    const giftDef = GIFTS.find((g) => g.id === giftSel) || GIFTS[0];
+    const hasGifts = isIn('Return gifts');
+    const giftBase = GIFTS.find((g) => g.id === (b.gift || 'craft')) || GIFTS[0];
+    if (hasGifts) total += giftDef.delta - giftBase.delta;
+    const giftOpts = GIFTS.map((g) => {
+      const sel = g.id === giftSel;
+      return { name: g.name, sub: g.sub, delta: dText(g.delta), pressed: sel ? 'true' : 'false',
+        style: 'display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border-radius: 16px; cursor: pointer; color: #23302A; box-sizing: border-box; ' + (sel ? 'background: #FCE7C3; border: 2px solid #E2A33C' : 'background: #FFFFFF; border: 1px solid #E3D8C8; margin: 1px'),
+        radioStyle: 'width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; box-sizing: border-box; ' + (sel ? 'border: 6px solid #23302A; background: #FFFFFF' : 'border: 2px solid #C9BFAF'),
+        pick: () => set({ giftChoice: g.id }) };
+    });
+    const linkItems = [[giftWord + ' sticker sheets', '#F2D29A'], ['Mini crayon and colouring packs', '#CBDFE6'], ['Bubble wands', '#F1CFD2']].map(([name, bg], i) => ({
+      name, price: ['About $1 each', 'About $2 each', 'About $1.50 each'][i], aria: 'Shop ' + name, thumbStyle: 'width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: ' + bg
+    }));
+    const deposit = Math.round(total * 0.3);
+    const deltaText = (n) => (n > 0 ? '+' : '−') + '$' + Math.abs(n);
+    const toggleAddon = (id) => { const next = Object.assign({}, this.state.addons); next[id] = !next[id]; set({ addons: next }); };
+    const addons = ADDONS.map((a) => {
+      const on = !!s.addons[a.id];
+      return { label: a.label, pressed: on ? 'true' : 'false', deltaText: deltaText(a.delta),
+        trackStyle: 'width: 50px; height: 30px; flex-shrink: 0; border-radius: 999px; position: relative; transition: background 0.2s; background: ' + (on ? '#F0A93B' : '#E6DFD4'),
+        knobStyle: 'position: absolute; top: 3px; width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: left 0.2s; left: ' + (on ? '23px' : '3px'),
+        toggle: () => toggleAddon(a.id) };
+    });
+    const offerDef = ADDONS.find((a) => a.id === s.pkgOffer);
+    const offerOn = offerDef ? !!s.addons[offerDef.id] : false;
+
+    const vdecor = VISION.find((o) => o.kind === 'decor' && b.vision.indexOf(o.id) >= 0);
+    const vcake = VISION.find((o) => o.kind === 'cake' && b.vision.indexOf(o.id) >= 0);
+    const decorName = vdecor ? vdecor.name : (b.vision.indexOf('mine') >= 0 ? 'Your photo, matched to real work' : (tw ? tw + ' decor' : 'Theme decor'));
+    const cakeName = vcake ? vcake.name : (tw ? tw + ' theme cake' : 'Theme cake');
+    const kids = kidsN;
+    const adults = b.adults != null ? b.adults : 25;
+    const offset = { Morning: 0, Afternoon: 240, Evening: 420 }[timeOfDay] || 0;
+    const T = (m) => { const mm = m + offset; const h = Math.floor(mm / 60); const mi = mm % 60; const ap = h >= 12 ? 'pm' : 'am'; return (((h + 11) % 12) + 1) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + ap; };
+    const thumb = (bg) => 'width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; background: ' + bg;
+    const who = b.name || 'your little one';
+    const wowReason = (c, fallback) => rate(c) >= 5 ? 'You said this really matters, so it gets more of the budget' : fallback;
+    const ALL_ITEMS = [
+      { cat: 'Decor', title: decorName, detail: 'Set up ' + T(570) + '–' + T(660) + (b.setting ? ', ' + b.setting.toLowerCase() : ''),
+        reason: wowReason('Decor', vdecor ? 'From the photo you picked' : 'Matched to the ' + (tw || 'party') + ' theme'), thumbStyle: thumb(vdecor ? vdecor.bg : '#C7D9BE'),
+        vendor: 'Home-based decorator, vetted by MastiPop', window: 'Arrives ~' + T(570) + ', ready by ' + T(660) },
+      { cat: 'Cake', title: cakeName, detail: 'Serves ' + (kids + adults) + (b.diet.length ? ' · ' + b.diet.join(', ').toLowerCase() : ''),
+        reason: wowReason('Cake', b.diet.length ? b.diet.join(' and ') + ', as you asked' : (vcake ? 'From the photo you picked' : 'Sized for every guest')), thumbStyle: thumb(vcake ? vcake.bg : '#E6D3BE'),
+        vendor: 'Home baker, vetted by MastiPop', window: 'Delivered ~' + T(645) },
+      { cat: 'Photography', title: 'Candid photos, 2 hours', detail: 'Edited gallery within a week',
+        reason: wowReason('Photography', 'Every moment of ' + who + '’s day, so you can enjoy it'), thumbStyle: thumb('#DCE1E6'),
+        vendor: 'Independent event photographer', window: '~' + T(660) + ' to ' + T(780) },
+      { cat: 'Activities', title: actDef.name + ', ' + actDef.sub.toLowerCase(), detail: b.ages.length ? 'Planned for ages ' + b.ages.join(', ') : 'Planned for your kids’ ages',
+        reason: b.memory ? 'So the kids remember “' + b.memory.toLowerCase() + '”' : wowReason('Activities', 'Keeps ' + kids + ' kids happily busy'), thumbStyle: thumb('#D8E8DA'),
+        vendor: actDef.id === 'magic' ? 'Children’s magician, vetted by MastiPop' : 'Kids’ entertainer for this age group', window: '~' + T(690) + ' to ' + T(780) },
+      { cat: 'Return gifts', title: giftSel === 'links' ? 'You buy, from Mia’s curated links' : giftDef.name + ' for each of ' + kids + ' kids', detail: giftSel === 'links' ? 'Links saved on your party page' : 'Packed and labelled',
+        reason: 'Matched to the ' + (tw || 'party') + ' theme', thumbStyle: thumb('#F4E1C2'),
+        vendor: giftSel === 'links' ? 'Bought by you' : 'Packed by our team', window: giftSel === 'links' ? 'Shop anytime before the party' : 'Arrives with the decor' }
+    ];
+    const pkgItems = ALL_ITEMS.filter((it) => isIn(it.cat));
+    const excludedText = excl.length ? CATS.filter((c) => prio && prio[c].m === 'mine').map((c) => 'You’re handling ' + c.toLowerCase()).concat(CATS.filter((c) => prio && prio[c].m === 'skip').map((c) => 'Skipping ' + c.toLowerCase())).join(' · ') : '';
+    const dayPlan = [
+      { time: T(570), what: 'Decor setup begins' },
+      { time: T(645), what: 'Cake arrives' },
+      { time: T(660), what: 'Guests arrive, photos start' },
+      { time: T(690), what: actDef.name },
+      { time: T(750), what: 'Cake cutting' }
+    ].filter((d, i) => !(i === 0 && !isIn('Decor')) && !(i === 1 && !isIn('Cake')) && !(i === 3 && !hasActivities));
+    const pct = Math.min(100, Math.round(total / budget * 100));
+    const over = total - budget;
+    const budgetNote = over > 0 ? fmt(over) + ' over' : fmt(budget - total) + ' under';
+    const vendorsN = pkgItems.filter((p) => p.cat !== 'Return gifts' || giftSel !== 'links').length;
+    const handles = [
+      'Booking and briefing ' + vendorsN + ' vendors, with your photos',
+      'Every reminder and reconfirmation, so nobody forgets',
+      'Arrival check-ins and setup photos on the day',
+      'A backup vendor if anyone cancels',
+      'One price, one payment, no haggling'
+    ].map((text) => ({ text }));
+    const partner = b.people && b.people[0] && b.people[0].name ? b.people[0] : null;
+
+    const srcCats = pkgItems.filter((it) => it.cat !== 'Return gifts');
+    const sourcing = pkgItems.map((it) => {
+      const idx = srcCats.indexOf(it); const gifts = it.cat === 'Return gifts';
+      const ok = gifts || idx < s.srcStep; const pending = !gifts && idx === s.srcStep;
+      return {
+        cat: it.cat, ok, pending, status: gifts ? 'Our team' : ok ? 'Said yes' : pending ? 'Asking' : 'Up next',
+        thumbStyle: 'width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: ' + it.thumbStyle.split('background: ')[1],
+        pillStyle: 'display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; ' +
+          (ok ? 'background: #DCE9DD; color: #2F4A3A' : pending ? 'background: #FCE7C3; color: #7A4210' : 'background: #F3ECE0; color: #6A6C64')
+      };
+    });
+    const sourcingDone = s.srcStep >= srcCats.length;
+
+    // ---------- booked, invites ----------
+    const RY = [0, 4, 8, 12, 15, 17], RM = [0, 1, 2, 3, 3, 3], RN = [0, 0, 1, 1, 1, 1];
+    const rt = s.invitesSent ? s.rsvpTick : 0;
+    const yesN = RY[rt], maybeN = RM[rt], noN = RN[rt];
+    const dot = (kind) => 'width: 12px; height: 12px; border-radius: 999px; flex-shrink: 0; margin-top: 3px; box-sizing: border-box; ' +
+      (kind === 'done' ? 'background: #F0A93B' : kind === 'next' ? 'background: #FFFFFF; border: 3px solid #F0A93B' : 'background: #FFFFFF; border: 2px solid #D6CBBB');
+    const STEPS = [
+      { when: 'Today', what: 'Booked and vendors confirmed', k: 'done' },
+      { when: 'Now', what: s.invitesSent ? 'Invites sent; RSVPs are coming in' : 'Send your invites', k: s.invitesSent ? 'done' : 'next' },
+      { when: mmdd(hcDate), what: 'Confirm headcount; last day for small changes', k: s.invitesSent ? 'next' : 'up' },
+      { when: mmdd(new Date(pd.getTime() - 2 * 86400000)), what: 'Balance of ' + fmt(total - deposit) + ' charged', k: 'up' },
+      { when: mmdd(new Date(pd.getTime() - 86400000)), what: 'Vendors reconfirm; you get “All set”', k: 'up' },
+      { when: mmdd(pd), what: 'Party! Live updates and setup photos', k: 'up' }
+    ];
+    const bookedSteps = STEPS.map((x, i) => ({ when: x.when, what: x.what, dotStyle: dot(x.k), lineStyle: i === STEPS.length - 1 ? 'flex: 1; width: 2px' : 'flex: 1; width: 2px; background: #EFE7DB; margin: 4px 0' }));
+    const swCols = [tint, '#FBE3B5', '#F8DCD3', '#D6E7F0'];
+    const swNames = ['Theme colour', 'Marigold', 'Blush', 'Sky'];
+    const inv = s.inv;
+    const rsvpIso = inv.rsvpBy || new Date(pd.getTime() - 10 * 86400000).toISOString().slice(0, 10);
+    const setInv = (patch) => this.setState({ inv: Object.assign({}, this.state.inv, patch) });
+    const swatches = swCols.map((c, i) => ({ aria: swNames[i], pressed: inv.swatch === i ? 'true' : 'false',
+      style: 'width: 36px; height: 36px; border-radius: 999px; cursor: pointer; background: ' + c + '; box-sizing: border-box; ' + (inv.swatch === i ? 'border: 3px solid #23302A' : 'border: 1px solid rgba(35,48,42,0.2)'),
+      pick: () => setInv({ swatch: i }) }));
+    const rsvpTiles = [['Yes', yesN, '#DCE9DD'], ['Maybe', maybeN, '#FCE7C3'], ['Can’t come', noN, '#F3ECE0']].map(([label, n, bg]) => ({ label, n: String(n), style: 'display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; background: ' + bg }));
+
+    // ---------- garland ----------
+    const flagCols = ['#F0A93B', '#E98C7A', '#7FA58A', '#8DB7D3'];
+    const flag = (i, label, sub, state) => ({
+      label, sub, done: state === 'done',
+      fill: state === 'done' ? flagCols[i] : state === 'active' ? flagCols[i] + '55' : '#FFFFFF',
+      stroke: state === 'todo' ? '#D6CBBB' : flagCols[i], dash: state === 'todo' ? '4 4' : '0',
+      flagStyle: state === 'active' ? 'transform-origin: 23px 0; animation: avsaaPulse 2.4s ease-in-out infinite' : ''
+    });
+    const garland = s.booked ? [
+      flag(0, 'Booked', 'Paid', 'done'),
+      flag(1, 'Invites', s.invitesSent ? yesN + ' yes' : 'Send now', s.invitesSent ? 'done' : 'active'),
+      flag(2, 'Headcount', 'Due ' + mmdd(hcDate), s.invitesSent ? 'active' : 'todo'),
+      flag(3, 'Party', days + ' days', 'todo')
+    ] : [
+      flag(0, 'Brief', b.confirmed ? 'Done' : nItems + ' of 10', b.confirmed ? 'done' : (started ? 'active' : 'todo')),
+      flag(1, 'Package', s.pkgSeen ? 'Ready' : 'In 24 h', s.pkgSeen ? 'done' : (b.confirmed ? 'active' : 'todo')),
+      flag(2, 'Booked', 'Pay 30%', s.pkgSeen ? 'active' : 'todo'),
+      flag(3, 'Invites', 'After booking', 'todo')
+    ];
+    const miniFlags = garland.map((g) => ({ fill: g.fill, stroke: g.stroke }));
+
+    // ---------- home: Mia leads ----------
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good morning!' : hr < 17 ? 'Good afternoon!' : 'Good evening!';
+    const partyLabel = b.name ? b.name + '’s ' + (tw ? tw.toLowerCase() + ' ' : '') + 'party' : (tw ? 'Your ' + tw.toLowerCase() + ' party' : 'Your party');
+    let agentLine = greet + ' What are we celebrating?';
+    let agentStatus = 'Ready to plan';
+    let homeActionLabel = '', homeAction = null;
+    if (s.booked && !s.invitesSent) { agentLine = 'You’re booked! Shall we send the invites? I’ve pre-filled them for you.'; agentStatus = days + ' days to go'; homeActionLabel = 'Send invites'; homeAction = () => set({ screen: 'invites' }); }
+    else if (s.booked) { agentLine = yesN + ' guests said yes so far. I’ll ask for your final headcount on ' + mmdd(hcDate) + '.'; agentStatus = days + ' days to go'; homeActionLabel = 'See my party'; homeAction = () => set({ screen: 'party' }); }
+    else if (s.pkgSeen) { agentLine = partyLabel + ' is ready. Your vendors are holding ' + this.fmtDate(dateIso) + ' until ' + holdUntil + '.'; agentStatus = s.remindSet ? 'I’ll remind you tomorrow' : 'Package held for you'; homeActionLabel = 'See my package'; homeAction = () => set({ screen: 'package' }); }
+    else if (b.confirmed) { agentLine = sourcingDone ? 'Every vendor said yes! Your package is ready to see.' : 'I’m asking vendors for ' + this.fmtDate(dateIso) + '. Your package will be ready by 6 pm tomorrow.'; agentStatus = sourcingDone ? 'Package ready' : 'Working on it'; homeActionLabel = sourcingDone ? 'See my package' : 'See progress'; homeAction = () => set({ screen: sourcingDone ? 'package' : 'waiting' }); }
+    else if (started) { agentLine = partyLabel + ' is coming together. Next, I need ' + (stepLabel[nextS] || 'a few details') + '.'; agentStatus = 'Planning with you'; }
+    const showComposer = !b.confirmed && !s.booked;
+    const composerHint = started ? 'Reply to Mia' : 'Tell me about your party';
+    const resume = () => this.openChat(null);
+    const starters = [['1st birthday', 'It’s a 1st birthday'], ['Baby shower', 'It’s a baby shower'], ['What can $1,500 get?', 'What can $1,500 get me?'], ['Help me pick a theme', 'Help me pick a theme']].map(([l, msg]) => ({ label: l, pick: () => this.openChat(msg) }));
+
+    const tabStyle = (active) => 'min-width: 72px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; border-radius: 16px; cursor: pointer; background: transparent; font-weight: 600; color: ' + (active ? '#F0A93B' : 'rgba(255,255,255,0.75)');
+
+    return {
+      isHome: s.screen === 'home', isParty: s.screen === 'party', isChat: s.screen === 'chat',
+      isWaiting: s.screen === 'waiting', isPackage: s.screen === 'package', isBooked: s.screen === 'booked', isInvites: s.screen === 'invites',
+      isTab, isFlow, goBack, miniFlags,
+      flowTitle: { waiting: 'Mia is on it', package: 'Your package', booked: 'Booked', invites: 'Invites' }[s.screen] || '',
+      showBack: s.screen !== 'booked', noBack: s.screen === 'booked',
+      homeTabStyle: tabStyle(s.screen === 'home'), partyTabStyle: tabStyle(s.screen === 'party'),
+      homeCurrent: s.screen === 'home' ? 'page' : 'false', partyCurrent: s.screen === 'party' ? 'page' : 'false',
+      goHome: () => set({ screen: 'home' }), goParty: () => set({ screen: 'party' }),
+      openChatTab: () => { if (s.booked) set({ screen: 'party' }); else if (b.confirmed) homeAction && homeAction(); else resume(); },
+
+      agentLine, agentStatus, showComposer, composerHint, startPlan: resume,
+      showStarters: !started, starters, showHomeAction: !!homeAction, homeActionLabel, homeAction: () => { if (homeAction) homeAction(); },
+      started, hasBooking: s.booked, noBooking: !s.booked,
+      invite, readyStyle, inviteTap: () => (s.booked ? set({ screen: 'party' }) : s.pkgSeen ? set({ screen: 'package' }) : b.confirmed ? set({ screen: 'waiting' }) : resume()),
+      inviteAria: 'Open ' + titleText,
+      garland, garlandLabel: 'Progress', partyEmptyCta: started ? 'Keep planning with Mia' : 'Plan with Mia',
+      invLocked: !s.booked, invOpen: s.booked, invLockedAria: s.booked ? 'false' : 'true',
+      invTileSub: s.booked ? (s.invitesSent ? yesN + ' yes · ' + maybeN + ' maybe' : 'Ready to send, pre-filled for you') : 'Unlocks when you book',
+      invTileStyle: 'display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 24px; color: #23302A; cursor: ' + (s.booked ? 'pointer' : 'default') + '; text-align: left; ' + (s.booked ? 'border: none; background: #F9DAD2' : 'border: 1.5px dashed #DCD1C1; background: transparent'),
+      invitesTile: () => { if (s.booked) set({ screen: 'invites' }); },
+      goInvites: () => set({ screen: 'invites' }),
+      invKicker: s.invitesSent ? 'RSVPs' : 'Invites',
+      invTitle: s.invitesSent ? yesN + ' yes · ' + maybeN + ' maybe · ' + noN + ' can’t' : 'Send your invites',
+      changesBy: mmdd(hcDate), openPlanner: () => set({ askOpen: !this.state.askOpen }), askOpen: s.askOpen,
+
+      trustOpen: s.trustOpen,
+      trustPoints: [
+        'Just talk. I turn what you say into your party brief, and ask only what’s missing.',
+        'Prices, dates and availability come from MastiPop’s system, not from me guessing. Nothing is booked until you tap Book.',
+        'Your phone number stays private. Vendors get the address only after you book.'
+      ].map((t, i) => ({ text: t, dotStyle: 'width: 12px; height: 12px; border-radius: 999px; flex-shrink: 0; margin-top: 5px; background: ' + flagCols[i] })),
+      acceptTrust: () => {
+        const ps = this.state.pendingSend;
+        this.setState({ trustOpen: false, trustSeen: true, screen: 'chat', pendingSend: null });
+        if (ps && this.state.ask === null) setTimeout(() => this.send(ps), 30);
+      },
+      dismissTrust: () => set({ trustOpen: false, pendingSend: null }),
+      closeChat: () => set({ screen: 'home' }),
+      chatStatus, typing: s.typing,
+
+      briefShort: nItems + '/10', briefOpen: s.briefOpen,
+      openBrief: () => set({ briefOpen: true }), closeBrief: () => set({ briefOpen: false }),
+      briefKicker: b.confirmed ? 'Confirmed' : nItems + ' of 10 details', briefSegs, briefRows, summaryLines,
+      hasNotes: s.notes.length > 0, notesList: s.notes.map((n) => ({ text: n })),
+      notConfirmed: !b.confirmed, confirmBrief,
+      chatItems, chips, hasChips: chips.length > 0,
+      w, wd,
+      dateChange: (e) => setWd({ date: e && e.target ? e.target.value : wd.date }), timeOpts, commitDate,
+      toggleFlex: () => setWd({ flexible: !this.state.wd.flexible }), flexPressed: wd.flexible ? 'true' : 'false',
+      flexStyle: 'display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: none; background: transparent; color: #23302A; font-size: 14.5px; font-weight: 500; cursor: pointer; text-align: left',
+      flexBox: 'width: 22px; height: 22px; flex-shrink: 0; border-radius: 6px; box-sizing: border-box; ' + (wd.flexible ? 'background: #2F4A3A; border: 6px solid #2F4A3A; box-shadow: inset 0 0 0 2px #FFFFFF' : 'border: 1.5px solid #C9BFAF; background: #FFFFFF'),
+      addrChange: (e) => setWd({ address: e && e.target ? e.target.value : '' }), settingOpts, rulesOpts, commitAddr,
+      ageOpts, commitAges,
+      visionTiles, visionFilter, visionReady: wd.vision.length > 0, visionCta: 'These are the vibe (' + wd.vision.length + ')', commitVision,
+      prioRows, commitPrio,
+      detailOpts, commitDetails, detailsCta: wd.details.length ? 'Save details' : 'Nothing else',
+      pnameChange: (e) => setWd({ pname: e && e.target ? e.target.value : '' }), pphoneChange: (e) => setWd({ pphone: e && e.target ? e.target.value : '' }), commitPeople,
+      inputVal: s.input, hasInput: !!(s.input && s.input.trim()), noInput: !(s.input && s.input.trim()),
+      onInput: (e) => set({ input: e && e.target ? e.target.value : '' }),
+      onKey: (e) => { if (e && e.key === 'Enter') { e.preventDefault(); this.send(this.state.input); } },
+      sendInput: () => this.send(this.state.input),
+      voice: () => this.send(this.voiceFor(this.state.ask), true),
+      sendPhoto: () => this.sendPhoto(),
+
+      sourcing, sourcingDone, sourcingBusy: !sourcingDone,
+      toPackage: () => set({ screen: 'package', pkgSeen: true, pkgSeenAt: this.state.pkgSeenAt || Date.now() }),
+      madeFor: b.name || 'you', dateShort: this.fmtDate(dateIso), holdUntil,
+      budgetText: fmt(budget), pkgItems, hasExcluded: !!excludedText, excludedText, dayPlan,
+      budgetBarStyle: 'height: 100%; border-radius: 999px; transition: width 0.3s; width: ' + pct + '%; background: ' + (over > 0 ? '#E98C7A' : '#7FA58A'),
+      budgetNote, budgetNoteStyle: 'font-size: 14px; font-weight: 700; color: ' + (over > 0 ? '#A33A2A' : '#2F4A3A'),
+      hasActivities, actOpts, hasGifts, giftOpts, giftLinks: giftSel === 'links', linkItems,
+      hasAddons: addons.length > 0, addons, handles,
+      hasPartner: !!partner, partnerInitial: partner ? partner.name.charAt(0).toUpperCase() : '',
+      partnerTitle: partner ? (s.sharedPartner ? 'Sent to ' + partner.name + ' on WhatsApp' : 'Send to ' + partner.name + ' for a thumbs-up') : '',
+      partnerSub: partner ? (s.sharedPartner ? 'I’ll let you know when they reply' : 'They’ll see the package and price, nothing else') : '',
+      partnerStyle: 'display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 24px; cursor: pointer; color: #23302A; ' + (s.sharedPartner ? 'background: #DCE9DD; border: none' : 'background: #FFFFFF; border: 1.5px solid #2F4A3A'),
+      sharePartner: () => set({ sharedPartner: true }),
+      pkgInput: s.pkgInput,
+      pkgInputChange: (e) => set({ pkgInput: e && e.target ? e.target.value : '' }),
+      pkgKey: (e) => { if (e && e.key === 'Enter') { e.preventDefault(); this.askPkg(this.state.pkgInput); } },
+      pkgSend: () => this.askPkg(this.state.pkgInput),
+      pkgChips: ['Bigger arch?', 'Switch to a magician', 'Add her name to the cake'].map((c) => ({ label: c, pick: () => this.askPkg(c) })),
+      hasPkgReply: !!s.pkgReply, pkgQ: s.pkgQ, pkgReply: s.pkgReply, hasPkgOffer: !!offerDef,
+      pkgOfferLabel: offerDef ? offerDef.label + ' (' + deltaText(offerDef.delta) + ')' : '',
+      pkgOfferAction: offerOn ? 'Added' : 'Add', pkgOfferPressed: offerOn ? 'true' : 'false',
+      pkgOfferStyle: 'display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 18px; border-radius: 999px; cursor: pointer; ' + (offerOn ? 'background: ' + DARK + '; color: #FFFFFF; border: 1.5px solid ' + DARK : 'background: #FFFFFF; color: #23302A; border: 1.5px solid ' + DARK),
+      pkgOfferToggle: () => { if (offerDef) toggleAddon(offerDef.id); },
+      leaveOpen: s.leaveOpen,
+      leaveTitle: 'Your package is held for you',
+      leaveBody: 'Your vendors are holding ' + this.fmtDate(dateIso) + ' for ' + (b.name || 'your party') + ' until ' + holdUntil + '. After that, I’d need to check availability again.',
+      stayPackage: () => set({ leaveOpen: false }),
+      remindLater: () => set({ leaveOpen: false, remindSet: true, screen: 'home' }),
+
+      totalText: fmt(total), depositText: fmt(deposit), balanceText: fmt(total - deposit), daysText: String(days),
+      book: () => set({ screen: 'booked', booked: true }),
+      bookedSteps,
+      invitesSent: s.invitesSent, invNotSent: !s.invitesSent,
+      invCardStyle: 'position: relative; overflow: hidden; border-radius: 30px; background: ' + swCols[inv.swatch] + '; transition: background 0.3s',
+      hasThemeLine: !!tw, themeLine: (tw || '') + ' party',
+      invWhen: this.fmtDate(dateIso) + ' · ' + T(660),
+      invWhere: (b.venue || 'Venue') + (b.address && b.address !== b.venue && b.address !== 'To confirm' ? ' · ' + b.address : ''),
+      invHostLine: inv.host || 'From [your family name]',
+      invRsvpShort: this.fmtDate(rsvpIso).replace(/^\w+, /, ''), invRsvpIso: rsvpIso, invRsvpMax: hcDate.toISOString().slice(0, 10),
+      inv, swatches, rsvpTiles,
+      invHostChange: (e) => setInv({ host: e && e.target ? e.target.value : '' }),
+      invRsvpChange: (e) => setInv({ rsvpBy: e && e.target ? e.target.value : null }),
+      sendInvites: () => set({ invitesSent: true }),
+      copyLink: () => set({ copied: true }), copyText: s.copied ? 'Link copied' : 'Copy invite link',
+      restart: () => { if (this.tt) clearTimeout(this.tt); this.setState(this.fresh()); }
+    };
+  }
+}
+</script>
+</body>
+</html>

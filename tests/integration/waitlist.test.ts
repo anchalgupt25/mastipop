@@ -50,6 +50,15 @@ describe("saveWaitlistEntry", () => {
     expect(await rowsFor(email)).toHaveLength(2);
   });
 
+  it("if the confirmation email fails, the sign-up is still saved and counts as joined", async () => {
+    const email = unique();
+    const failing = { ...createSenders({ mode: "log", outbox: new MemoryOutbox() }), email: async () => { throw new Error("Resend rejected the email (403)"); } };
+    const errors: unknown[] = [];
+    expect(await saveWaitlistEntry(db, failing, host(email), { onEmailError: (e) => errors.push(e) })).toBe("joined");
+    expect(await rowsFor(email)).toHaveLength(1);
+    expect(errors).toHaveLength(1);
+  });
+
   it("the public API role can't read the waitlist", async () => {
     const rows = await db.transaction(async (tx) => {
       await tx.execute(dsql`set local role anon`);

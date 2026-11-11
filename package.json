@@ -17,7 +17,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "format": "prettier --write .",
-    "test:perf": "pnpm build && lhci autorun"
+    "test:perf": "pnpm build && lhci autorun",
+    "db:push:prod": "supabase db push --remote"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",

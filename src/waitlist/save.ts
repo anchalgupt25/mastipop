@@ -6,7 +6,12 @@ import { waitlist } from "@/db/schema";
 import { waitlistEmail } from "./emails";
 import type { WaitlistEntry } from "./schema";
 
-export async function saveWaitlistEntry(db: Database, send: Senders, entry: WaitlistEntry): Promise<"joined" | "already"> {
+export async function saveWaitlistEntry(
+  db: Database,
+  send: Senders,
+  entry: WaitlistEntry,
+  opts: { onEmailError?: (err: unknown) => void } = {},
+): Promise<"joined" | "already"> {
   const base = {
     kind: entry.kind,
     name: entry.name,
@@ -23,6 +28,11 @@ export async function saveWaitlistEntry(db: Database, send: Senders, entry: Wait
   if (inserted.length === 0) return "already";
 
   const mail = waitlistEmail({ kind: entry.kind, name: entry.name });
-  await send.email({ to: base.email, template: mail.template, subject: mail.subject, body: mail.body });
+  try {
+    await send.email({ to: base.email, template: mail.template, subject: mail.subject, body: mail.body });
+  } catch (err) {
+    // The sign-up is what matters; a failed confirmation email is reported, not shown to the visitor.
+    (opts.onEmailError ?? ((e) => console.error("waitlist confirmation email failed", e)))(err);
+  }
   return "joined";
 }

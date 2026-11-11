@@ -4,6 +4,10 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | `mastipop-prod` lives in Supabase US East (N. Virginia), next to Vercel's default function region (iad1); staging to be created in the same region | low latency between site and database |
+| 2026-11-10 | A failed waitlist confirmation email never fails the sign-up: the row is saved, the visitor sees the thank-you, the error is logged | the sign-up is what matters |
+| 2026-11-10 | Mia is pink (#D6336C) on the host website and marigold on the vendor app; replaces "Mia marigold on both apps" from Q9 | each app's Mia matches its lead colour; host stays pink-led |
+| 2026-11-10 | Host prototype (`docs/prototypes/host-app/Main.dc.html`) updated to flows 02–04 and is the latest visual reference; Oct 19 version archived | code builds from the current flow, not the old intake order |
 | 2026-11-10 | Waitlist "Send me updates" is ticked by default; parents can untick it. Every update email carries an unsubscribe link (US CAN-SPAM). Party month must be this month or later (Pacific) | founder's call: most people joining want updates; past months were accepted by mistake |
 | 2026-11-10 | Waitlist copy and look ported from the Nov 9 prototype; forms follow flow 01 (city chips, party month, required vendor phone) plus an optional "City, if Other" field; parent thank-you "You're on the list.", vendor "Thanks!" | Q17; city "Other" needed somewhere to type |
 | 2026-11-10 | A repeat waitlist email (any capitals) shows the same thank-you, adds no row and sends no second email; parents and vendors are separate lists | no duplicates, no spam |
@@ -38,7 +42,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 | 2026-11-10 | Background checks: optional badge in the beta (Q13) | not needed for the alpha's hand-picked vendors |
 | 2026-11-10 | Host line prices round up to the whole dollar (Q16) | clean prices |
 | 2026-11-10 | Port the Nov 9 waitlist page's copy and look; forms follow flow 01; no emoji; example chat shows only what MastiPop offers (Q17) | it already looks right; the forms needed to match the data model |
-| 2026-11-10 | Host pink #D6336C; Mia marigold on both apps; no coral (Q9) | one Mia everywhere |
+| 2026-11-10 | ~~Host pink #D6336C; Mia marigold on both apps; no coral (Q9)~~ Mia colour superseded same day (pink on host) | one Mia everywhere |
 | 2026-11-10 | mastipop.com is the primary domain (Q3) | the waitlist already uses it |
 | 2026-11-10 | Stack confirmed: Next.js + Supabase + Vercel + Twilio + Resend + Claude API (Q1), with the changes below | |
 | 2026-11-10 | Server code uses Drizzle over a direct Postgres connection; migrations are SQL via the Supabase CLI | `transition()` needs the state change and its log row in one transaction, which the Supabase JS client can't do |
