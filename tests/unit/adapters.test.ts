@@ -59,11 +59,11 @@ describe("fake senders", () => {
       calls.push({ url, init });
       return new Response(JSON.stringify({ id: "x" }), { status: 200 });
     }) as unknown as typeof fetch;
-    const transport = resendTransport({ apiKey: "test-key", from: "MastiPop <hello@mastipop.com>", fetch: fakeFetch });
+    const transport = resendTransport({ apiKey: "test-key", from: "MastiPop <hello@mastipop.com>", replyTo: "mastipopadmin@gmail.com", fetch: fakeFetch });
     await transport({ to: "parent@example.com", template: "waitlist_host", subject: "Hi", body: "Hello" });
     expect(calls[0].url).toBe("https://api.resend.com/emails");
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer test-key");
-    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ from: "MastiPop <hello@mastipop.com>", to: ["parent@example.com"], subject: "Hi", text: "Hello" });
+    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ from: "MastiPop <hello@mastipop.com>", reply_to: "mastipopadmin@gmail.com", to: ["parent@example.com"], subject: "Hi", text: "Hello" });
   });
 
   it("a failed Resend call throws so the caller knows", async () => {
