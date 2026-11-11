@@ -4,7 +4,7 @@
 
 **Golden rule for keys:** never paste a key, password or token into the Claude chat. When a key is needed, Claude tells you which file or settings screen to paste it into yourself. Local keys go in `.env.local`, which git ignores; live keys go in Vercel → Project → Settings → Environment Variables.
 
-**Use your MastiPop email** (§4) for every account below once it exists. Until then, use the email you use for GitHub, and change it later.
+**Use `mastipopadmin@gmail.com` for every account below** (founder decision, Nov 10). It's also the contact address on the site and the reply-to on every email MastiPop sends. Emails are still *sent from* `hello@mastipop.com`, because Resend can only send from a domain we've verified, and Gmail addresses can't be used as a sender.
 
 ## Order and what each is for
 
@@ -16,7 +16,7 @@
 | 1 | Mac tools (Homebrew, Node, pnpm, GitHub CLI) | run and test the code on your Mac | Phase 3 push | free | **now** (§1) |
 | 2 | Docker Desktop | runs a private local database for development and tests | slice 0 | free | **now** (§2) |
 | 3 | Domain mastipop.com + DNS | the web address; DNS records tell the internet where the site and email live | slice 1 | about $12–20/year | **now** (§3) |
-| 4 | Business email (Google Workspace) | hello@mastipop.com on the site footer; Meta checks it during business verification | ⏳ for Meta | about $7–8/user/month | **now** (§4) |
+| 4 | Business email (Google Workspace): **optional in the pilot**, since `mastipopadmin@gmail.com` is the contact | an address on the domain; Meta business verification is easier with one | ⏳ for Meta | about $7–8/user/month | **now** (§4) |
 | 5 | Meta business portfolio + business verification | required for the WhatsApp Business sender and its display name | ⏳ slice 4 | free | **start now**, takes days to 2 weeks (§5) |
 | 6 | Twilio account, WhatsApp sender, templates | WhatsApp job alerts to vendors and updates to booked hosts | ⏳ slice 4 | number about $1.15/month; WhatsApp a fraction of a cent to a few cents per message | **start now** after §5 (§6) |
 | 7 | Supabase (2 projects) | the database, photo storage and data rules | slice 1 | free; Pro about $25/month once the pilot is live | before slice 1 (§7) |
@@ -233,7 +233,7 @@ The free plan allows 2 projects. A free project pauses after 7 days with no acti
 | Value | `.env` name |
 |---|---|
 | API key (staging or prod) | `RESEND_API_KEY` |
-| From address, `MastiPop <hello@mastipop.com>` | `EMAIL_FROM` |
+| From address, `MastiPop <hello@mastipop.com>` (replies go to `mastipopadmin@gmail.com`, set in code) | `EMAIL_FROM` |
 
 Dev and test builds never send real email: `SEND_MODE` stays `log` unless it's set to `live` in production.
 
