@@ -23,6 +23,19 @@ describe("parent form", () => {
     expect(r).toMatchObject({ ok: true, entry: { partyMonth: "2027-02", consentMarketing: true } });
   });
 
+  it("a party month that has already passed is rejected", () => {
+    const now = new Date("2026-11-10T20:00:00Z");
+    const past = parseWaitlistForm(form({ ...ok, partyMonth: "2026-10" }), now);
+    expect(past.ok).toBe(false);
+    if (!past.ok) expect(past.errors.partyMonth).toMatch(/this month or later/);
+    expect(parseWaitlistForm(form({ ...ok, partyMonth: "2026-11" }), now).ok).toBe(true);
+  });
+
+  it("uses the Pacific month: Nov 30, 9 pm PT is still November", () => {
+    const now = new Date("2026-12-01T05:00:00Z");
+    expect(parseWaitlistForm(form({ ...ok, partyMonth: "2026-11" }), now).ok).toBe(true);
+  });
+
   it("'Other' city keeps what they typed", () => {
     const r = parseWaitlistForm(form({ ...ok, city: "Other", cityOther: "Pleasanton" }));
     expect(r).toMatchObject({ ok: true, entry: { city: "Other", cityOther: "Pleasanton" } });
