@@ -1,7 +1,7 @@
 "use client";
 // Parent and vendor waitlist forms (docs/flows/01-waitlist-site.md § Forms).
 // Deep-linkable with #host and #vendor, so QR codes and the hero buttons open the right form.
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { joinWaitlist, type WaitlistState } from "@/app/actions";
 import { track } from "@/analytics/client";
 import { HOST_CITIES, VENDOR_CATEGORIES } from "@/waitlist/options";
@@ -230,11 +230,15 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
   return (
     <form
       key={again}
-      action={(fd) => {
+      // Submitted by hand (not the form's action prop) so the browser doesn't clear what was
+      // typed when we show an error: people fix the one field and send again.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
         // Where they came from (QR code, social link), read from the page address at submit time.
         for (const [k, v] of Object.entries(readParams())) fd.set(k, v);
         setAgain(0);
-        return action(fd);
+        startTransition(() => action(fd));
       }}
       className="wl-form"
       noValidate
