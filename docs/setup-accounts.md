@@ -198,7 +198,7 @@ The free plan allows 2 projects. A free project pauses after 7 days with no acti
 | Project URL | Project Settings → Data API | `NEXT_PUBLIC_SUPABASE_URL` |
 | Publishable (anon) key | Project Settings → API Keys | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | Secret (service role) key | Project Settings → API Keys | `SUPABASE_SECRET_KEY` |
-| Connection string, **transaction pooler** (not "Direct connection": that address is IPv6-only and Vercel can't reach it). For `mastipop-prod` it's `postgresql://postgres.ehpwjagvpiavgxsluxak:[YOUR-PASSWORD]@aws-1-us-east-1.pooler.supabase.com:6543/postgres`, with the password filled in and no brackets | **Connect** → **Direct** tab → Transaction pooler | `DATABASE_URL` |
+| Connection string, **transaction pooler** (not "Direct connection": that address is IPv6-only and Vercel can't reach it). For `mastipop-prod` it's `postgresql://postgres.ehpwjagvpiavgxsluxak:[YOUR-PASSWORD]@aws-1-us-east-1.pooler.supabase.com:6543/postgres`, with the password filled in and no brackets | **Connect** → **Direct** tab → Transaction pooler | `DATABASE_URL` (check a line before pasting it into Vercel: `node scripts/check-db.mjs`, then paste when asked; it never prints the password) |
 | Connection string, session pooler (for migrations) | **Connect** → Session pooler | `DATABASE_URL_MIGRATIONS` |
 | JWT signing secret (slice 2) | Project Settings → JWT Keys | `SUPABASE_JWT_SECRET` |
 
