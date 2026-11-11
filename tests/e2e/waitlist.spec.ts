@@ -58,6 +58,20 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
+test("a vendor's details stay filled in after an error", async ({ page }) => {
+  await page.goto("/#vendor");
+  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await form.getByLabel("Your name").fill("Meena");
+  await form.getByLabel("Business name").fill("Petal & Pop");
+  await form.getByLabel("Email").fill("meena@example.com");
+  await form.getByText("Balloons & decor", { exact: true }).click();
+  await form.getByRole("button", { name: "Register my interest" }).click(); // no phone yet
+  await expect(form.getByText(/phone number/)).toBeVisible();
+  await expect(form.getByLabel("Your name")).toHaveValue("Meena");
+  await expect(form.getByLabel("Business name")).toHaveValue("Petal & Pop");
+  await expect(form.getByRole("checkbox", { name: "Balloons & decor" })).toBeChecked();
+});
+
 test("party month: pick a month and a later year", async ({ page }) => {
   const email = unique("month");
   await page.goto("/#host");
@@ -74,6 +88,28 @@ test("party month: pick a month and a later year", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
   const [row] = await sql`select party_month from waitlist where email = ${email}`;
   expect(row.party_month).toBe(`${years[2]}-03`);
+});
+
+test("months that have passed aren't offered for this year", async ({ page }) => {
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
+  const [y, m] = thisMonth.split("-").map(Number);
+  await form.getByLabel("Year").selectOption(String(y));
+  const months = await form.getByLabel("Month").locator("option").allTextContents();
+  expect(months.length).toBe(1 + (12 - m + 1)); // placeholder + this month onward
+  await form.getByLabel("Year").selectOption(String(y + 1));
+  expect(await form.getByLabel("Month").locator("option").count()).toBe(13);
+});
+
+test("a past month picked first can't be combined with this year", async ({ page }) => {
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
+  const [y, m] = thisMonth.split("-").map(Number);
+  test.skip(m === 1, "no past months in January");
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Month").selectOption("01");
+  await expect(form.getByLabel("Year").locator(`option[value="${y}"]`)).toBeDisabled();
 });
 
 test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
@@ -93,6 +129,10 @@ test("an invalid email shows an inline error and saves nothing", async ({ page }
   await form.getByRole("button", { name: "Join the waitlist" }).click();
   await expect(form.getByText(/It should look like name@example.com/)).toBeVisible();
   await expect(form.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+  // Nothing typed is lost: they only fix the email.
+  await expect(form.getByLabel("Your name")).toHaveValue("Priya");
+  await expect(form.getByLabel("Email")).toHaveValue("priya@example");
+  await expect(form.getByRole("radio", { name: "Fremont" })).toBeChecked();
   const [{ n }] = await sql`select count(*)::int as n from waitlist where email = 'priya@example'`;
   expect(n).toBe(0);
 });
@@ -132,6 +172,7 @@ test("works at 360 px with no sideways scrolling", async ({ page }) => {
 
 test("the privacy page exists and is linked from the footer", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "mastipopadmin@gmail.com" })).toHaveAttribute("href", "mailto:mastipopadmin@gmail.com");
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
 });
