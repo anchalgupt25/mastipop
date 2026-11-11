@@ -14,6 +14,7 @@ The prototype **source files** live in `docs/prototypes/`, so Claude Code can re
 | `docs/prototypes/host-app/Logos.dc.html` | Logo and Mia avatar options (older colours) | same |
 | `docs/prototypes/vendor-app/Main.dc.html` | **Vendor app**: chat-first onboarding, reading a source, code check, profile draft, photos, prices, terms, home, job offer with host photos, photo check, booked job, earnings | https://claude.ai/artifact/KtJXiv3zuhP27Y5uwVWUXD |
 | `docs/prototypes/standalone/waitlist.html` | mastipop.com waitlist page (Nov 9). **Starting point for slice 1.** Opens in a browser. | — |
+| `docs/prototypes/standalone/host-app.html` | Exported, runnable build of the latest host prototype (Nov 10). Opens in a browser. | https://mptestapp.netlify.app |
 | `docs/prototypes/standalone/vendor-app.html` | Exported, runnable build of the vendor prototype (opens in a browser) | — |
 | `docs/prototypes/standalone/vendor-app-oct.html` | Earlier vendor build (Netlify), before chat-first and photo check. History only. | https://mpop-xgyhu18736.netlify.app/ |
 | `docs/reference/vision-doc.md` | The full Vision, Architecture & Requirements doc (rev 98) as Markdown. Background; `docs/` wins. | https://claude.ai/artifact/2zyADupG9QxWNiAm3JUagy |
