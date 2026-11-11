@@ -58,6 +58,20 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
+test("a vendor's details stay filled in after an error", async ({ page }) => {
+  await page.goto("/#vendor");
+  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await form.getByLabel("Your name").fill("Meena");
+  await form.getByLabel("Business name").fill("Petal & Pop");
+  await form.getByLabel("Email").fill("meena@example.com");
+  await form.getByText("Balloons & decor", { exact: true }).click();
+  await form.getByRole("button", { name: "Register my interest" }).click(); // no phone yet
+  await expect(form.getByText(/phone number/)).toBeVisible();
+  await expect(form.getByLabel("Your name")).toHaveValue("Meena");
+  await expect(form.getByLabel("Business name")).toHaveValue("Petal & Pop");
+  await expect(form.getByRole("checkbox", { name: "Balloons & decor" })).toBeChecked();
+});
+
 test("party month: pick a month and a later year", async ({ page }) => {
   const email = unique("month");
   await page.goto("/#host");
@@ -115,6 +129,10 @@ test("an invalid email shows an inline error and saves nothing", async ({ page }
   await form.getByRole("button", { name: "Join the waitlist" }).click();
   await expect(form.getByText(/It should look like name@example.com/)).toBeVisible();
   await expect(form.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+  // Nothing typed is lost: they only fix the email.
+  await expect(form.getByLabel("Your name")).toHaveValue("Priya");
+  await expect(form.getByLabel("Email")).toHaveValue("priya@example");
+  await expect(form.getByRole("radio", { name: "Fremont" })).toBeChecked();
   const [{ n }] = await sql`select count(*)::int as n from waitlist where email = 'priya@example'`;
   expect(n).toBe(0);
 });
