@@ -16,7 +16,8 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:perf": "pnpm build && lhci autorun"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",
@@ -24,12 +25,15 @@
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
     "postgres": "~3.4.9",
+    "posthog-js": "^1.447.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@lhci/cli": "0.15.1",
     "@playwright/test": "1.65.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.2",

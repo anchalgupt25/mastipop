@@ -15,5 +15,10 @@ export default defineConfig({
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Always the local database and log-only sending, never real services.
+    env: {
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+      SEND_MODE: "log",
+    },
   },
 });

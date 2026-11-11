@@ -15,7 +15,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### People and accounts
 | Table | Key fields |
 |---|---|
-| `waitlist` | kind (host · vendor), name, email (unique per kind), phone? (required for vendors), city, party_month?, business_name?, vendor_categories[]?, link?, source (qr · social · direct), utm, consent_marketing, created_at |
+| `waitlist` | kind (host · vendor), name, email (unique per kind, any capitals), phone? (required for vendors, stored +1…), city, city_other?, party_month?, business_name?, vendor_categories[]?, link?, source (qr · social · direct), utm, consent_marketing, created_at |
 | `hosts` | name, email, email_verified_at, phone?, zip, referred_by, second_decision_maker {name, phone}? |
 | `vendors` | legal_name, display_name, business_name?, phone, phone_verified_at, email, email_verified_at, home_zip, service_area {miles? cities[]}, years, works_from (home · shop), languages[], age_confirmed_at, whatsapp_opt_in_at, terms_accepted_at, terms_version, onboarding_state, reliability_score, response_speed, zelle_contact?, zelle_qr_path?, baker_permit (cfo_class_a · cfo_class_b · retail_permit · none)?, id_checked_at?, id_checked_by?, partner_rate_note? |
 | `vendor_sources` | vendor, kind (instagram · facebook · website · ratecard · photos · chat), url_or_file, read_at, extracted_json, status |

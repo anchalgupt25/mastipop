@@ -10,6 +10,9 @@
 | `line` | #EFE7DB | borders |
 | `ink` | #2B1A12 | text, dark buttons |
 | `ink-muted` | #6B5A4E | secondary text (passes 4.5:1 on paper) |
+| `ink-2` | #54453B | body text on paper (softer than ink) |
+| `line-strong` | #E3D8C8 | input and chip borders |
+| `pink-deep` | #A81F50 | pink text on pink-soft, hover on pink buttons, error text |
 | `pink` | #D6336C | **host primary accent**, the balloon in the logo |
 | `pink-soft` | #FCE7EF | host tints |
 | `marigold` | #F0A93B | **vendor primary** (buttons, progress), and **Mia's avatar on both apps** |

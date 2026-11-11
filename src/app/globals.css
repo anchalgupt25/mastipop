@@ -7,6 +7,9 @@
   --line: #efe7db;
   --ink: #2b1a12;
   --ink-muted: #6b5a4e;
+  --ink-2: #54453b;
+  --line-strong: #e3d8c8;
+  --pink-deep: #a81f50;
   --pink: #d6336c;
   --pink-soft: #fce7ef;
   --marigold: #f0a93b;
@@ -24,6 +27,9 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-pink: var(--pink);
+  --color-pink-deep: var(--pink-deep);
+  --color-ink-2: var(--ink-2);
+  --color-line-strong: var(--line-strong);
   --color-pink-soft: var(--pink-soft);
   --color-marigold: var(--marigold);
   --color-marigold-soft: var(--marigold-soft);

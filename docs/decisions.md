@@ -4,6 +4,13 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | Waitlist copy and look ported from the Nov 9 prototype; forms follow flow 01 (city chips, party month, required vendor phone) plus an optional "City, if Other" field; parent thank-you "You're on the list.", vendor "Thanks!" | Q17; city "Other" needed somewhere to type |
+| 2026-11-10 | A repeat waitlist email (any capitals) shows the same thank-you, adds no row and sends no second email; parents and vendors are separate lists | no duplicates, no spam |
+| 2026-11-10 | Waitlist spam guard: a hidden field bots fill; they see a thank-you and nothing is saved | no captcha friction for real people |
+| 2026-11-10 | The page shows the promise line and a short FAQ (also as FAQ structured data); the deposit % on the page is read from config | search and AI answers; no hard-coded numbers |
+| 2026-11-10 | PostHog runs in memory only (no cookies or storage), no autocapture or screen recording, and not at all under Do Not Track or Global Privacy Control; loaded only after the page | flow 01: no cookies beyond analytics; respects DNT |
+| 2026-11-10 | Live email goes through Resend's HTTP API (no SDK) only when SEND_MODE=live in production; SMS and WhatsApp stay off until slices 2 and 4 | hard rule 9 |
+| 2026-11-10 | Lighthouse (mobile, simulated 4G) runs in CI: LCP ≤ 2.5 s, CLS ≤ 0.1, accessibility ≥ 95 | flow 01 acceptance criteria; first local run: LCP 2.34 s, CLS 0 |
 | 2026-11-10 | Slice 0 built on Next.js 16 (App Router, `src/` folder), Tailwind 4, Drizzle, postgres.js, zod, Vitest 5, Playwright; SQL migrations are the source of truth and Drizzle mirrors them | current stable versions; integration tests catch any mismatch |
 | 2026-11-10 | `transition()` reads guard facts (venue status, photo checks clear) from the database itself; only the founder may `force`, with a reason, and it's logged | callers can't claim a guard is met; overrides stay auditable |
 | 2026-11-10 | Who may make each move is part of the state machines (e.g. only the founder approves vendors and packages; Mia never holds, books or accepts) | enforces hard rules 1 and 3 in code |

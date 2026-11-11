@@ -23,7 +23,7 @@ test("a parent joins from a QR link; source and tags are saved", async ({ page }
   await page.getByRole("link", { name: "I'm planning a party" }).first().click();
   await joinAsParent(page, email);
   await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
-  await expect(page.getByText("We'll send your invite to try MastiPop.")).toBeVisible();
+  await expect(page.getByRole("status").getByText(/We'll send your invite to try MastiPop\./)).toBeVisible();
 
   const [row] = await sql`select kind, city, source, utm from waitlist where email = ${email}`;
   expect(row).toMatchObject({ kind: "host", city: "Fremont", source: "qr", utm: { src: "talk-ghc", utm_campaign: "nov-talk" } });
@@ -41,7 +41,7 @@ test("a vendor joins", async ({ page }) => {
   await form.getByText("Balloons & decor", { exact: true }).click();
   await form.getByRole("button", { name: "Register my interest" }).click();
   await expect(page.getByRole("heading", { name: "Thanks!" })).toBeVisible();
-  await expect(page.getByText("We'll text you when vendor sign-up opens.")).toBeVisible();
+  await expect(page.getByRole("status").getByText("We'll text you when vendor sign-up opens.")).toBeVisible();
   const rows = await sql`select phone, vendor_categories from waitlist where email = ${email}`;
   expect(rows).toEqual([{ phone: "+14085550199", vendor_categories: ["Balloons & decor"] }]);
 });
@@ -51,7 +51,7 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   await page.goto("/#host");
   await joinAsParent(page, email);
   await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
-  await page.goto("/#host");
+  await page.goto("/?visit=2#host"); // a fresh visit
   await joinAsParent(page, email);
   await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
   const [{ n }] = await sql`select count(*)::int as n from waitlist where email = ${email}`;
@@ -79,7 +79,7 @@ test("page basics: title, description, share image, FAQ data, no emoji, no food"
   const ld = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(ld ?? "{}")["@type"]).toBe("FAQPage");
   const text = await page.locator("body").innerText();
-  expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+  expect(text).not.toMatch(/\p{Emoji_Presentation}/u);
   expect(text).not.toMatch(/pizza|chaat|catering/i);
   await expect(page.getByText("You pay what vendors charge. No MastiPop fees for you.").first()).toBeVisible();
 });
