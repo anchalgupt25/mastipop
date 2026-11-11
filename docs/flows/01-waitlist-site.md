@@ -30,7 +30,7 @@
 ## Acceptance criteria
 - Given the page, then it contains no emoji and no food or venue offer.
 - Given a phone at 360 px, when the page loads on 4G, then Largest Contentful Paint is ≤ 2.5 s and there's no layout shift above 0.1.
-- Given a QR link with `?src=talk-ghc`, when someone joins, then `waitlist.source` and `utm` are saved.
+- Given a QR link with `?src=talk-ghc`, when someone joins, then `waitlist.source` and `utm` are saved. Rules: `src` starting talk-/qr- (or any other `src`) → `qr`; `src` or `utm_source` starting ig/insta/fb/wa/social, or `utm_medium=social` → `social`; otherwise `direct`.
 - Given an email already on the list, when someone submits again, then no duplicate row is created and the same thank-you shows.
 - Given an invalid email, then an inline error shows and nothing is saved.
 - Given a submission, then a confirmation email is sent (sandboxed outside production).

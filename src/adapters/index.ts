@@ -1,7 +1,7 @@
 // Email, SMS and WhatsApp senders. Hard rule 9: nothing real leaves a dev or
 // test build. Everything goes to an outbox (the `messages` table or memory)
-// unless SEND_MODE=live in production. Live senders arrive with their slices
-// (email in slice 1, SMS codes in slice 2, WhatsApp in slice 4).
+// unless SEND_MODE=live in production. Live email (Resend) is in from slice 1;
+// SMS codes arrive in slice 2 and WhatsApp in slice 4.
 import type { Database } from "@/db";
 import { messages } from "@/db/schema";
 
@@ -69,15 +69,42 @@ function checkTestData(channel: Channel, to: string) {
   if (channel !== "email" && !/^\+1555\d+$/.test(to)) throw new Error(`test phone numbers must be +1 555…, got ${to}`);
 }
 
-export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRules?: boolean }): Senders {
-  if (opts.mode === "live") {
-    throw new Error("live senders are not configured yet; they arrive with slice 1 (email), 2 (SMS) and 4 (WhatsApp)");
+export type LiveEmail = (m: Omit<OutboundMessage, "mode" | "channel">) => Promise<void>;
+
+export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRules?: boolean; liveEmail?: LiveEmail }): Senders {
+  if (opts.mode === "live" && !opts.liveEmail) {
+    throw new Error("live email is not configured (RESEND_API_KEY and EMAIL_FROM)");
   }
-  const make =
+  const logOnly =
     (channel: Channel): Send =>
     async (m) => {
       if (opts.testDataRules) checkTestData(channel, m.to);
       await opts.outbox.record({ ...m, channel, mode: "log" });
     };
-  return { email: make("email"), sms: make("sms"), whatsapp: make("whatsapp") };
+  if (opts.mode === "log") return { email: logOnly("email"), sms: logOnly("sms"), whatsapp: logOnly("whatsapp") };
+
+  const notYet = (what: string, slice: number): Send => async () => {
+    throw new Error(`live ${what} is not configured yet; it arrives in slice ${slice}`);
+  };
+  return {
+    email: async (m) => {
+      await opts.liveEmail!(m);
+      await opts.outbox.record({ ...m, channel: "email", mode: "live" });
+    },
+    sms: notYet("SMS", 2),
+    whatsapp: notYet("WhatsApp", 4),
+  };
+}
+
+/** Sends email through Resend's HTTP API. Used only when SEND_MODE=live in production. */
+export function resendTransport(opts: { apiKey: string; from: string; fetch?: typeof fetch }): LiveEmail {
+  const doFetch = opts.fetch ?? fetch;
+  return async (m) => {
+    const res = await doFetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: opts.from, to: [m.to], subject: m.subject, text: m.body, tags: [{ name: "template", value: m.template }] }),
+    });
+    if (!res.ok) throw new Error(`Resend rejected the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  };
 }

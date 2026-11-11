@@ -1,6 +1,6 @@
 // Hard rule 9: nothing real leaves a dev or test build.
 import { describe, expect, it } from "vitest";
-import { MemoryOutbox, resolveSendMode, createSenders } from "@/adapters";
+import { MemoryOutbox, resolveSendMode, createSenders, resendTransport } from "@/adapters";
 
 describe("SEND_MODE", () => {
   it("defaults to log", () => {
@@ -34,8 +34,42 @@ describe("fake senders", () => {
     ]);
   });
 
-  it("has no live senders yet, so live mode fails instead of guessing", () => {
+  it("live mode needs a live email transport", () => {
     expect(() => createSenders({ mode: "live", outbox: new MemoryOutbox() })).toThrow(/not configured/);
+  });
+
+  it("live email goes through the transport and is logged as live", async () => {
+    const outbox = new MemoryOutbox();
+    const sent: unknown[] = [];
+    const send = createSenders({ mode: "live", outbox, liveEmail: async (m) => void sent.push(m) });
+    await send.email({ to: "parent@example.com", template: "waitlist_host", subject: "Hi", body: "Hi" });
+    expect(sent).toHaveLength(1);
+    expect(outbox.items[0]).toMatchObject({ channel: "email", mode: "live" });
+  });
+
+  it("SMS and WhatsApp stay off in live mode until their slices", async () => {
+    const send = createSenders({ mode: "live", outbox: new MemoryOutbox(), liveEmail: async () => {} });
+    await expect(send.sms({ to: "+15550100", template: "otp", body: "x" })).rejects.toThrow(/slice 2/);
+    await expect(send.whatsapp({ to: "+15550100", template: "job_offer", body: "x" })).rejects.toThrow(/slice 4/);
+  });
+
+  it("the Resend transport posts the email with the API key", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const transport = resendTransport({ apiKey: "test-key", from: "MastiPop <hello@mastipop.com>", fetch: fakeFetch });
+    await transport({ to: "parent@example.com", template: "waitlist_host", subject: "Hi", body: "Hello" });
+    expect(calls[0].url).toBe("https://api.resend.com/emails");
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer test-key");
+    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ from: "MastiPop <hello@mastipop.com>", to: ["parent@example.com"], subject: "Hi", text: "Hello" });
+  });
+
+  it("a failed Resend call throws so the caller knows", async () => {
+    const fakeFetch = (async () => new Response("nope", { status: 422 })) as unknown as typeof fetch;
+    const transport = resendTransport({ apiKey: "k", from: "a@example.com", fetch: fakeFetch });
+    await expect(transport({ to: "p@example.com", template: "t", subject: "s", body: "b" })).rejects.toThrow(/422/);
   });
 
   it("refuses real-looking phone numbers in fixtures outside +1 555", async () => {
