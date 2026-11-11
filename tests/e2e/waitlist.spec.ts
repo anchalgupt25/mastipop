@@ -76,6 +76,28 @@ test("party month: pick a month and a later year", async ({ page }) => {
   expect(row.party_month).toBe(`${years[2]}-03`);
 });
 
+test("months that have passed aren't offered for this year", async ({ page }) => {
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
+  const [y, m] = thisMonth.split("-").map(Number);
+  await form.getByLabel("Year").selectOption(String(y));
+  const months = await form.getByLabel("Month").locator("option").allTextContents();
+  expect(months.length).toBe(1 + (12 - m + 1)); // placeholder + this month onward
+  await form.getByLabel("Year").selectOption(String(y + 1));
+  expect(await form.getByLabel("Month").locator("option").count()).toBe(13);
+});
+
+test("a past month picked first can't be combined with this year", async ({ page }) => {
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
+  const [y, m] = thisMonth.split("-").map(Number);
+  test.skip(m === 1, "no past months in January");
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Month").selectOption("01");
+  await expect(form.getByLabel("Year").locator(`option[value="${y}"]`)).toBeDisabled();
+});
+
 test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
   await page.goto("/#host");
   const box = page.getByRole("tabpanel", { name: "I'm planning a party" }).getByLabel("Send me updates about MastiPop");

@@ -102,12 +102,69 @@ export function JoinSection({ timezone }: { timezone: string }) {
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** This year in the business timezone, read in the browser so it's never the build's year. */
-function useThisYear(timeZone: string): number | null {
+/** This month ("YYYY-MM") in the business timezone, read in the browser so it's never the build's month. */
+function useThisMonth(timeZone: string): string | null {
   return useSyncExternalStore(
     () => () => {},
-    () => Number(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric" }).format(new Date())),
+    () => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(new Date()).slice(0, 7),
     () => null,
+  );
+}
+
+/** Month and Year dropdowns that never offer a month that has already passed. */
+function PartyMonthPicker({ timezone, invalid, describedBy }: { timezone: string; invalid: boolean; describedBy?: string }) {
+  const thisMonth = useThisMonth(timezone);
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const thisYear = thisMonth ? Number(thisMonth.slice(0, 4)) : null;
+  const firstMonth = thisMonth ? Number(thisMonth.slice(5, 7)) : 1;
+  const years = thisYear ? [thisYear, thisYear + 1, thisYear + 2] : [];
+  // In the current year, only this month onward.
+  const monthOptions = MONTHS.map((name, i) => ({ name, value: String(i + 1).padStart(2, "0"), n: i + 1 })).filter(
+    (m) => !(year && Number(year) === thisYear && m.n < firstMonth),
+  );
+  const aria = invalid ? { "aria-invalid": true as const, "aria-describedby": describedBy } : {};
+
+  return (
+    <div className="row">
+      <div className="field">
+        <label htmlFor="h-month" className="sr-only">
+          Month
+        </label>
+        <select id="h-month" name="partyMonthMonth" value={month} onChange={(e) => setMonth(e.target.value)} {...aria}>
+          <option value="">Month</option>
+          {monthOptions.map((m) => (
+            <option key={m.value} value={m.value}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="h-year" className="sr-only">
+          Year
+        </label>
+        <select
+          id="h-year"
+          name="partyMonthYear"
+          value={year}
+          onChange={(e) => {
+            const y = e.target.value;
+            setYear(y);
+            // A month that has passed in the newly picked year is cleared, so it can't be sent.
+            if (y && Number(y) === thisYear && month && Number(month) < firstMonth) setMonth("");
+          }}
+          {...aria}
+        >
+          <option value="">Year</option>
+          {years.map((y) => (
+            <option key={y} value={String(y)} disabled={y === thisYear && month !== "" && Number(month) < firstMonth}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
   );
 }
 
@@ -126,8 +183,6 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
   const [again, setAgain] = useState(0);
   const tracked = useRef<WaitlistState | null>(null);
   const done = useRef<HTMLHeadingElement>(null);
-  const thisYear = useThisYear(timezone);
-  const years = thisYear ? [thisYear, thisYear + 1, thisYear + 2] : [];
 
   useEffect(() => {
     if (state.status === "joined" && tracked.current !== state) {
@@ -226,34 +281,7 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
             <legend className="legend">
               When is the party? <span className="opt">optional</span>
             </legend>
-            <div className="row">
-              <div className="field">
-                <label htmlFor="h-month" className="sr-only">
-                  Month
-                </label>
-                <select id="h-month" name="partyMonthMonth" defaultValue="" {...err("partyMonth")}>
-                  <option value="">Month</option>
-                  {MONTHS.map((m, i) => (
-                    <option key={m} value={String(i + 1).padStart(2, "0")}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="h-year" className="sr-only">
-                  Year
-                </label>
-                <select id="h-year" name="partyMonthYear" defaultValue="" {...err("partyMonth")}>
-                  <option value="">Year</option>
-                  {years.map((y) => (
-                    <option key={y} value={String(y)}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <PartyMonthPicker timezone={timezone} invalid={!!errors.partyMonth} describedBy="host-partyMonth-err" />
             {message("partyMonth")}
           </fieldset>
           <label className="check">
