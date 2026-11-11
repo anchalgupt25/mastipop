@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-11 | Live waitlist confirmed end to end: sign-ups save to `mastipop-prod` and confirmation emails send through Resend (domain verified) | first emails failed on an invalid Resend key; fixed with a fresh sending-only key |
 | 2026-11-10 | Vercel connects to Supabase through the transaction pooler (`aws-1-us-east-1.pooler.supabase.com:6543`), never the direct address | Supabase's direct address is IPv6-only and Vercel has no IPv6; this caused the first live sign-up failures |
 | 2026-11-10 | Pilot contact and work email is mastipopadmin@gmail.com: site footer, privacy page, reply-to on every email, and sign-ups for service accounts. Emails are sent from hello@mastipop.com (verified in Resend) with reply-to the Gmail address; Google Workspace is optional in the pilot | founder decision; replies work without a business mailbox |
 | 2026-11-10 | `mastipop-prod` lives in Supabase US East (N. Virginia), next to Vercel's default function region (iad1); staging to be created in the same region | low latency between site and database |
