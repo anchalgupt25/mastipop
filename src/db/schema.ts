@@ -134,3 +134,22 @@ export const modelConfig = pgTable("model_config", {
   fallback: text("fallback"),
   rolloutPct: integer("rollout_pct").notNull().default(100),
 });
+
+export const waitlist = pgTable("waitlist", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  kind: text("kind", { enum: ["host", "vendor"] }).notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  city: text("city"),
+  cityOther: text("city_other"),
+  partyMonth: text("party_month"),
+  businessName: text("business_name"),
+  vendorCategories: text("vendor_categories").array(),
+  link: text("link"),
+  source: text("source", { enum: ["qr", "social", "direct"] }).notNull().default("direct"),
+  utm: jsonb("utm").$type<Record<string, string>>().notNull().default({}),
+  consentMarketing: boolean("consent_marketing").notNull().default(false),
+});

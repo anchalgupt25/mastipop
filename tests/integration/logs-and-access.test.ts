@@ -22,7 +22,7 @@ describe("append-only logs", () => {
 });
 
 describe("row-level security", () => {
-  const tables = ["hosts", "vendors", "bookings", "jobs", "vendor_requests", "photo_checks", "transitions", "scheduled_jobs", "messages", "model_calls", "model_config"];
+  const tables = ["hosts", "vendors", "bookings", "jobs", "vendor_requests", "photo_checks", "transitions", "scheduled_jobs", "messages", "model_calls", "model_config", "waitlist"];
 
   it("is on for every table", async () => {
     const rows = await sql`select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`;
