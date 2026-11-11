@@ -1,4 +1,6 @@
 // docs/flows/01-waitlist-site.md: forms, source tracking, emails, analytics.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseWaitlistForm, detectSource } from "@/waitlist/schema";
 import { waitlistEmail } from "@/waitlist/emails";
@@ -131,15 +133,43 @@ describe("where people came from", () => {
   });
 });
 
-describe("confirmation emails (docs/message-templates.md)", () => {
-  it("parent", () => {
-    const m = waitlistEmail({ kind: "host", name: "Priya" });
-    expect(m).toMatchObject({ template: "waitlist_host", subject: "You're on the MastiPop list" });
-    expect(m.body).toContain("Priya");
-    expect(m.body).not.toMatch(/!.*!/s);
+describe("confirmation emails (docs/message-templates.md, docs/email-templates/)", () => {
+  const docs = (f: string) => readFileSync(join(__dirname, "../../docs/email-templates", f), "utf8");
+
+  it("parent: subject, HTML from the founder's template, matching plain text", () => {
+    const m = waitlistEmail({ kind: "host", name: "Priya Sharma" });
+    expect(m).toMatchObject({ template: "waitlist_host", subject: "You're in! You'll be first to try MastiPop 🎈" });
+    expect(m.html).toBe(docs("waitlist-host.html").replaceAll("{{first_name}}", "Priya"));
+    expect(m.body).toContain("Hi Priya, you're in!");
+    expect(m.body).toContain("Party coming up? Just reply with the date.");
+    expect(m.body).toContain("You pay what vendors charge. No MastiPop fees for you.");
   });
-  it("vendor", () => {
-    expect(waitlistEmail({ kind: "vendor", name: "Meena" })).toMatchObject({ template: "waitlist_vendor", subject: "Thanks for your interest in MastiPop" });
+
+  it("vendor: subject, HTML from the founder's template, matching plain text", () => {
+    const m = waitlistEmail({ kind: "vendor", name: "Meena" });
+    expect(m).toMatchObject({ template: "waitlist_vendor", subject: "You're on the list, and first in line when MastiPop opens" });
+    expect(m.html).toBe(docs("waitlist-vendor.html").replaceAll("{{first_name}}", "Meena"));
+    expect(m.body).toContain("Hi Meena, welcome aboard!");
+    expect(m.body).toContain("reply with your Instagram or website");
+  });
+
+  it("escapes the name so nobody can inject HTML", () => {
+    const m = waitlistEmail({ kind: "host", name: '<img src=x onerror="alert(1)"> Bob' });
+    expect(m.html).not.toContain("<img src=x");
+    expect(m.html).toContain("&lt;img");
+  });
+
+  it("leaves no placeholders behind", () => {
+    for (const kind of ["host", "vendor"] as const) {
+      const m = waitlistEmail({ kind, name: "Asha" });
+      expect(m.html).not.toMatch(/\{\{/);
+      expect(m.body).not.toMatch(/\{\{/);
+    }
+  });
+
+  it("never calls vendor jobs pre-paid", () => {
+    const m = waitlistEmail({ kind: "vendor", name: "Meena" });
+    expect(`${m.html} ${m.body}`).not.toMatch(/pre-?paid/i);
   });
 });
 

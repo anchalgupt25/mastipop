@@ -66,6 +66,16 @@ describe("fake senders", () => {
     expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ from: "MastiPop <hello@mastipop.com>", reply_to: "mastipopadmin@gmail.com", to: ["parent@example.com"], subject: "Hi", text: "Hello" });
   });
 
+  it("sends the HTML version too when there is one", async () => {
+    let body: Record<string, unknown> = {};
+    const fakeFetch = (async (_url: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    await resendTransport({ apiKey: "k", from: "a@example.com", fetch: fakeFetch })({ to: "p@example.com", template: "t", subject: "s", body: "plain", html: "<b>rich</b>" });
+    expect(body).toMatchObject({ text: "plain", html: "<b>rich</b>" });
+  });
+
   it("a failed Resend call throws so the caller knows", async () => {
     const fakeFetch = (async () => new Response("nope", { status: 422 })) as unknown as typeof fetch;
     const transport = resendTransport({ apiKey: "k", from: "a@example.com", fetch: fakeFetch });
