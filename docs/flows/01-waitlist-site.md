@@ -24,7 +24,7 @@
 ## Forms (bottom sheet or inline)
 | Parent | Vendor |
 |---|---|
-| Name, email, city (chips: Fremont, San Jose, Milpitas, Sunnyvale, Other), party month (optional), "Send me updates" (opt-in) | Name, business name (optional), email, phone, what you do (chips), Instagram or website (optional) |
+| Name, email, city (chips: Fremont, San Jose, Milpitas, Sunnyvale, Other), party month (optional, this month or later), "Send me updates" (ticked by default; the parent can untick it) | Name, business name (optional), email, phone, what you do (chips), Instagram or website (optional) |
 | Thank you: "You're on the list. We'll send your invite to try MastiPop." | Thank you: "Thanks! We'll text you when vendor sign-up opens." |
 
 ## Acceptance criteria

@@ -58,6 +58,14 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
+test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
+  await page.goto("/#host");
+  const box = page.getByRole("tabpanel", { name: "I'm planning a party" }).getByLabel("Send me updates about MastiPop");
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await expect(box).not.toBeChecked();
+});
+
 test("an invalid email shows an inline error and saves nothing", async ({ page }) => {
   await page.goto("/#host");
   const form = page.getByRole("tabpanel", { name: "I'm planning a party" });

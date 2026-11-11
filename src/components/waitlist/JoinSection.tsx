@@ -20,7 +20,7 @@ const PERKS = {
   vendor: ["Families ready to book", "Profile set up from your Instagram or rate card", "Free to join"],
 };
 
-export function JoinSection() {
+export function JoinSection({ timezone }: { timezone: string }) {
   const [kind, setKind] = useState<Kind>("host");
   const section = useRef<HTMLElement>(null);
 
@@ -89,15 +89,22 @@ export function JoinSection() {
             ))}
           </div>
           <div id="panel-host" role="tabpanel" aria-labelledby="tab-host" hidden={kind !== "host"}>
-            <WaitlistForm kind="host" />
+            <WaitlistForm kind="host" timezone={timezone} />
           </div>
           <div id="panel-vendor" role="tabpanel" aria-labelledby="tab-vendor" hidden={kind !== "vendor"}>
-            <WaitlistForm kind="vendor" />
+            <WaitlistForm kind="vendor" timezone={timezone} />
           </div>
         </div>
       </div>
     </section>
   );
+}
+
+/** Past months can't be picked. Set in the browser, so it's today's month, not the build's. */
+function setMinToThisMonth(el: HTMLInputElement | null, timeZone: string) {
+  if (!el) return;
+  const now = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(new Date());
+  el.min = now.slice(0, 7);
 }
 
 function readParams(): Record<string, string> {
@@ -110,7 +117,7 @@ function readParams(): Record<string, string> {
   return out;
 }
 
-function WaitlistForm({ kind }: { kind: Kind }) {
+function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
   const [state, action, pending] = useActionState<WaitlistState, FormData>(joinWaitlist, { status: "idle" });
   const [again, setAgain] = useState(0);
   const tracked = useRef<WaitlistState | null>(null);
@@ -208,7 +215,7 @@ function WaitlistForm({ kind }: { kind: Kind }) {
               <label htmlFor="h-month">
                 Party month <span className="opt">optional</span>
               </label>
-              <input type="month" id="h-month" name="partyMonth" {...err("partyMonth")} />
+              <input type="month" id="h-month" name="partyMonth" ref={(el) => setMinToThisMonth(el, timezone)} {...err("partyMonth")} />
               {message("partyMonth")}
             </div>
             <div className="field">
@@ -219,7 +226,7 @@ function WaitlistForm({ kind }: { kind: Kind }) {
             </div>
           </div>
           <label className="check">
-            <input type="checkbox" name="consentMarketing" />
+            <input type="checkbox" name="consentMarketing" defaultChecked />
             Send me updates about MastiPop
           </label>
         </>

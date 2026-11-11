@@ -113,7 +113,7 @@ export default function Home() {
           </p>
         </section>
 
-        <JoinSection />
+        <JoinSection timezone={config.timezone} />
 
         <section className="wrap vendors-wrap" id="vendors" aria-labelledby="vendors-title">
           <div className="vband">

@@ -1,6 +1,7 @@
 // Waitlist forms (docs/flows/01-waitlist-site.md). Validates FormData from the page
 // and returns either a clean entry or field-level messages in plain words.
 import { z } from "zod";
+import { localDate } from "@/time";
 
 import { HOST_CITIES, VENDOR_CATEGORIES } from "./options";
 export { HOST_CITIES, VENDOR_CATEGORIES };
@@ -72,7 +73,7 @@ export type ParseResult =
   | { ok: true; entry: WaitlistEntry }
   | { ok: false; errors: Record<string, string>; bot?: true };
 
-export function parseWaitlistForm(fd: FormData): ParseResult {
+export function parseWaitlistForm(fd: FormData, now: Date = new Date()): ParseResult {
   // Hidden field real people never see or fill.
   if (String(fd.get("website") ?? "").trim() !== "") return { ok: false, bot: true, errors: {} };
 
@@ -106,6 +107,9 @@ export function parseWaitlistForm(fd: FormData): ParseResult {
           consentMarketing: fd.get("consentMarketing") === "on",
         });
 
+  if (result.success && result.data.kind === "host" && result.data.partyMonth && result.data.partyMonth < localDate(now).slice(0, 7)) {
+    return { ok: false, errors: { partyMonth: "Please pick this month or later." } };
+  }
   if (!result.success) {
     const errors: Record<string, string> = {};
     for (const issue of result.error.issues) {

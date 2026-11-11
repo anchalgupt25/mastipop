@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | Waitlist "Send me updates" is ticked by default; parents can untick it. Every update email carries an unsubscribe link (US CAN-SPAM). Party month must be this month or later (Pacific) | founder's call: most people joining want updates; past months were accepted by mistake |
 | 2026-11-10 | Waitlist copy and look ported from the Nov 9 prototype; forms follow flow 01 (city chips, party month, required vendor phone) plus an optional "City, if Other" field; parent thank-you "You're on the list.", vendor "Thanks!" | Q17; city "Other" needed somewhere to type |
 | 2026-11-10 | A repeat waitlist email (any capitals) shows the same thank-you, adds no row and sends no second email; parents and vendors are separate lists | no duplicates, no spam |
 | 2026-11-10 | Waitlist spam guard: a hidden field bots fill; they see a thank-you and nothing is saved | no captcha friction for real people |
