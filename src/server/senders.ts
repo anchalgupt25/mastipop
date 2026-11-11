@@ -1,6 +1,7 @@
 import "server-only";
 import { DbOutbox, createSenders, resendTransport, resolveSendMode, type Senders } from "@/adapters";
 import type { Database } from "@/db";
+import { CONTACT_EMAIL } from "@/site";
 
 /** Senders for server code: log to the messages table, or Resend when SEND_MODE=live in production. */
 export function serverSenders(db: Database): Senders {
@@ -10,5 +11,5 @@ export function serverSenders(db: Database): Senders {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!apiKey || !from) throw new Error("SEND_MODE=live needs RESEND_API_KEY and EMAIL_FROM");
-  return createSenders({ mode, outbox, liveEmail: resendTransport({ apiKey, from }) });
+  return createSenders({ mode, outbox, liveEmail: resendTransport({ apiKey, from, replyTo: CONTACT_EMAIL }) });
 }

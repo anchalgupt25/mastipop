@@ -172,6 +172,7 @@ test("works at 360 px with no sideways scrolling", async ({ page }) => {
 
 test("the privacy page exists and is linked from the footer", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "mastipopadmin@gmail.com" })).toHaveAttribute("href", "mailto:mastipopadmin@gmail.com");
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
 });

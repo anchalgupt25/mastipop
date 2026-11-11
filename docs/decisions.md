@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-10 | Pilot contact and work email is mastipopadmin@gmail.com: site footer, privacy page, reply-to on every email, and sign-ups for service accounts. Emails are sent from hello@mastipop.com (verified in Resend) with reply-to the Gmail address; Google Workspace is optional in the pilot | founder decision; replies work without a business mailbox |
 | 2026-11-10 | `mastipop-prod` lives in Supabase US East (N. Virginia), next to Vercel's default function region (iad1); staging to be created in the same region | low latency between site and database |
 | 2026-11-10 | A failed waitlist confirmation email never fails the sign-up: the row is saved, the visitor sees the thank-you, the error is logged | the sign-up is what matters |
 | 2026-11-10 | Mia is pink (#D6336C) on the host website and marigold on the vendor app; replaces "Mia marigold on both apps" from Q9 | each app's Mia matches its lead colour; host stays pink-led |
