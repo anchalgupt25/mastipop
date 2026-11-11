@@ -73,6 +73,16 @@ export type ParseResult =
   | { ok: true; entry: WaitlistEntry }
   | { ok: false; errors: Record<string, string>; bot?: true };
 
+const INCOMPLETE = "incomplete";
+
+/** The page sends Month and Year as two dropdowns; older links or tests may send "YYYY-MM". */
+function partyMonthFrom(fd: FormData): string {
+  const m = String(fd.get("partyMonthMonth") ?? "").trim();
+  const y = String(fd.get("partyMonthYear") ?? "").trim();
+  if (m || y) return m && y ? `${y}-${m.padStart(2, "0")}` : INCOMPLETE;
+  return String(fd.get("partyMonth") ?? "");
+}
+
 export function parseWaitlistForm(fd: FormData, now: Date = new Date()): ParseResult {
   // Hidden field real people never see or fill.
   if (String(fd.get("website") ?? "").trim() !== "") return { ok: false, bot: true, errors: {} };
@@ -103,10 +113,13 @@ export function parseWaitlistForm(fd: FormData, now: Date = new Date()): ParseRe
           email: text("email"),
           city: fd.get("city") ?? undefined,
           cityOther: text("cityOther"),
-          partyMonth: text("partyMonth"),
+          partyMonth: partyMonthFrom(fd),
           consentMarketing: fd.get("consentMarketing") === "on",
         });
 
+  if (kind !== "vendor" && partyMonthFrom(fd) === INCOMPLETE) {
+    return { ok: false, errors: { partyMonth: "Please pick both the month and the year." } };
+  }
   if (result.success && result.data.kind === "host" && result.data.partyMonth && result.data.partyMonth < localDate(now).slice(0, 7)) {
     return { ok: false, errors: { partyMonth: "Please pick this month or later." } };
   }
