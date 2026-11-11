@@ -1,6 +1,6 @@
 # 02 · Host intake chat
 
-> Status: rewritten Nov 10, 2026 from the founder's intake order (venue first, listen before suggesting, budget after priorities). The host prototype's intake order is out of date until the founder updates it; this doc wins.
+> Status: rewritten Nov 10, 2026 from the founder's intake order (venue first, listen before suggesting, budget after priorities). The host prototype (`docs/prototypes/host-app/Main.dc.html`) was updated to this order on Nov 10; this doc still wins where they differ.
 
 **Goal:** In about 5–8 minutes the host tells Mia about the party in their own words and ends with a confirmed brief that Mia clearly understood: must-haves, nice-to-haves, no-gos, firm limits. The package built from it should make the host think "this is a great deal, I can't miss it", not "I'll find these vendors myself for less". No account needed.
 

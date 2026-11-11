@@ -3,3 +3,4 @@ allowBuilds:
   supabase: true
   sharp: false
   unrs-resolver: false
+  core-js: false

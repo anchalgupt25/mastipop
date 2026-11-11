@@ -1,0 +1,153 @@
+// Golden path 1 (docs/test-plan-and-evals.md §2): a parent joins from a QR link,
+// a vendor joins, a duplicate email shows the same thank-you. Plus flow 01's page rules.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+
+const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
+test.afterAll(() => sql.end());
+
+const unique = (who: string) => `${who}${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`;
+
+async function joinAsParent(page: import("@playwright/test").Page, email: string) {
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Your name").fill("Priya Sharma");
+  await form.getByLabel("Email").fill(email);
+  await form.getByText("Fremont", { exact: true }).click();
+  await form.getByRole("button", { name: "Join the waitlist" }).click();
+}
+
+test("a parent joins from a QR link; source and tags are saved", async ({ page }) => {
+  const email = unique("parent");
+  await page.goto("/?src=talk-ghc&utm_campaign=nov-talk");
+  await page.getByRole("link", { name: "I'm planning a party" }).first().click();
+  await joinAsParent(page, email);
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  await expect(page.getByRole("status").getByText(/We'll send your invite to try MastiPop\./)).toBeVisible();
+
+  const [row] = await sql`select kind, city, source, utm from waitlist where email = ${email}`;
+  expect(row).toMatchObject({ kind: "host", city: "Fremont", source: "qr", utm: { src: "talk-ghc", utm_campaign: "nov-talk" } });
+  const [msg] = await sql`select template, mode from messages where to_address = ${email}`;
+  expect(msg).toMatchObject({ template: "waitlist_host", mode: "log" });
+});
+
+test("a vendor joins", async ({ page }) => {
+  const email = unique("vendor");
+  await page.goto("/#vendor");
+  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await form.getByLabel("Your name").fill("Meena");
+  await form.getByLabel("Email").fill(email);
+  await form.getByLabel("Phone").fill("(408) 555-0199");
+  await form.getByText("Balloons & decor", { exact: true }).click();
+  await form.getByRole("button", { name: "Register my interest" }).click();
+  await expect(page.getByRole("heading", { name: "Thanks!" })).toBeVisible();
+  await expect(page.getByRole("status").getByText("We'll text you when vendor sign-up opens.")).toBeVisible();
+  const rows = await sql`select phone, vendor_categories from waitlist where email = ${email}`;
+  expect(rows).toEqual([{ phone: "+14085550199", vendor_categories: ["Balloons & decor"] }]);
+});
+
+test("the same email twice: same thank-you, one row", async ({ page }) => {
+  const email = unique("twice");
+  await page.goto("/#host");
+  await joinAsParent(page, email);
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  await page.goto("/?visit=2#host"); // a fresh visit
+  await joinAsParent(page, email);
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  const [{ n }] = await sql`select count(*)::int as n from waitlist where email = ${email}`;
+  expect(n).toBe(1);
+});
+
+test("party month: pick a month and a later year", async ({ page }) => {
+  const email = unique("month");
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Your name").fill("Priya");
+  await form.getByLabel("Email").fill(email);
+  await form.getByText("Fremont", { exact: true }).click();
+  const year = form.getByLabel("Year");
+  const years = await year.locator("option").allTextContents();
+  expect(years.length).toBeGreaterThanOrEqual(3); // placeholder + at least this year and next
+  await form.getByLabel("Month").selectOption("03");
+  await year.selectOption(years[2]); // next year
+  await form.getByRole("button", { name: "Join the waitlist" }).click();
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  const [row] = await sql`select party_month from waitlist where email = ${email}`;
+  expect(row.party_month).toBe(`${years[2]}-03`);
+});
+
+test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
+  await page.goto("/#host");
+  const box = page.getByRole("tabpanel", { name: "I'm planning a party" }).getByLabel("Send me updates about MastiPop");
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await expect(box).not.toBeChecked();
+});
+
+test("an invalid email shows an inline error and saves nothing", async ({ page }) => {
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Your name").fill("Priya");
+  await form.getByLabel("Email").fill("priya@example");
+  await form.getByText("Fremont", { exact: true }).click();
+  await form.getByRole("button", { name: "Join the waitlist" }).click();
+  await expect(form.getByText(/It should look like name@example.com/)).toBeVisible();
+  await expect(form.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+  const [{ n }] = await sql`select count(*)::int as n from waitlist where email = 'priya@example'`;
+  expect(n).toBe(0);
+});
+
+test("page basics: title, description, share image, FAQ data, no emoji, no food", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/MastiPop/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /.+/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
+  const ld = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(ld ?? "{}")["@type"]).toBe("FAQPage");
+  const text = await page.locator("body").innerText();
+  expect(text).not.toMatch(/\p{Emoji_Presentation}/u);
+  expect(text).not.toMatch(/pizza|chaat|catering/i);
+  await expect(page.getByText("You pay what vendors charge. No MastiPop fees for you.").first()).toBeVisible();
+});
+
+test("no cookies are set", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "I'm planning a party" }).first().click();
+  expect(await context.cookies()).toEqual([]);
+});
+
+test("the waitlist page has no serious accessibility problems", async ({ page }) => {
+  await page.goto("/");
+  const results = await new AxeBuilder({ page }).analyze();
+  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+test("works at 360 px with no sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBe(0);
+});
+
+test("the privacy page exists and is linked from the footer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+});
+
+test("funnel events fire: view, button tap, submit", async ({ page }) => {
+  const email = unique("events");
+  await page.goto("/?src=talk-ghc");
+  await page.getByRole("link", { name: "I'm planning a party" }).first().click();
+  await joinAsParent(page, email);
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  const events = await page.evaluate(() => (window as unknown as { __mpEvents: { event: string; props: object }[] }).__mpEvents);
+  expect(events).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ event: "waitlist_view" }),
+      expect.objectContaining({ event: "waitlist_cta_click", props: { kind: "host" } }),
+      expect.objectContaining({ event: "waitlist_submit", props: { kind: "host", source: "qr" } }),
+    ]),
+  );
+});

@@ -54,10 +54,12 @@ GitHub: https://github.com/anchalgupt25/mastipop (private). Work on a branch per
 ```
 pnpm db:start       # start local Supabase in Docker (Studio: http://localhost:54323)
 pnpm db:reset       # rebuild local DB from supabase/migrations and load supabase/seed.sql
+pnpm db:push:prod   # apply new migrations to the linked mastipop-prod project (never the seed); dry-run first with --dry-run
 pnpm dev            # run locally at http://localhost:3000
 pnpm test           # unit + integration (integration needs db:start)
 pnpm test:unit      # unit only, no database
 pnpm test:e2e       # Playwright on a 390×844 phone; builds the app first
+pnpm test:perf      # Lighthouse on a production build: LCP ≤ 2.5 s, CLS ≤ 0.1 (mobile)
 pnpm eval           # Mia evals, prints the score per suite (--suite name for one)
 pnpm lint           # ESLint
 pnpm typecheck      # Next route types + tsc
