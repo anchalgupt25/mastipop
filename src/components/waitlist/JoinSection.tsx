@@ -1,7 +1,7 @@
 "use client";
 // Parent and vendor waitlist forms (docs/flows/01-waitlist-site.md § Forms).
 // Deep-linkable with #host and #vendor, so QR codes and the hero buttons open the right form.
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { joinWaitlist, type WaitlistState } from "@/app/actions";
 import { track } from "@/analytics/client";
 import { HOST_CITIES, VENDOR_CATEGORIES } from "@/waitlist/options";
@@ -100,11 +100,15 @@ export function JoinSection({ timezone }: { timezone: string }) {
   );
 }
 
-/** Past months can't be picked. Set in the browser, so it's today's month, not the build's. */
-function setMinToThisMonth(el: HTMLInputElement | null, timeZone: string) {
-  if (!el) return;
-  const now = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(new Date());
-  el.min = now.slice(0, 7);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** This year in the business timezone, read in the browser so it's never the build's year. */
+function useThisYear(timeZone: string): number | null {
+  return useSyncExternalStore(
+    () => () => {},
+    () => Number(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric" }).format(new Date())),
+    () => null,
+  );
 }
 
 function readParams(): Record<string, string> {
@@ -122,6 +126,8 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
   const [again, setAgain] = useState(0);
   const tracked = useRef<WaitlistState | null>(null);
   const done = useRef<HTMLHeadingElement>(null);
+  const thisYear = useThisYear(timezone);
+  const years = thisYear ? [thisYear, thisYear + 1, thisYear + 2] : [];
 
   useEffect(() => {
     if (state.status === "joined" && tracked.current !== state) {
@@ -210,21 +216,46 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
             </div>
             {message("city")}
           </fieldset>
-          <div className="row">
-            <div className="field">
-              <label htmlFor="h-month">
-                Party month <span className="opt">optional</span>
-              </label>
-              <input type="month" id="h-month" name="partyMonth" ref={(el) => setMinToThisMonth(el, timezone)} {...err("partyMonth")} />
-              {message("partyMonth")}
-            </div>
-            <div className="field">
-              <label htmlFor="h-city-other">
-                City, if Other <span className="opt">optional</span>
-              </label>
-              <input type="text" id="h-city-other" name="cityOther" placeholder="Pleasanton" />
-            </div>
+          <div className="field">
+            <label htmlFor="h-city-other">
+              City, if Other <span className="opt">optional</span>
+            </label>
+            <input type="text" id="h-city-other" name="cityOther" placeholder="Pleasanton" />
           </div>
+          <fieldset {...(errors.partyMonth ? { "aria-describedby": "host-partyMonth-err" } : {})}>
+            <legend className="legend">
+              When is the party? <span className="opt">optional</span>
+            </legend>
+            <div className="row">
+              <div className="field">
+                <label htmlFor="h-month" className="sr-only">
+                  Month
+                </label>
+                <select id="h-month" name="partyMonthMonth" defaultValue="" {...err("partyMonth")}>
+                  <option value="">Month</option>
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={String(i + 1).padStart(2, "0")}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="h-year" className="sr-only">
+                  Year
+                </label>
+                <select id="h-year" name="partyMonthYear" defaultValue="" {...err("partyMonth")}>
+                  <option value="">Year</option>
+                  {years.map((y) => (
+                    <option key={y} value={String(y)}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {message("partyMonth")}
+          </fieldset>
           <label className="check">
             <input type="checkbox" name="consentMarketing" defaultChecked />
             Send me updates about MastiPop

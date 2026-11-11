@@ -31,6 +31,24 @@ describe("parent form", () => {
     expect(parseWaitlistForm(form({ ...ok, partyMonth: "2026-11" }), now).ok).toBe(true);
   });
 
+  it("party month comes from separate Month and Year dropdowns", () => {
+    const now = new Date("2026-11-10T20:00:00Z");
+    const r = parseWaitlistForm(form({ ...ok, partyMonthMonth: "03", partyMonthYear: "2027" }), now);
+    expect(r).toMatchObject({ ok: true, entry: { partyMonth: "2027-03" } });
+  });
+
+  it("a month without a year (or a year without a month) asks for both", () => {
+    const r = parseWaitlistForm(form({ ...ok, partyMonthMonth: "03" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.partyMonth).toMatch(/month and the year/);
+    expect(parseWaitlistForm(form({ ...ok, partyMonthYear: "2027" })).ok).toBe(false);
+  });
+
+  it("a past month picked from the dropdowns is rejected", () => {
+    const now = new Date("2026-11-10T20:00:00Z");
+    expect(parseWaitlistForm(form({ ...ok, partyMonthMonth: "10", partyMonthYear: "2026" }), now).ok).toBe(false);
+  });
+
   it("uses the Pacific month: Nov 30, 9 pm PT is still November", () => {
     const now = new Date("2026-12-01T05:00:00Z");
     expect(parseWaitlistForm(form({ ...ok, partyMonth: "2026-11" }), now).ok).toBe(true);

@@ -58,6 +58,24 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
+test("party month: pick a month and a later year", async ({ page }) => {
+  const email = unique("month");
+  await page.goto("/#host");
+  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  await form.getByLabel("Your name").fill("Priya");
+  await form.getByLabel("Email").fill(email);
+  await form.getByText("Fremont", { exact: true }).click();
+  const year = form.getByLabel("Year");
+  const years = await year.locator("option").allTextContents();
+  expect(years.length).toBeGreaterThanOrEqual(3); // placeholder + at least this year and next
+  await form.getByLabel("Month").selectOption("03");
+  await year.selectOption(years[2]); // next year
+  await form.getByRole("button", { name: "Join the waitlist" }).click();
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+  const [row] = await sql`select party_month from waitlist where email = ${email}`;
+  expect(row.party_month).toBe(`${years[2]}-03`);
+});
+
 test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
   await page.goto("/#host");
   const box = page.getByRole("tabpanel", { name: "I'm planning a party" }).getByLabel("Send me updates about MastiPop");
