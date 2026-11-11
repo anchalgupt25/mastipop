@@ -7,8 +7,8 @@ The prototype **source files** live in `docs/prototypes/`, so Claude Code can re
 ## Files
 | File | What it shows | Source (private link) |
 |---|---|---|
-| `docs/prototypes/host-app/Main.dc.html` | **Host website, preferred look**: Home led by Mia, intake chat (every widget), package screen, leave sheet, booked view, My party, invites | https://claude.ai/artifact/SX3zfw9jjXhsxGCidKExFZ |
-| `docs/prototypes/host-app/Guest.dc.html` | Guest RSVP page from an invite link | same |
+| `docs/prototypes/host-app/Main.dc.html` | **Host website, latest (Nov 10)**: pink-led, Mia pink. Intake in flow 02 order (venue first, listen before suggesting, priorities before budget, "Here's what I heard" summary), draft package with $0 fee line and promise, Hold my date → vendors confirmed → Book, Zelle 20/50/30 with cancellation rules, Pay your baker, invites with Approve design | https://claude.ai/artifact/D2HDwyKa7BF95yrypWB3w6 |
+| `docs/prototypes/host-app/Guest.dc.html` | Guest RSVP page from an invite link (older colours) | https://claude.ai/artifact/SX3zfw9jjXhsxGCidKExFZ |
 | `docs/prototypes/host-app/Explore.dc.html` | Explorer: no-account browsing, sample plan, save-your-party prompt | same |
 | `docs/prototypes/host-app/VendorWhatsApp.dc.html` | Mia's WhatsApp messages to vendors and the replies to each button (pre-pivot; see `message-templates.md` for current wording) | same |
 | `docs/prototypes/host-app/Logos.dc.html` | Logo and Mia avatar options (older colours) | same |
@@ -17,6 +17,7 @@ The prototype **source files** live in `docs/prototypes/`, so Claude Code can re
 | `docs/prototypes/standalone/vendor-app.html` | Exported, runnable build of the vendor prototype (opens in a browser) | — |
 | `docs/prototypes/standalone/vendor-app-oct.html` | Earlier vendor build (Netlify), before chat-first and photo check. History only. | https://mpop-xgyhu18736.netlify.app/ |
 | `docs/reference/vision-doc.md` | The full Vision, Architecture & Requirements doc (rev 98) as Markdown. Background; `docs/` wins. | https://claude.ai/artifact/2zyADupG9QxWNiAm3JUagy |
+| `docs/prototypes/archive/host-app-Main-oct19.dc.html` | Previous host Main (Oct 19, sage/coral, old intake order). History only. | https://claude.ai/artifact/SX3zfw9jjXhsxGCidKExFZ |
 | `docs/reference/*.pdf` | PDF exports (Vision doc of Oct 31, host prototype, vendor interview guide) | — |
 | `docs/reference/archive/` | Superseded Oct 15 "Party Agent" specs. Don't build from these. | — |
 
@@ -30,11 +31,11 @@ They're design-canvas components, not runnable pages on their own (they need the
 Use them for layout, hierarchy, copy, states and interactions. Rebuild the UI as real components per `design-tokens.md`.
 
 ## Known differences (docs win; founder is updating the prototypes)
+
+Host `Main` was updated on Nov 10 to match flows 02–04; its sample venues, price ranges and Zelle details are placeholders (the real ones come from the `venues` table, `get_budget_options` and config).
+
 | Prototype | Shows | Build instead |
 |---|---|---|
-| Host `Main` | old intake order (occasion first) | venue first, flow 02 |
-| Host `Main` | "Book · $X today" card payment, 30% deposit, "Balance charged" at T−2 | Zelle, 20% / 50% at T−3 / 30% party day, recorded by hand (flow 03) |
-| Host `Main` | no fee line / no promise | "MastiPop fee: $0" and "You pay what vendors charge. No MastiPop fees for you." |
 | Host `Explore` | phone number and code to save a plan | email, flow 06 |
 | Host `Guest` | "Remind me" ticked by default; "one package in 24 hours" | unticked; package shown after intake, vendors confirmed within 24 h of hold |
 | Vendor `Main` | "MastiPop fee (7%)", "paid after the party" | 10% commission; 20% 24 h after booking, 80% after the setup photo |

@@ -1,6 +1,6 @@
 # Design tokens and voice
 
-> Status: decided. One brand, logo, agent and voice across both apps; **host website pink-led, vendor app marigold-led** (subtle, so it feels like jobs and earnings rather than a party). The founder prefers the **original host prototype's** clean, sharp, high-end structure over the Nov 2 rebuild. Q9 (Nov 10): host pink is #D6336C; **Mia is marigold on both apps**; no coral.
+> Status: decided. One brand, logo, agent and voice across both apps; **host website pink-led, vendor app marigold-led** (subtle, so it feels like jobs and earnings rather than a party). Keep the **original host prototype's** clean, sharp, high-end structure; the Nov 10 host prototype has it in the current colours. Q9 (Nov 10): host pink is #D6336C; no coral. **Mia takes each app's lead colour: pink on the host website, marigold on the vendor app** (founder, Nov 10, replaces "marigold on both").
 
 ## Colour
 | Token | Value | Use |
@@ -13,9 +13,9 @@
 | `ink-2` | #54453B | body text on paper (softer than ink) |
 | `line-strong` | #E3D8C8 | input and chip borders |
 | `pink-deep` | #A81F50 | pink text on pink-soft, hover on pink buttons, error text |
-| `pink` | #D6336C | **host primary accent**, the balloon in the logo |
+| `pink` | #D6336C | **host primary accent**, **Mia's avatar on the host website**, the balloon in the logo |
 | `pink-soft` | #FCE7EF | host tints |
-| `marigold` | #F0A93B | **vendor primary** (buttons, progress), and **Mia's avatar on both apps** |
+| `marigold` | #F0A93B | **vendor primary** (buttons, progress) and **Mia's avatar in the vendor app**; small accents on host (voice button, toggles, rating dots) |
 | `marigold-soft` | #FFF0CC | vendor tints, "New job" badges |
 | `marigold-ink` | #6F4700 | text on marigold-soft |
 | `money` | #0F6A45 | earnings and "You receive" |

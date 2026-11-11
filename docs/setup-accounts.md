@@ -186,7 +186,7 @@ The free plan allows 2 projects. A free project pauses after 7 days with no acti
 4. Create the first project:
    - Name: `mastipop-staging`
    - Database password: click **Generate a password**, then save it in your password manager (for example Apple Passwords) under "Supabase mastipop-staging".
-   - Region: **West US (North California)**
+   - Region: **East US (North Virginia)**, next to Vercel's default server region (`mastipop-prod` was created there on Nov 10)
    - Leave every other option at its default, and click **Create new project**. It takes about 2 minutes.
 5. Repeat for `mastipop-prod`, with its own generated password.
 6. Account → Security: turn on two-factor authentication.
