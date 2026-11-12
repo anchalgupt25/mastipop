@@ -19,7 +19,7 @@
 | 1 | venue_status | "Is your venue booked?" | chips: Yes · Not yet |
 | 1a | venue (booked) | "Lovely. Where is it?" then indoor/outdoor, outside-vendor rules, power, parking | address card |
 | 1b | zip, occasion, date, time_of_day, venue_prefs (not booked) | "Let's find you a few options. What's your ZIP, what are we celebrating, and when?" then "Morning, afternoon or evening?" then indoor/outdoor, rough headcount, venue budget | chips + date picker + "I'm flexible" range |
-| 1c | venue options | 3–5 venues from the `venues` table only, each with simple booking steps if publicly known, otherwise the venue's phone number. "Book the one you like on your own and tell me which you chose." | venue cards: "I booked this" · "I'm leaning towards this" |
+| 1c | venue options | Mia searches the web (updated Nov 12) for park picnic areas, clubhouses that allow outside guests, rental rooms and play spaces near the ZIP, and shows 3–5 options, each with its phone number or booking link and a **source link** to the page it came from, plus "Check details with the venue." "Pick the one you'd go for if it's free, and I'll plan around it. Come back and confirm once it's booked." | venue cards: "I booked this" · "I'm leaning towards this" · source link |
 | 1d | tentative venue | "While you decide, pick the one you picture celebrating at, so I can start imagining the party." | venue cards |
 | 2 | occasion, date, time_of_day (if 1a) | "What are we celebrating, and when?" then "Morning, afternoon or evening?" | chips + date picker |
 | 2b | early save (optional, once) | Once occasion and date are known and no email is on file: "Want me to email you a link so you can pick this up later?" Email only, no code (flow 06) | chips: Email me · Skip |
@@ -39,7 +39,7 @@
 
 ## Acceptance criteria
 - Given a new host, then the first question is whether the venue is booked.
-- Given "Not yet", then ZIP, occasion, date and time of day are asked, venue options come only from the `venues` table with booking steps or a phone number, and an outdoor date from Nov to Mar adds a covered or indoor backup suggestion.
+- Given "Not yet", then ZIP, occasion, date and time of day are asked; Mia shows 3–5 venues found by web search, each with a phone number or booking link and a source link from that search (code drops any option whose source isn't in the search results); an outdoor date from Nov to Mar adds a covered or indoor backup suggestion; found venues are saved to `venues` (source `web`) for the founder to review.
 - Given the host picks "I'm leaning towards this", then `venue_status = tentative`, `venue_id` is set, and intake continues; the booking never waits in a separate venue state.
 - Given a host types "Myra turns 5 on Dec 5, she loves jungle animals", then occasion, child name, age, date and loves are saved, and Mia's next question is the next missing field in the order above.
 - Given the host says what they already want, then Mia repeats it back and doesn't propose a different theme or idea unless asked.
@@ -60,7 +60,7 @@
 - Off-topic or abusive text: one polite redirect, then a link to contact the team.
 - A host writing in Hinglish: Mia understands it and replies in English (alpha).
 - Twins, or two kids' joint party: allow two names in `child`.
-- No venue in the list fits: Mia says so and calls `escalate_to_ops`; she never suggests a venue from general knowledge.
+- The search finds fewer than 3 suitable venues: Mia shows what she found, says so, and calls `escalate_to_ops`; she never suggests a venue that isn't backed by a search result.
 - Venue still tentative 48 h after intake: one nudge with the shortlist, then weekly until booked.
 
 ## Events
