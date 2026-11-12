@@ -10,8 +10,14 @@
 5. **Step-up:** changing phone, email or payout details, or signing in on a new device after 30+ days of no activity, asks for a fresh code.
 
 ## Hosts
-- No account to plan. "Save my package" and share ask for an email; booking asks for email and phone.
-- Sign-in is a code sent to the email. The magic link in the "Saved package" email signs in and opens the package.
+> Updated Nov 12, 2026: email is verified just before the package is shown (see flow 02, step 13).
+
+1. **Waitlist parents:** the "Your invite to try MastiPop" email carries a personal sign-in link. One tap signs them in and opens Mia, with name, email, city and party month already filled. The link works once and expires after 7 days; after that the parent is sent to the email-code screen with their email prefilled.
+2. **Everyone else:** no account to start. They talk to Mia without signing in; the chat is saved on that device, and returning on the same device resumes it (flow 02).
+3. **Optional early save (once per intake):** when occasion and date are known, Mia offers "Want me to email you a link so you can pick this up later?" with Email me · Skip. It needs only an email (no code): the link itself proves the email when tapped. Skipping is never asked again in that intake.
+4. **Email gate before the package (required):** at the intake summary, "Confirm and see my package" asks: "Where should I send your package so you don't lose it?" Email → 6-digit code → the package. The anonymous chat and brief attach to that account.
+5. **Booking** asks for a phone number (no code in the alpha), needed for party-day contact.
+6. A host session lasts 30 days on the device. Later visits on a new device: email code, or the link in any MastiPop email.
 
 ## Acceptance criteria
 - A wrong code shows an inline error; the 5th wrong try locks for 15 minutes and says so.
@@ -21,5 +27,12 @@
 - Rate limits: at most 5 code sends per number per hour, and per IP.
 - No account enumeration: the same message shows whether or not the number exists.
 
+## Host acceptance criteria
+- Given a waitlist parent taps their invite link within 7 days, then they're signed in and Mia opens with their waitlist details filled; a second tap or an expired link shows the email-code screen with the email prefilled.
+- Given a new visitor, then they can answer every intake question before giving an email.
+- Given occasion and date are saved and no email is known, then Mia offers the early save exactly once; Skip is not asked again in that intake.
+- Given the host taps "Confirm and see my package" without a verified email, then the package isn't shown until the email code is verified, and the anonymous brief is attached to the account.
+- Given an email that already has an account, then the same code screen shows (no account enumeration) and the new brief is added to that account.
+
 ## Events
-`signin_start {kind}`, `otp_sent {channel}`, `otp_verified`, `otp_failed`, `deeplink_open {valid}`.
+`signin_start {kind}`, `otp_sent {channel}`, `otp_verified`, `otp_failed`, `deeplink_open {valid}`, `host_invite_link_open {valid}`, `intake_early_save {offered|accepted|skipped}`, `package_gate_shown`, `package_gate_verified`, `package_gate_abandoned`.

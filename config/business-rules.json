@@ -11,13 +11,34 @@
     "enabled": false,
     "_note": "Off for the pilot and the beta. Bands kept for launch.",
     "bands": [
-      { "min_total_cents": 0, "max_total_cents": 49999, "fee_cents": 5000 },
-      { "min_total_cents": 50000, "max_total_cents": 99999, "fee_cents": 7500 },
-      { "min_total_cents": 100000, "max_total_cents": null, "fee_cents": 10000 }
+      {
+        "min_total_cents": 0,
+        "max_total_cents": 49999,
+        "fee_cents": 5000
+      },
+      {
+        "min_total_cents": 50000,
+        "max_total_cents": 99999,
+        "fee_cents": 7500
+      },
+      {
+        "min_total_cents": 100000,
+        "max_total_cents": null,
+        "fee_cents": 10000
+      }
     ]
   },
-  "category_weights_by_rating": { "1": 0, "2": 1, "3": 2, "4": 4, "5": 7 },
-  "addons_per_category": { "upgrades": 2, "downgrades": 1 },
+  "category_weights_by_rating": {
+    "1": 0,
+    "2": 1,
+    "3": 2,
+    "4": 4,
+    "5": 7
+  },
+  "addons_per_category": {
+    "upgrades": 2,
+    "downgrades": 1
+  },
   "budget_options": {
     "count_min": 3,
     "count_max": 4,
@@ -25,20 +46,44 @@
     "return_gift_ranges_count": 3
   },
   "return_gifts": {
-    "alternatives_shown": { "cheaper": 1, "more_special": 1 }
+    "alternatives_shown": {
+      "cheaper": 1,
+      "more_special": 1
+    }
   },
   "cake": {
-    "through_mastipop_permits": ["cfo_class_b", "retail_permit"],
-    "direct_payment_permits": ["cfo_class_a"]
+    "through_mastipop_permits": [
+      "cfo_class_b",
+      "retail_permit"
+    ],
+    "direct_payment_permits": [
+      "cfo_class_a"
+    ]
   },
   "host_payments": {
     "hold_amount_cents_launch": 2500,
     "hold_is_payment_in_alpha": false,
     "method_alpha": "zelle_manual",
     "schedule": [
-      { "kind": "deposit", "pct": 20, "due": "at_booking" },
-      { "kind": "pre_party", "pct": 50, "due_days_before": 3, "reminder_days_before": 4 },
-      { "kind": "party_day", "pct": "remainder", "due_days_before": 0, "due_local_time_default": "09:00", "reminder": "evening_before", "reminder_local_time": "18:00" }
+      {
+        "kind": "deposit",
+        "pct": 20,
+        "due": "at_booking"
+      },
+      {
+        "kind": "pre_party",
+        "pct": 50,
+        "due_days_before": 3,
+        "reminder_days_before": 4
+      },
+      {
+        "kind": "party_day",
+        "pct": "remainder",
+        "due_days_before": 0,
+        "due_local_time_default": "09:00",
+        "reminder": "evening_before",
+        "reminder_local_time": "18:00"
+      }
     ]
   },
   "cancellation": {
@@ -54,7 +99,11 @@
     "first_pct": 20,
     "first_due_hours_after_booked": 24,
     "final_pct": 80,
-    "final_requires": ["job_done", "setup_photo", "host_party_day_payment_received"],
+    "final_requires": [
+      "job_done",
+      "setup_photo",
+      "host_party_day_payment_received"
+    ],
     "method_alpha": "zelle_manual"
   },
   "timers": {
@@ -94,7 +143,9 @@
     "otp_max_sends_per_hour": 5,
     "vendor_session_days": 60,
     "deeplink_token_ttl_hours": 24,
-    "reverify_after_inactive_days": 30
+    "reverify_after_inactive_days": 30,
+    "host_session_days": 30,
+    "host_invite_link_ttl_days": 7
   },
   "vendor_p0": {
     "min_work_photos_alpha": 3,
@@ -112,7 +163,9 @@
       "terms_accepted",
       "whatsapp_opt_in"
     ],
-    "requires_for_bakers": ["baker_permit"]
+    "requires_for_bakers": [
+      "baker_permit"
+    ]
   },
   "prevetting": {
     "min_quality_avg": 3,
@@ -123,5 +176,8 @@
     "internal": "half_up_cent",
     "host_line": "ceil_dollar",
     "payment_schedule_last_instalment": "remainder"
+  },
+  "privacy": {
+    "anonymous_intake_retention_days": 90
   }
 }
