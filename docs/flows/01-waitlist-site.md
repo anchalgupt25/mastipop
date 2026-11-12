@@ -7,7 +7,7 @@
 - The animated example chat stays (it informs and attracts), but shows only what MastiPop offers: replace the "Pizza and chaat for 40" line with theme return gifts. Keep its "Example" label.
 - How it works, step 3: replace "Pay a small deposit" with "Book with a 20% deposit, send invites and track RSVPs. Mia handles the rest."
 - Mia's avatar is **marigold** (Q9); pink stays the host accent.
-- Vendor chips: drop "Food & catering"; "Rentals & venue" becomes "Rentals".
+- Vendor chips: drop "Food & catering"; "Rentals & venue" becomes "Rentals". Added Nov 12: "Party games" and "Crafts & workshops" (slime, plush toys, colouring books), matching the host activity list. Full list: Balloons & decor · Cakes & desserts · Kids' activities · Party games · Crafts & workshops · Entertainers · Face painting & henna · Photo & video · Return gifts · Rentals.
 - The example job card's buttons read "Not available · Accept", matching the vendor app.
 
 **Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.

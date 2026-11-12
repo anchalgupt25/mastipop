@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-12 | Vendor waitlist chips add "Party games" and "Crafts & workshops" | founder: games hosts and craft makers should see themselves on the live site; matches the new host activity list |
 | 2026-11-12 | Build order for the pilot: host side first (6 → 7a → 7 → 8 → part of 11), vendor side after (2–5, 9, 10). New slice 7a: founder-entered pilot vendor price table in `/ops` from real rate cards. In the pilot the founder confirms vendors by phone and records them in `/ops`; a Hold emails mastipopadmin with the package snapshot | Manish's advice: automate the parent experience, run the backend by hand, validate with real parties before building the vendor app |
 | 2026-11-12 | Budget step: "I have my own number" replaced by "Customise to fit my budget", a builder with a level per category (Skip allowed except must-haves), optional budget and a live total. Fixes the prototype bug where the chip repeated after Mia asked for a number | parents tune what they get to fit their number instead of typing a figure Mia then has to work around |
 | 2026-11-12 | Pilot vendor confirmation: founder asks each vendor for their public rate-card price, explains MastiPop keeps 10% for the booking, and confirms at 90% of that price; the host sees the public price, so "No MastiPop fees for you" stays true | matches the Nov 10 flat-commission decision; no hidden markup |

@@ -5,6 +5,8 @@ export const VENDOR_CATEGORIES = [
   "Balloons & decor",
   "Cakes & desserts",
   "Kids' activities",
+  "Party games",
+  "Crafts & workshops",
   "Entertainers",
   "Face painting & henna",
   "Photo & video",
