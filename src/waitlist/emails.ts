@@ -1,35 +1,55 @@
-// Waitlist confirmation emails. Subjects from docs/message-templates.md.
-// Plain, warm, short; no numbers, so nothing here can drift from config.
+// Waitlist confirmation emails: the founder's HTML designs (docs/email-templates/) with a
+// plain-text version that says the same thing. Subjects from docs/message-templates.md.
+// No prices or dates, so nothing here can drift from config.
+import { WAITLIST_HOST_HTML, WAITLIST_VENDOR_HTML } from "./email-templates";
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function fill(html: string, firstName: string): string {
+  return html.replaceAll("{{first_name}}", escapeHtml(firstName));
+}
 
 export function waitlistEmail(to: { kind: "host" | "vendor"; name: string }) {
-  const first = to.name.split(/\s+/)[0];
+  const first = to.name.trim().split(/\s+/)[0] || "there";
   if (to.kind === "host") {
     return {
       template: "waitlist_host",
-      subject: "You're on the MastiPop list",
+      subject: "You're in! You'll be first to try MastiPop 🎈",
+      html: fill(WAITLIST_HOST_HTML, first),
       body: [
-        `Hi ${first},`,
+        `Hi ${first}, you're in! 🎉`,
         "",
-        "Thanks for joining the MastiPop waitlist. You're on the list, and we'll send your invite to try MastiPop soon.",
+        "You'll be first to hear when our pilot goes live, with a free invite to plan your party.",
         "",
-        "When you plan with Mia, she asks about the party and builds one package from vetted local vendors. You pay what vendors charge. No MastiPop fees for you.",
+        "How it works: tell Mia about your party → get one package from vetted local vendors → enjoy the party.",
+        "",
+        "You pay what vendors charge. No MastiPop fees for you.",
+        "",
+        "Party coming up? Just reply with the date.",
         "",
         "Know a parent planning a party? Share mastipop.com with them.",
         "",
+        "Talk soon,",
         "Mia, from MastiPop",
       ].join("\n"),
     };
   }
   return {
     template: "waitlist_vendor",
-    subject: "Thanks for your interest in MastiPop",
+    subject: "You're on the list, and first in line when MastiPop opens",
+    html: fill(WAITLIST_VENDOR_HTML, first),
     body: [
-      `Hi ${first},`,
+      `Hi ${first}, welcome aboard! 🙌`,
       "",
-      "Thanks for registering your interest in MastiPop. We'll text you when vendor sign-up opens.",
+      "You're first in line when our South Bay pilot goes live. We'll reach out to get you set up.",
       "",
-      "MastiPop sends fixed-price party jobs to vendors near you. No chasing leads, and you only take the jobs you want.",
+      "What you get: jobs with the theme, photos and date already worked out · less back-and-forth · confirmed bookings on your calendar.",
       "",
+      "Get a head start: reply with your Instagram or website, and a rate card if you have one.",
+      "",
+      "Excited to work together,",
       "Mia, from MastiPop",
     ].join("\n"),
   };

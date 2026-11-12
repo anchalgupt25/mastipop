@@ -29,7 +29,7 @@ export async function saveWaitlistEntry(
 
   const mail = waitlistEmail({ kind: entry.kind, name: entry.name });
   try {
-    await send.email({ to: base.email, template: mail.template, subject: mail.subject, body: mail.body });
+    await send.email({ to: base.email, template: mail.template, subject: mail.subject, body: mail.body, html: mail.html });
   } catch (err) {
     // The sign-up is what matters; a failed confirmation email is reported, not shown to the visitor.
     (opts.onEmailError ?? ((e) => console.error("waitlist confirmation email failed", e)))(err);

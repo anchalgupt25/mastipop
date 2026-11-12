@@ -43,13 +43,39 @@ The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too l
 ## Email
 | Name | When | Subject |
 |---|---|---|
-| `waitlist_host` | waitlist join | You're on the MastiPop list |
-| `waitlist_vendor` | waitlist join | Thanks for your interest in MastiPop |
+| `waitlist_host` | waitlist join | You're in! You'll be first to try MastiPop 🎈 |
+| `waitlist_vendor` | waitlist join | You're on the list, and first in line when MastiPop opens |
 | `signin_code` | sign-in | Your MastiPop code: {{code}} |
 | `package_saved` | Save my package | Your party plan for {{child}} |
 | `package_checkin` | 48 h after save, no hold | {{child}}'s party plan, and invites when you're ready |
 | `booking_receipt` | booked | {{child}}'s party is booked (payment plan, Zelle instructions, cancellation rules) |
 | `payment_due` | T−4 and T−1 evening | {{amount}} due for {{child}}'s party on {{due_date}} |
 | `guest_invite` | host taps "Email it for me" | {{from_line}} invites you to {{child}}'s party |
+
+### Waitlist emails: HTML + plain text (updated 2026-11-11)
+
+Both waitlist emails send as **HTML with a plain-text fallback**. HTML lives in `docs/email-templates/` (`waitlist-host.html` pink, `waitlist-vendor.html` marigold; previews in the same folder). The only variable is `{{first_name}}` (first word of the name, HTML-escaped). Build notes:
+- `resendTransport` sends `text` only today; add an optional `html` field to the message and pass both to Resend.
+- Inline styles and tables only (email clients strip `<style>` and flexbox). Icons are emoji, no hosted images.
+- Replies go to `CONTACT_EMAIL` (reply_to); the founder reads them. Both emails ask for a reply on purpose.
+- Plain text must match the HTML copy:
+
+`waitlist_host` (text)
+> Hi {{first_name}}, you're in! 🎉
+> You'll be first to hear when our pilot goes live, with a free invite to plan your party.
+> How it works: tell Mia about your party → get one package from vetted local vendors → enjoy the party.
+> You pay what vendors charge. No MastiPop fees for you.
+> Party coming up? Just reply with the date.
+> Know a parent planning a party? Share mastipop.com with them.
+> Talk soon, Mia, from MastiPop
+
+`waitlist_vendor` (text)
+> Hi {{first_name}}, welcome aboard! 🙌
+> You're first in line when our South Bay pilot goes live. We'll reach out to get you set up.
+> What you get: jobs with the theme, photos and date already worked out · less back-and-forth · confirmed bookings on your calendar.
+> Get a head start: reply with your Instagram or website, and a rate card if you have one.
+> Excited to work together, Mia, from MastiPop
+
+Never say vendor jobs are "pre-paid".
 
 Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include the promise "You pay what vendors charge. No MastiPop fees for you."

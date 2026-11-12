@@ -14,6 +14,8 @@ export interface OutboundMessage {
   template: string;
   subject?: string;
   body: string;
+  /** Optional HTML version; `body` is always the plain-text version. */
+  html?: string;
   mode: SendMode;
 }
 
@@ -103,7 +105,7 @@ export function resendTransport(opts: { apiKey: string; from: string; replyTo?: 
     const res = await doFetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: opts.from, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), to: [m.to], subject: m.subject, text: m.body, tags: [{ name: "template", value: m.template }] }),
+      body: JSON.stringify({ from: opts.from, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), to: [m.to], subject: m.subject, text: m.body, ...(m.html ? { html: m.html } : {}), tags: [{ name: "template", value: m.template }] }),
     });
     if (!res.ok) throw new Error(`Resend rejected the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
   };
