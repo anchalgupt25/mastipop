@@ -25,7 +25,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Supply
 | Table | Key fields |
 |---|---|
-| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, status (draft · confirmed · new_needs_trial) |
+| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, status (draft · confirmed · new_needs_trial), return_gift {made_to_theme bool, generic bool, min_qty, lead_days, name_tags bool, packed_per_kid bool, delivers_to_venue bool, delivery_zips[], delivery_fee_cents}? |
 | `vendor_packages` | service, name, price_rule (flat · tiered · per_head · hourly), base_cents, cap_kids?, extra_per_kid_cents?, rate_cents?, min_hours?, public_price_cents?, look_defining bool |
 | `add_ons` | package, label, delta_cents (±), direction (up · down) |
 | `market_averages` | service_key, avg_cents, sample_size, updated_at (no longer sets commission; used for the founder's price review and as a fallback for budget options) |
