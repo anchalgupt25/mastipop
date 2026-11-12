@@ -136,3 +136,6 @@ begin
     execute format('alter table %I enable row level security', t);
   end loop;
 end $$;
+
+-- A single model call costs fractions of a cent; keep them.
+alter table model_calls alter column cost_cents type double precision;

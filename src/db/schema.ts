@@ -1,6 +1,6 @@
 // Drizzle definitions matching supabase/migrations. The SQL migrations are the source of truth;
 // integration tests run against the migrated database, so a mismatch fails there.
-import { boolean, date, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -132,7 +132,7 @@ export const modelCalls = pgTable("model_calls", {
   latencyMs: integer("latency_ms"),
   tokensIn: integer("tokens_in"),
   tokensOut: integer("tokens_out"),
-  costCents: integer("cost_cents"),
+  costCents: doublePrecision("cost_cents"),
   passedValidation: boolean("passed_validation"),
   error: text("error"),
 });

@@ -8,6 +8,7 @@ import { modelCalls } from "@/db/schema";
 /** Starting models per role.task, from docs/mia-agent-spec.md. Overridable per row in model_config. */
 export const defaultModelConfig = {
   "host.chat": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
+  "host.venue_search": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
   "vendor.chat": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
   "vendor.classify": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
   "photo.tag": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
@@ -22,10 +23,26 @@ export type Role = RoleOf<RoleTask>;
 export type TaskOf<R extends Role> = Extract<RoleTask, `${R}.${string}`> extends `${R}.${infer T}` ? T : never;
 
 export interface ModelOutput {
+  /** All text blocks joined. */
   text: string;
+  /** The raw content blocks (text, tool_use, server tool results…), for tool loops. */
+  content?: unknown[];
+  stopReason?: string;
   tokensIn?: number;
   tokensOut?: number;
   costCents?: number;
+  /** The model that actually answered (differs when a refusal fallback ran). */
+  servedBy?: string;
+}
+
+/** What chat-style tasks send. Messages and tools use the Anthropic shapes. */
+export interface ChatRequest {
+  system: string;
+  messages: unknown[];
+  tools?: unknown[];
+  maxTokens?: number;
+  /** JSON schema for structured output (output_config.format). */
+  outputSchema?: Record<string, unknown>;
 }
 
 export interface ModelProvider {
@@ -63,11 +80,25 @@ export class DbModelLog implements ModelLog {
   }
 }
 
-/** Scripted answers per role.task, for tests and local dev. An Error value makes the call fail. */
+type Scripted = ModelOutput | Error;
+
+/**
+ * Scripted answers per role.task, for tests and local dev. A list is used in order (one per call);
+ * an Error value makes that call fail. Every request is kept in `calls`.
+ */
 export class FakeModelProvider implements ModelProvider {
-  constructor(private script: Partial<Record<RoleTask, ModelOutput | Error>>) {}
-  async complete(req: { roleTask: RoleTask }): Promise<ModelOutput> {
-    const answer = this.script[req.roleTask];
+  calls: ChatRequest[] = [];
+  private used: Partial<Record<RoleTask, number>> = {};
+  constructor(private script: Partial<Record<RoleTask, Scripted | Scripted[]>>) {}
+  async complete(req: { roleTask: RoleTask; input: unknown }): Promise<ModelOutput> {
+    this.calls.push(structuredClone(req.input) as ChatRequest);
+    const entry = this.script[req.roleTask];
+    let answer: Scripted | undefined;
+    if (Array.isArray(entry)) {
+      const i = this.used[req.roleTask] ?? 0;
+      this.used[req.roleTask] = i + 1;
+      answer = entry[Math.min(i, entry.length - 1)];
+    } else answer = entry;
     if (answer instanceof Error) throw answer;
     return answer ?? { text: "" };
   }
@@ -90,7 +121,7 @@ export async function callModel<R extends Role>(
     await deps.log.write({
       role,
       task,
-      model: settings.modelId,
+      model: out.servedBy ?? settings.modelId,
       inputHash,
       latencyMs: Date.now() - started,
       tokensIn: out.tokensIn,
