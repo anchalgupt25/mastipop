@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-12 | Page speed is judged on real visitors (Vercel Speed Insights, cookieless, off under DNT/GPC, URLs sent without query tags); the CI Lighthouse LCP check warns instead of failing, while layout shift and accessibility still fail the build | the lab score sits at ~2.33 s on a fast Mac and ~2.50 s on GitHub's slower runners, so it failed at random; font trimming didn't move it |
 | 2026-11-11 | Emoji are allowed in emails (the founder's waitlist templates use them); the site and apps stay emoji-free per design-tokens.md | founder's design choice for email |
 | 2026-11-11 | Waitlist confirmation emails become short, visual HTML (host pink, vendor marigold) with a plain-text fallback; both ask for a reply (party date / Instagram + rate card). Templates in `docs/email-templates/` | nobody reads long text emails; replies help inbox placement and show who to invite to the pilot first |
 | 2026-11-11 | Live waitlist confirmed end to end: sign-ups save to `mastipop-prod` and confirmation emails send through Resend (domain verified) | first emails failed on an invalid Resend key; fixed with a fresh sending-only key |
