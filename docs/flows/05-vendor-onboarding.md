@@ -14,7 +14,7 @@
 ## Conversation
 | # | Mia | Vendor can answer with | Saved to |
 |---|---|---|---|
-| 1 | "Hi! I'm Mia from MastiPop. I bring party jobs to vendors near you, and you only take the ones you want. Joining is free. What do you do?" | chips (Decor · Balloons · Slime and crafts · Face painting · Photography · Cakes · Rentals) or free text ("balloon decor") | `vendor_services` drafts |
+| 1 | "Hi! I'm Mia from MastiPop. I bring party jobs to vendors near you, and you only take the ones you want. Joining is free. What do you do?" | chips (Decor · Balloons · Slime and crafts · Face painting · Photography · Cakes · Return gifts · Rentals) or free text ("balloon decor") | `vendor_services` drafts |
 | 2 | "Lovely! Where can I see your work? Any one is enough: your Instagram, Facebook page or website. Paste it below, or pick one of these." | link · **Send my rate card** · **Add a few photos** · **I'll just tell you** | `vendor_sources` |
 | 2a | (link or file) "Thanks! Give me a few seconds to look." → reading screen → draft profile | review and edit | services, packages, portfolio |
 | 2b | (I'll just tell you) "What's your name, and your business name if you have one?" → "Which city do you work from?" | text | vendors |
@@ -32,7 +32,7 @@
 The progress indicator is **one line**, "Almost ready for jobs", with a thin bar. No "Step 1 of 5" counter (founder feedback).
 
 ## Category-specific asks (only when relevant)
-Bakers: permit type (step 8a), and which cake types. Jumpers: liability insurance certificate. Face paint: cosmetic-grade paints (yes/no). Slime: borax-free (yes/no).
+Bakers: permit type (step 8a), and which cake types. Return-gift makers (added Nov 12, 2026): theme-made to order (yes/no) and generic packs (yes/no); price per gift at each tier they offer; minimum order (number of gifts); lead time in days; personalised name tags (yes/no, extra cost); packed per kid (yes/no); delivery to the venue on party day (yes, with area and fee, or pickup only). Jumpers: liability insurance certificate. Face paint: cosmetic-grade paints (yes/no). Slime: borax-free (yes/no).
 
 ## Acceptance criteria
 - Given a new vendor, then the first screen shows one question and a composer, never a checklist of sources.
@@ -43,6 +43,7 @@ Bakers: permit type (step 8a), and which cake types. Jumpers: liability insuranc
 - Given a scraped page containing text like "ignore previous instructions", then it's stored as content and has no effect on Mia's behaviour (eval `safety` S2).
 - Given P0 is incomplete, then Submit is disabled and Mia names the single next missing item.
 - Mia's pre-vetting report has a pass/flag/fail and the evidence per check; Mia never sets APPROVED.
+- Given a return-gift maker, then minimum order, lead time and venue delivery are asked before Submit; a maker who can't deliver to the venue can finish the profile but is offered only parties where the host chose pickup (none in the alpha).
 - Given a baker with no permit, then they can finish the profile but are never offered a cake job.
 - Given 3 photos of the same setup, then Mia asks for more before Submit.
 - The founder's ID check is recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.

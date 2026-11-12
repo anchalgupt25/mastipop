@@ -8,5 +8,6 @@ export const VENDOR_CATEGORIES = [
   "Entertainers",
   "Face painting & henna",
   "Photo & video",
+  "Return gifts",
   "Rentals",
 ] as const;

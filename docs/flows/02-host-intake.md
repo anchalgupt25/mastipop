@@ -29,7 +29,7 @@
 | 5 | ideas, loves | Age 3+: "What's {child} into right now?" Age 1–2 or baby shower: "What are you in the mood for? Tell me anything you already have in mind." If the host has ideas, Mia repeats them back and builds around them; if not, she suggests. | text |
 | 6 | priorities | Per category: Must have · Nice to have · Don't want · Don't mind, plus a 1–5 rating for included ones, and "anything you definitely don't want?" | priority widget |
 | 6a | return gifts | "Return gifts: theme-based, something generic, or will you buy them?" then 3 per-gift ranges from code, or type your own | chips |
-| 7 | budget | "For a party with everything you picked, packages usually come to $X–$Y." 3–4 options from `get_budget_options` (e.g. essentials · your full list · full list with upgrades). Then "Is that number firm, or flexible if something is worth it?" and the same question per must-have category | option cards + Firm · Flexible |
+| 7 | budget | "For a party with everything you picked, packages usually come to $X–$Y." 3–4 options from `get_budget_options` (e.g. essentials · your full list · full list with upgrades). Instead of "I have my own number", the chip **Customise to fit my budget** opens a builder: each category from the priorities with Simple · Standard · Premium (plus Skip for anything not a must-have), an optional "Your budget" field, and a live "Usually $X–$Y" total from price lists that says whether it fits. "Use this plan" saves those levels and the budget. Then "Is that number firm, or flexible if something is worth it?" and the same question per must-have category | option cards + budget builder + Firm · Flexible |
 | 8 | kids' ages | "What ages are the kids?" | chips by range |
 | 9 | vision | pick inspiration photos from real vendor portfolios, filtered by budget, venue and theme; optional single upload | photo grid + upload |
 | 10 | memory | "What should the kids remember?" | text |
@@ -46,6 +46,7 @@
 - Given the host asks for theme ideas, then at most 5 themes are shown and exactly one is marked as Mia's pick; gender is optional and never required.
 - Given a 1st or 2nd birthday or a baby shower, then step 5 asks the parents, not about the child's interests.
 - Given priorities are not yet set, then Mia doesn't ask the budget question.
+- Given the host taps "Customise to fit my budget", then the builder opens once (no repeated chip), must-haves can't be skipped, the total updates on every tap, and "Use this plan" moves on to firm/flexible.
 - Given step 7, then every amount Mia shows comes from `get_budget_options`, and the copy never says "families spent" until the basis is past parties (`business-rules.md` §1.5).
 - Given "what can $1,500 get me?" at any step, then Mia answers using `get_package_estimate`, not her own numbers, and returns to the current step.
 - Given a date under 14 days away, then Mia says MastiPop needs 14 days' notice and offers to keep the plan for a later date.

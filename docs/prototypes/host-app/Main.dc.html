@@ -1177,7 +1177,7 @@ class Component extends DCLogic {
       case 'ideas': return ['Nothing in mind yet, suggest some'];
       case 'giftStyle': return ['Theme-based', 'Something generic', 'I’ll buy them'];
       case 'giftRange': return this.giftRanges(b).map((r) => r.label).concat(['I’ll type my own']);
-      case 'budget': return ['I have my own number'];
+      case 'budget': return ['Customise to fit my budget'];
       case 'vision': return ['Skip the photos'];
       case 'memory': return ['Meeting the magician', 'Their own face paint', 'The giant theme cake', 'Just playing with friends'];
       case 'people': return ['Just me', 'Add someone'];
@@ -1722,7 +1722,7 @@ class Component extends DCLogic {
         break;
       }
       case 'budget': {
-        if (/own number|my own|in mind/.test(t) && !/\d/.test(t)) { this.reply(host, b, notes, [], 'Sure, what number works for you? ', { skipAsk: true }); return; }
+        if (/customi[sz]e|fit my budget|own number|my own|in mind/.test(t) && !/\d/.test(t)) { this.openBudgetCustom(host); return; }
         const opt = this.budgetOptions(b).find((o) => t.indexOf(o.label.toLowerCase()) >= 0);
         if (opt) { this.pickBudget(opt, host); return; }
         if (p.budget || p.budgetRange) { this.pickBudget({ id: 'own', label: 'Your number', amount: p.budget || p.budgetRange[1] }, host); return; }
@@ -1767,6 +1767,15 @@ class Component extends DCLogic {
     const notes = v.ok ? s.notes : s.notes.concat(['Venue does not allow outside decor; adjust package']);
     const lead = (kind === 'booked' ? 'Great choice. I’ll plan around it. ' : 'Good pick. I’ll plan around it for now; you can hold your date before it’s booked, and I’ll ask for the address when you book. ') + (v.ok ? '' : 'Heads up: they don’t allow outside decor, so I’ll lean on cake, photos and activities. ');
     this.reply(hostMsg || { from: 'host', text: kind === 'booked' ? 'I booked the ' + v.name.toLowerCase() : (s.b.venueDecide ? 'I picture the ' : 'I’m leaning towards the ') + v.name.toLowerCase() }, nb, notes, [v.name, kind === 'booked' ? 'Booked' : 'Tentative'], lead);
+  }
+
+  openBudgetCustom(hostMsg) {
+    const s = this.state; const b = s.b;
+    const full = this.budgetOptions(b).find((x) => x.id === 'full');
+    const p = b.prio || this.defaultPrio();
+    const lv = {}; this.CATS().filter((c) => p[c].m !== 'dont').forEach((c) => { lv[c] = full.levels[c] != null ? full.levels[c] : -1; });
+    const msg = { from: 'agent', text: 'Sure. Pick a level for each part, or skip what you can do without, and I’ll keep the total in view. Add your number if you have one in mind.' };
+    this.setState({ msgs: s.msgs.concat(hostMsg ? [hostMsg, msg] : [msg]), ask: 'budgetCustom', widget: 'form', wd: Object.assign({}, s.wd, { bLevels: lv, myBudget: '' }) });
   }
 
   pickBudget(o, hostMsg) {
@@ -1914,7 +1923,7 @@ class Component extends DCLogic {
     const peopleVal = b.people ? (b.people[0] === 'Just me' ? 'Just you' : 'You + ' + b.people.map((x) => x.name).join(', ')) : null;
     const ideasVal = b.ideas ? '“' + b.ideas + '”' : b.ideaPicks.length ? b.ideaPicks.join(', ') : null;
     const giftsVal = b.giftStyle ? b.giftStyle + (b.giftRange ? ', ' + b.giftRange.label : '') : (b.prio && b.prio['Return gifts'].m === 'dont' ? 'Not wanted' : null);
-    const budgetVal = b.budgetOpt ? (b.budgetOpt === 'own' ? 'Up to ' + fmt(b.budget) : (this.budgetOptions(b).find((o) => o.id === b.budgetOpt) || {}).label + ', up to ' + fmt(b.budget)) + (b.firm ? ' · ' + b.firm.toLowerCase() : '') : null;
+    const budgetVal = b.budgetOpt ? (b.budgetOpt === 'own' ? 'Up to ' + fmt(b.budget) : b.budgetOpt === 'custom' ? 'Your own mix, up to ' + fmt(b.budget) : (this.budgetOptions(b).find((o) => o.id === b.budgetOpt) || {}).label + ', up to ' + fmt(b.budget)) + (b.firm ? ' · ' + b.firm.toLowerCase() : '') : null;
     const rows = [
       ['venue', 'Venue', b.venueStatus ? venueLabel + (b.address && b.address !== b.venue ? ' · ' + b.address : '') + (b.setting ? ' · ' + b.setting.toLowerCase() : '') : null],
       ['when', 'When', b.date ? (b.occasion ? b.occasion + ' · ' : '') + this.fmtDate(b.date) + ', ' + timeOfDay.toLowerCase() + (b.flexible ? ' · flexible' : '') : null],
@@ -2046,6 +2055,30 @@ class Component extends DCLogic {
           if (!nb.occasion || /^(Kid’s birthday|Birthday)$/.test(nb.occasion)) nb.occasion = this.ordinal(age) + ' birthday';
           const label = [nb.name, st.b.age ? null : 'turning ' + age, nb.gender ? nb.gender.toLowerCase() : null, nb.loves ? 'loves ' + nb.loves.toLowerCase() : null].filter(Boolean).join(', ') || 'Turning ' + age;
           this.reply({ from: 'host', text: label }, nb, st.notes, [label], ''); } };
+    } else if (s.ask === 'budgetCustom') {
+      const pr = b.prio || this.defaultPrio();
+      const LV = ['Simple', 'Standard', 'Premium'];
+      const cur = wd.bLevels || {};
+      const groups = Object.keys(cur).map((c) => {
+        const must = pr[c].m === 'must';
+        const opts = (must ? [] : ['Skip']).concat(LV);
+        const sel = cur[c] < 0 ? 'Skip' : LV[cur[c]];
+        const price = cur[c] < 0 ? 'not included' : fmt(this.catPrice(b, c, cur[c]));
+        return { label: c + (must ? ' (must have)' : '') + ' · ' + price, opts: opts.map((o) => ({ label: o, pressed: sel === o ? 'true' : 'false', style: chip(sel === o),
+          pick: () => { const nl = Object.assign({}, this.state.wd.bLevels); nl[c] = o === 'Skip' ? -1 : LV.indexOf(o); setWd({ bLevels: nl }); } })) };
+      });
+      const picked = {}; Object.keys(cur).forEach((c) => { if (cur[c] >= 0) picked[c] = cur[c]; });
+      const sum = this.sumLevels(b, picked);
+      const lo = this.r50(sum * 0.9), hi = this.r50(sum * 1.1);
+      const mine = parseInt(String(wd.myBudget || '').replace(/[^\d]/g, ''), 10) || 0;
+      const fitNote = mine ? (hi <= mine ? 'Fits your ' + fmt(mine) + ' budget.' : lo <= mine ? 'Close to your ' + fmt(mine) + '. Final prices could land a little over; I’ll ask before going above it.' : 'About ' + fmt(lo - mine) + ' over your ' + fmt(mine) + '. Try a simpler level or skip something.') : '';
+      form = { inputs: [inp('myBudget', 'Your budget (optional)', 'myBudget', 'text', 'e.g. 1200', 'numeric')], counters: [], hasFlex: false, groups,
+        hasNote: true, note: 'Usually ' + fmt(lo) + '–' + fmt(hi) + ', from our vendors’ price lists. ' + fitNote, cta: 'Use this plan',
+        commit: () => { const st = this.state; const x = st.wd; const L2 = {}; Object.keys(x.bLevels || {}).forEach((c) => { if (x.bLevels[c] >= 0) L2[c] = x.bLevels[c]; });
+          if (!Object.keys(L2).length) return;
+          const tot = this.sumLevels(st.b, L2); const m2 = parseInt(String(x.myBudget || '').replace(/[^\d]/g, ''), 10) || 0;
+          const amt = m2 || this.r50(tot * 1.1);
+          this.pickBudget({ id: 'custom', label: 'My own mix', levels: L2, amount: amt, max: amt }); } };
     } else if (s.ask === 'firm') {
       const groups = [grp('Your budget, up to ' + fmt(b.budget || 0), ['Firm', 'Flexible'], wd.firm, 'firm')];
       mustL.forEach((c) => groups.push({ label: c + ' (must have)', opts: ['Firm', 'Flexible'].map((o) => { const cur = wd.catFirm[c] || 'Flexible'; return { label: o, pressed: cur === o ? 'true' : 'false', style: chip(cur === o), pick: () => { const cf = Object.assign({}, this.state.wd.catFirm); cf[c] = o; setWd({ catFirm: cf }); } }; }) }));
@@ -2221,9 +2254,9 @@ class Component extends DCLogic {
       { cat: 'Photography', title: photoTitle, price: this.catPrice(b, 'Photography', lv('Photography')), detail: 'Edited gallery within a week',
         reason: reasonFor('Photography', 'Every moment of ' + (b.name ? b.name + '’s' : 'the') + ' day, so you can enjoy it'), thumbStyle: thumb('#F3ECE0'),
         vendor: 'Independent event photographer, vetted by MastiPop', window: '~' + T(660) + ' to ' + T(780) },
-      { cat: 'Return gifts', title: giftSel === 'links' ? 'You buy, from Mia’s shopping links' : giftDef.name + ' for each of ' + kidsN + ' kids', price: giftSel === 'links' ? 0 : Math.ceil(kidsN * giftDef.per), detail: giftSel === 'links' ? 'Links saved on your party page' : 'Packed and labelled',
+      { cat: 'Return gifts', title: giftSel === 'links' ? 'You buy, from Mia’s shopping links' : giftDef.name + ' for each of ' + kidsN + ' kids', price: giftSel === 'links' ? 0 : Math.ceil(kidsN * giftDef.per), detail: giftSel === 'links' ? 'Links saved on your party page' : 'Made to your theme, packed and labelled per kid',
         reason: reasonFor('Return gifts', b.giftStyle ? b.giftStyle + (b.giftRange ? ', ' + b.giftRange.label : '') + ', as you picked' : 'Matched to the ' + (tw || 'party') + ' theme'), thumbStyle: thumb('#F4E1C2'),
-        vendor: giftSel === 'links' ? 'Bought by you' : 'Packed by our team', window: giftSel === 'links' ? 'Shop anytime before the party' : 'Arrives with the decor' }
+        vendor: giftSel === 'links' ? 'Bought by you' : 'Return-gift maker, vetted by MastiPop', window: giftSel === 'links' ? 'Shop anytime before the party' : 'Delivered to your venue ~' + T(645) }
     ];
     const pkgRaw = ALL_ITEMS.filter((it) => isIn(it.cat));
     let total = pkgRaw.reduce((t, it) => t + it.price, 0);
@@ -2289,12 +2322,12 @@ class Component extends DCLogic {
     const pkgStatus = s.pkgStage === 'ready' ? 'Your vendors are holding ' + this.fmtDate(dateIso) + ' until ' + holdUntil + '.' : s.pkgStage === 'held' ? 'I’m confirming your vendors by ' + promisedText + '.' : 'Prices good until ' + pricesUntil.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. Dates confirmed when you hold.';
 
     // sourcing after Hold my date
-    const srcCats = pkgRaw.filter((it) => !(it.cat === 'Return gifts'));
+    const srcCats = pkgRaw.filter((it) => !(it.cat === 'Return gifts' && giftSel === 'links'));
     const sourcing = pkgRaw.map((it) => {
-      const idx = srcCats.indexOf(it); const gifts = it.cat === 'Return gifts';
+      const idx = srcCats.indexOf(it); const gifts = it.cat === 'Return gifts' && giftSel === 'links';
       const ok = gifts || idx < s.srcStep; const pending = !gifts && idx === s.srcStep;
       return {
-        cat: it.cat, ok, pending, status: gifts ? 'Our team' : ok ? 'Confirmed' : pending ? 'Asking' : 'Up next',
+        cat: it.cat, ok, pending, status: gifts ? 'You’re buying' : ok ? 'Confirmed' : pending ? 'Asking' : 'Up next',
         thumbStyle: 'width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: ' + it.thumbStyle.split('background: ')[1],
         pillStyle: 'display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; ' +
           (ok ? 'background: #FCE7EF; color: #A81F50' : pending ? 'background: #FCE7C3; color: #7A4210' : 'background: #F3ECE0; color: #6B5A4E')

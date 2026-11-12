@@ -1216,7 +1216,7 @@ class Component extends DCLogic {
     this.state = {
       screen: 'start', sheet: '', toast: '', source: '', usedSource: false, linkValue: '', hasFile: false,
       biz: '', displayName: '', city: '', bio: '', contact: '', contactFound: false, verified: false, otp: '482913',
-      services: { 'Decor': false, 'Balloons': false, 'Slime and crafts': false, 'Face painting': false, 'Photography': false, 'Cakes': false, 'Rentals': false },
+      services: { 'Decor': false, 'Balloons': false, 'Slime and crafts': false, 'Face painting': false, 'Photography': false, 'Cakes': false, 'Return gifts': false, 'Rentals': false },
       otherService: '', photoIds: [], photos: {}, packages: [], nextPkg: 1, radius: 20,
       days: { 'Sat Jan 9': true, 'Sun Jan 10': false, 'Sat Jan 16': true, 'Sun Jan 17': false, 'Sat Jan 23': true, 'Sun Jan 24': false },
       offer: 'none', checks: {}, zelle: '', chosen: {}, nudge: true,
@@ -1328,7 +1328,7 @@ class Component extends DCLogic {
       this.miaSay(['Thanks! Give me a few seconds to look.'], { chat: me(said), say: '', source, phase: 'reading' }, () => startRead());
     };
     const toProof = (said, services) => this.miaSay([proofAsk], { chat: me(said), say: '', phase: 'proof', ...(services ? { services } : {}) });
-    const kw = [['decor', 'Decor'], ['backdrop', 'Decor'], ['balloon', 'Balloons'], ['slime', 'Slime and crafts'], ['craft', 'Slime and crafts'], ['face', 'Face painting'], ['photo', 'Photography'], ['cake', 'Cakes'], ['bak', 'Cakes'], ['rent', 'Rentals'], ['jump', 'Rentals']];
+    const kw = [['decor', 'Decor'], ['backdrop', 'Decor'], ['balloon', 'Balloons'], ['slime', 'Slime and crafts'], ['craft', 'Slime and crafts'], ['face', 'Face painting'], ['photo', 'Photography'], ['cake', 'Cakes'], ['bak', 'Cakes'], ['gift', 'Return gifts'], ['favor', 'Return gifts'], ['favour', 'Return gifts'], ['goodie', 'Return gifts'], ['rent', 'Rentals'], ['jump', 'Rentals']];
     const linkKind = (t) => {
       const v = t.toLowerCase();
       if (/instagram|^@/.test(v)) return 'instagram';
