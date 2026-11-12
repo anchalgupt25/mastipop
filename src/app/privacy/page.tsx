@@ -38,7 +38,7 @@ export default function Privacy() {
         <section>
           <h2 className="font-display text-2xl font-bold text-ink">Analytics</h2>
           <p className="mt-2">
-            We count visits and sign-ups without cookies, and not at all if your browser sends Do Not Track or Global Privacy Control.
+            We count visits and sign-ups, and measure how fast pages load, without cookies and without your personal details. We do neither if your browser sends Do Not Track or Global Privacy Control.
           </p>
         </section>
         <section>

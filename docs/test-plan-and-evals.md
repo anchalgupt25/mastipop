@@ -13,7 +13,7 @@ Quality is designed in from slice 1: every rule, transition and Mia behaviour ha
 | End to end | Playwright (mobile viewport 390×844) | the 5 golden paths below, against seed data | every PR |
 | Mia evals | `pnpm eval` (runner in `evals/`) | extraction, classification, faithfulness, safety, tone | every PR that touches prompts, tools or model config; nightly |
 | Accessibility | axe in Playwright | no serious violations on each screen | every PR |
-| Performance | Lighthouse CI | waitlist and guest page LCP ≤ 2.5 s on mobile | every PR to those pages |
+| Performance | Lighthouse CI (lab) + Vercel Speed Insights (real visitors) | LCP ≤ 2.5 s on mobile at the 75th percentile of real visits; the lab check fails on CLS > 0.1 and accessibility < 95, and warns on LCP | every PR (lab); continuously (real visitors) |
 
 ## 2. Golden paths (Playwright)
 1. **Waitlist:** parent joins from a QR link; vendor joins; duplicate email.
