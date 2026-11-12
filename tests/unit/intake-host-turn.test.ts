@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { FakeModelProvider, MemoryModelLog, type ModelOutput } from "@/mia";
 import { runHostTurn, type HostToolHandlers } from "@/mia/host/turn";
+import type { Step } from "@/intake/steps";
 
 const toolUse = (id: string, name: string, input: unknown): ModelOutput => ({
   text: "",
@@ -31,7 +32,7 @@ function handlers(saved: Array<[string, unknown]>, flags: string[] = []): HostTo
 
 const base = {
   brief: {},
-  step: { id: "1b", fields: ["zip", "occasion", "date", "time_of_day", "venue_prefs"], widget: "chips", question: "What's your ZIP?" },
+  step: { id: "1b", fields: ["zip", "occasion", "date", "time_of_day", "venue_prefs"], widget: "venue_search_form", question: "What's your ZIP?" } as Step,
   history: [],
 };
 

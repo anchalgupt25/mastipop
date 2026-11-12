@@ -24,6 +24,7 @@ export interface IntakeState {
   step: Step;
   hasEmail: boolean;
   earlySaveDone: boolean;
+  intakeCompleted: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,7 +76,7 @@ export async function startIntake(
 
 export async function getIntake(deps: IntakeDeps, sessionId: string): Promise<IntakeState> {
   const [row] = await deps.db
-    .select({ s: intakeSessions, brief: bookings.brief, hostName: hosts.name })
+    .select({ s: intakeSessions, brief: bookings.brief, completedAt: bookings.intakeCompletedAt, hostName: hosts.name })
     .from(intakeSessions)
     .innerJoin(bookings, eq(bookings.id, intakeSessions.bookingId))
     .leftJoin(hosts, eq(hosts.id, intakeSessions.hostId))
@@ -91,6 +92,7 @@ export async function getIntake(deps: IntakeDeps, sessionId: string): Promise<In
     brief,
     hasEmail,
     earlySaveDone: row.s.earlySaveDone,
+    intakeCompleted: row.completedAt !== null,
     step: nextStep(brief, { hasEmail, earlySaveDone: row.s.earlySaveDone }),
   };
 }
@@ -138,6 +140,14 @@ async function saveBrief(deps: IntakeDeps, bookingId: string, brief: Brief, chan
   if (changed && MIRROR[changed]) Object.assign(set, { [MIRROR[changed]!]: brief[changed] });
   if (brief.venue_status) set.venueStatus = brief.venue_status;
   await deps.db.update(bookings).set(set).where(eq(bookings.id, bookingId));
+}
+
+/** Edit from the summary: forget one answer so its question comes back. */
+export async function clearAnswer(deps: IntakeDeps, sessionId: string, field: Field) {
+  const s = await getIntake(deps, sessionId);
+  const brief = { ...s.brief };
+  delete brief[field];
+  await saveBrief(deps, s.bookingId, brief);
 }
 
 export async function markVenueOptionsShown(deps: IntakeDeps, sessionId: string) {
