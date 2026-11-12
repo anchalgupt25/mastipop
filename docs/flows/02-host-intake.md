@@ -2,7 +2,7 @@
 
 > Status: rewritten Nov 10, 2026 from the founder's intake order (venue first, listen before suggesting, budget after priorities). The host prototype (`docs/prototypes/host-app/Main.dc.html`) was updated to this order on Nov 10; this doc still wins where they differ.
 
-**Goal:** In about 5–8 minutes the host tells Mia about the party in their own words and ends with a confirmed brief that Mia clearly understood: must-haves, nice-to-haves, no-gos, firm limits. The package built from it should make the host think "this is a great deal, I can't miss it", not "I'll find these vendors myself for less". No account needed.
+**Goal:** In about 5–8 minutes the host tells Mia about the party in their own words and ends with a confirmed brief that Mia clearly understood: must-haves, nice-to-haves, no-gos, firm limits. The package built from it should make the host think "this is a great deal, I can't miss it", not "I'll find these vendors myself for less". No account needed to start; a verified email is asked just before the package is shown (step 13).
 
 ## Principles
 - Mia leads with one question at a time. Chips for quick answers, and a free-text box always open.
@@ -22,6 +22,7 @@
 | 1c | venue options | 3–5 venues from the `venues` table only, each with simple booking steps if publicly known, otherwise the venue's phone number. "Book the one you like on your own and tell me which you chose." | venue cards: "I booked this" · "I'm leaning towards this" |
 | 1d | tentative venue | "While you decide, pick the one you picture celebrating at, so I can start imagining the party." | venue cards |
 | 2 | occasion, date, time_of_day (if 1a) | "What are we celebrating, and when?" then "Morning, afternoon or evening?" | chips + date picker |
+| 2b | early save (optional, once) | Once occasion and date are known and no email is on file: "Want me to email you a link so you can pick this up later?" Email only, no code (flow 06) | chips: Email me · Skip |
 | 3 | kids, adults | "Roughly how many kids and adults?" then: "Once your package is final, I'll make a theme invite you can send to your guests, so you know exactly who's coming and I'll note any allergies for your food planning." | two counters |
 | 4 | theme | "Do you have a theme in mind, or would you like ideas?" | chips: I have one · Give me ideas |
 | 4a | theme ideas | child's name and age, gender (optional: Boy · Girl · Skip), what they love → up to 5 themes from `suggest_themes`, one marked "My pick for {child}" | theme cards |
@@ -34,7 +35,7 @@
 | 10 | memory | "What should the kids remember?" | text |
 | 11 | details | cultural elements, cake allergens, caterer time, other no-gos | text + chips |
 | 12 | people | other decision-maker and their WhatsApp (optional) | form |
-| 13 | confirm | summary card with must-haves, nice-to-haves, no-gos and firm limits listed back → "I'll create a draft package you can customise further." → "Confirm and see my package" | summary card |
+| 13 | confirm | summary card with must-haves, nice-to-haves, no-gos and firm limits listed back → "I'll create a draft package you can customise further." → "Confirm and see my package" → if no verified email: "Where should I send your package so you don't lose it?" → email → 6-digit code → package (flow 06) | summary card + email + code |
 
 ## Acceptance criteria
 - Given a new host, then the first question is whether the venue is booked.
@@ -49,6 +50,7 @@
 - Given "what can $1,500 get me?" at any step, then Mia answers using `get_package_estimate`, not her own numbers, and returns to the current step.
 - Given a date under 14 days away, then Mia says MastiPop needs 14 days' notice and offers to keep the plan for a later date.
 - Given the host uploads a photo, then it's saved as `inspiration_photos.source = uploaded` and flagged for the vendor photo check (flow 07).
+- Given a host with no verified email taps "Confirm and see my package", then the email and code are asked before the package is shown, and the brief so far is kept if they leave at that screen.
 - Given the host closes the tab mid-intake, when they return on the same device, then the chat resumes at the next missing field.
 - Mia never states a price that isn't from a tool, a vendor name or a confirmed date in intake.
 - The summary lists every field, including must-haves, nice-to-haves, no-gos and firm limits, with an edit link for each; Confirm moves INTAKE → PACKAGE_SHOWN.
@@ -61,4 +63,4 @@
 - Venue still tentative 48 h after intake: one nudge with the shortlist, then weekly until booked.
 
 ## Events
-`intake_start`, `intake_step {n}`, `intake_skip {field}`, `venue_help_shown`, `venue_tentative`, `venue_booked`, `theme_ideas_shown`, `budget_options_shown {picked}`, `photo_upload`, `intake_complete`.
+`intake_start`, `intake_step {n}`, `intake_skip {field}`, `venue_help_shown`, `venue_tentative`, `venue_booked`, `theme_ideas_shown`, `budget_options_shown {picked}`, `photo_upload`, `intake_complete`, `intake_early_save {offered|accepted|skipped}`, `package_gate_shown`, `package_gate_verified`, `package_gate_abandoned`.

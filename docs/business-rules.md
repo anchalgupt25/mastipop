@@ -157,7 +157,11 @@ Vendors keep any payout already sent to them when a party is cancelled.
 - The same check applies to any category that takes a reference photo: decor, cake designs, face-painting styles, return-gift crafts.
 
 ## 7. Accounts and sign-in
-**Hosts:** no account to plan. Email is asked at "Save my package" or share; email and phone at booking. Sign-in is a code sent to the email.
+**Hosts** (updated Nov 12, 2026; flow 06):
+- No account to start planning. Waitlist parents sign in with the single-use link in their invite email (7 days), else an email code.
+- One optional early save during intake (email only, no code), offered once when occasion and date are known.
+- Required before the package is shown: email verified by a 6-digit code. Phone at booking.
+- Host codes: 6 digits, expire in 10 minutes, 5 tries, then a 15-minute lock. Session: 30 days on the device.
 
 **Vendors:**
 - Sign-in is a 6-digit code to the verified phone (SMS), with email as the backup. Tell them where the code went.

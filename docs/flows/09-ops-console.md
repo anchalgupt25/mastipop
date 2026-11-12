@@ -14,6 +14,43 @@
 | Vendor ID | vendors awaiting the alpha ID check | Mark ID checked |
 | Vendors / Hosts | search and detail | edit with an audit row |
 | Model config | `model_config` rows | change model or rollout (logged) |
+| Host funnel | where hosts drop off, step by step, and what they did on each screen (see below) | filter · open a host's journey · mark followed up |
+
+## Host funnel (added Nov 12, 2026)
+
+**Goal:** see where parents leave and how they use each screen, so the founder can follow up within 24 h in the pilot and fix the step that loses the most people.
+
+**Two data sources, on purpose:**
+- **Counts come from our own records** (`bookings`, `transitions`, `funnel_events` written by the server). This is operational data, so it's complete, including visitors under Do Not Track, and it's tied to the booking.
+- **Screen interactions** (clicks, toggles, time on a screen) come from the same `funnel_events` table but are sent from the browser, so they follow the analytics rules: skipped under Do Not Track or Global Privacy Control, no cookies. These numbers can undercount; the screen says so.
+- PostHog stays for ad-hoc analysis; the ops console doesn't depend on it.
+
+**1. Funnel view** (default: last 30 days)
+Stages, in order: site visit → intake started → intake steps 1–13 (each step its own bar, skipped steps excluded) → early save (offered · accepted) → package gate shown → email verified → package viewed → Hold my date → vendors confirmed → Book → deposit received → party delivered.
+- Each bar: count, % of the previous stage, % of intake starts, and median time to reach it.
+- The biggest drop between two neighbouring stages is highlighted.
+- Filters: date range, source (waitlist invite link · QR · social · referral · direct, from `source`/`utm`), city, occasion, device (phone · desktop).
+- With fewer than 20 hosts in a stage, show counts only, no percentages (too few to compare).
+
+**2. Step detail** (click a bar)
+- Median and 90th-percentile time on the step.
+- Left here: how many sessions ended at this step, and how many of them came back later.
+- "Not sure yet" and skip rate; edits made to this field from the summary.
+- What hosts typed to Mia at this step (most recent 20 free-text messages, child names masked), to spot confusing questions.
+- Errors on the step (validation failures, tool errors, code-send failures).
+
+**3. Screen usage** (package, sign-in, booking and invite screens)
+- Views, unique hosts, median time on screen.
+- Taps on each control, e.g. on the package: add-on switches, activity swaps, "Ask Mia", share, photo opens, leave sheet (Keep looking · Email me my package), Hold my date.
+- Scroll depth: did they reach the total and the Hold button?
+
+**4. Host journeys** (the pilot's working list)
+One row per intake: host name or "Anonymous", source, furthest stage, last active, email known (yes/no), followed up (yes/no).
+- Saved lists: "Has email, no hold after 48 h" · "Left at the package gate" · "Started today" · "Anonymous, left mid-intake" (for counting, not contact).
+- Opening a row shows the timeline: every event and transition in order, with the chat transcript beside it.
+- Action: **Mark followed up** with a note (writes an `approvals` row, gate `follow_up`). Contact details show only for hosts who gave an email.
+
+**Privacy:** events never carry a child's name, the address or free text beyond the 20 masked messages above; anonymous sessions are kept for 90 days, then deleted unless an email was added.
 
 ## Acceptance criteria
 - Every action writes an `approvals` or `transitions` row with the founder as actor.
@@ -23,3 +60,8 @@
 - A direct payment not confirmed by both sides within 24 h raises `direct_payment_unconfirmed`.
 - The approval screen loads in under 2 s with 50 pending items.
 - Nothing in `/ops` is reachable without the allow-list; the API checks it too.
+- Given 10 hosts start intake and 4 reach the package, then the funnel shows 10 → … → 4 with the step where the other 6 stopped, including hosts with Do Not Track on.
+- Given a host returns after leaving, then their session counts once and moves to the stage they reached.
+- Given fewer than 20 hosts in a stage, then that bar shows a count and no percentage.
+- Funnel events never contain a child's name, address or phone; a test checks event payloads against an allow-list of fields.
+- The funnel view loads in under 2 s with 5,000 sessions.

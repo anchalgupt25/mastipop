@@ -104,6 +104,8 @@ const schema = z.object({
     otp_lockout_minutes: z.number(),
     otp_max_sends_per_hour: z.number().int(),
     vendor_session_days: z.number(),
+    host_session_days: z.number(),
+    host_invite_link_ttl_days: z.number(),
     deeplink_token_ttl_hours: z.number(),
     reverify_after_inactive_days: z.number(),
   }),
@@ -114,6 +116,7 @@ const schema = z.object({
     requires_for_bakers: z.array(z.string()),
   }),
   prevetting: z.object({ min_quality_avg: z.number(), min_photos_per_service: z.number().int(), launch_area: z.string() }),
+  privacy: z.object({ anonymous_intake_retention_days: z.number().int().positive() }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),
     host_line: z.literal("ceil_dollar"),

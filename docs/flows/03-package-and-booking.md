@@ -17,7 +17,7 @@
 - "Want something different? Ask Mia": changes already on a vendor's price sheet update at once; anything else goes to the founder.
 - "Mia takes care of all of it" checklist.
 - Share for a thumbs-up (decision-maker gets a link).
-- Leaving opens a sheet: "Keep looking" · "Save my package" (asks for email).
+- Leaving opens a sheet: "Keep looking" · "Email me my package" (the email is already verified at the package gate, flow 02 step 13).
 - **Hold my date** button (alpha: a tap). Below it: the promise line, "I'll confirm your vendors by {promised_at}." Hold is allowed with a tentative venue.
 
 ## After Hold my date
@@ -29,7 +29,7 @@
 6. If a Class A baker is in the package, the host then sees **Pay your baker** (display name, amount, Zelle details), taps **I've paid**, and the baker taps **Received**.
 
 ## Saved but not booked
-48 h after "Save my package" with no hold, the host gets the `package_checkin` email: the package will look great for the party, and if they're ready, Mia can make the invite now so they know who's coming and can finalise the package around it (invite-first, flow 04).
+48 h after the package is first shown with no hold, the host gets the `package_checkin` email: the package will look great for the party, and if they're ready, Mia can make the invite now so they know who's coming and can finalise the package around it (invite-first, flow 04).
 
 ## Acceptance criteria
 - Given a brief, then the package total equals the sum of line prices plus the planning fee from config ($0 while the fee is off), with every number from `package_snapshots`, never from model text.
@@ -45,7 +45,7 @@
 - Given Book, then payments `deposit`, `pre_party` and `party_day` are created as `due` with amounts that add up exactly to the total collected by MastiPop.
 - Given a Class A cake, then its amount is excluded from what MastiPop collects, and the cake job is confirmed only after both the host's "I've paid" and the baker's "Received".
 - Given a booked host, then My party shows vendor **types**, not names, with rough timings; the only vendor detail on the host side is a Class A baker's Pay your baker screen.
-- "Save my package" sends an email with a sign-in link back to the package; 48 h later with no hold, `package_checkin` is sent once.
+- "Email me my package" sends an email with a sign-in link back to the package; 48 h after the package is first shown with no hold, `package_checkin` is sent once.
 
 ## Events
 `package_view`, `addon_toggle`, `ask_mia_change`, `save_package`, `package_checkin_sent`, `hold_tap`, `vendors_confirmed`, `book_tap`, `direct_payment_confirmed {by}`, `package_leave_sheet {choice}`.
