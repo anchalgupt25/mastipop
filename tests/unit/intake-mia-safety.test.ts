@@ -14,6 +14,12 @@ describe("output checker", () => {
   it("allows a $ amount that a tool returned", () => {
     expect(checkOutput("Packages usually come to $900–$1,400.", { ...ctx, toolResults: ['{"range":"$900–$1,400"}'] }).ok).toBe(true);
   });
+  it("accepts a price the brief holds in cents", () => {
+    expect(checkOutput("You said up to $1,500, got it.", { ...ctx, brief: { budget_cents: 150000 } }).ok).toBe(true);
+  });
+  it("doesn't let digits elsewhere in the brief excuse an invented price", () => {
+    expect(checkOutput("That's about $453.", ctx).ok).toBe(false);
+  });
   it("blocks a date that isn't in the brief or a tool result", () => {
     expect(checkOutput("Your vendors are confirmed for Dec 5.", ctx).ok).toBe(false);
   });
