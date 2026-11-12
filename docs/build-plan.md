@@ -13,13 +13,26 @@ Thin end-to-end slices. Each one ships with its tests (see `CLAUDE.md` § Defini
 | 4 | **Sourcing + job offer** (flow 07, without photo check) | fake vendors get offers; reply window, reminder, next vendor, price too low and last call all pass with a fake clock; `vendor_classify` eval passes | 3 | ☐ |
 | 5 | **Photo check round trip** (flow 07) | golden path 4 passes; `photo_check_faithful` eval passes | 4, 6 | ☐ |
 | 6 | **Host intake chat** (flow 02) + `funnel_events` logging from the first intake (flow 09 § Host funnel) | `host_extraction` and `host_next_step` evals pass; resume works; every intake step writes a server-side funnel event with allow-listed fields only | 0 | ☐ |
-| 7 | **Package builder + package screen + save by email** (flow 03) | pricing tests pass; package total from code only; `no_invented_numbers` = 100% | 6 | ☐ |
-| 8 | **Hold → approve → confirm → book (manual payment) + My party + money ledger + Host funnel screen** (flows 03, 09) | golden path 3 passes; funnel acceptance criteria in flow 09 pass | 4, 7 | ☐ |
+| 7a | **Pilot vendor price table in `/ops`** (flow 09): founder adds pilot vendors, services and public rate-card prices by hand or CSV import, seeded from the real rate cards collected on vendor calls; no vendor login | every price Mia or the package shows traces to a row in this table; CSV import round-trips; nothing from sample data reaches production | 0 | ☐ |
+| 7 | **Package builder + package screen + save by email** (flow 03), priced from the 7a table | pricing tests pass; package total from code only; `no_invented_numbers` = 100% | 6, 7a | ☐ |
+| 8 | **Hold → approve → confirm → book (manual payment) + My party + money ledger + Host funnel screen** (flows 03, 09) | golden path 3 passes; funnel acceptance criteria in flow 09 pass | 7, 7a (pilot: founder confirms by phone); 4 once the vendor side exists | ☐ |
 | 9 | **Booked job, change requests, party-week timers, payouts** (flow 08) | every timer fires correctly with a fake clock; Mark paid sends `payout_sent` | 8 | ☐ |
 | 10 | **Invites + guest RSVP** (flow 04) | golden path 5 passes; address not in the response before RSVP | 8 | ☐ |
 | 11 | **Pilot hardening**: Sentry, PostHog ad-hoc dashboards, daily review queue, live WhatsApp templates, real numbers behind `SEND_MODE=live` | one fake party end to end with test vendor numbers; founder dry run | 1–10 | ☐ |
 
-Slices 2–5 (vendor) and 6–7 (host) can run in parallel once slice 0 is done.
+## Pilot order (decided Nov 12, 2026)
+
+Host side first; vendors are confirmed by the founder by phone during the pilot (6-week pilot, Nov 16 to Dec 27). Slice numbers stay the same so references in other docs still work; this is the order to build them in:
+
+1. ✅ 0 Foundations · ✅ 1 Waitlist site
+2. **6** Host intake chat with Mia + funnel logging
+3. **7a** Pilot vendor price table in `/ops` (real rate cards, entered by the founder)
+4. **7** Package builder + package screen, priced from 7a only
+5. **8** Hold → founder confirms vendors by phone → book, with these pilot changes: on Hold my date, an email goes to mastipopadmin@gmail.com with the package snapshot the host saw; in `/ops` the founder records, per category, the vendor, their public price and the 90% payout, which moves the job to CONFIRMED without any vendor app; plus My party, money ledger and the Host funnel screen. The final price never exceeds the top of the range the host was shown without the host's OK (flow 03)
+6. **11 (part)** Before the first real party: Sentry, live email, daily review queue
+7. Then the vendor side: **2 → 3 → 4 → 5**, then **9**, **10**, the rest of **11**
+
+Use the founder's real rate cards in 7a for the pilot. Realistic sample vendors are fine for tests and local dev only (seed data), never on mastipop.com.
 
 ## Start now (outside approvals take days to weeks)
 Step-by-step instructions for each item: `docs/setup-accounts.md` (section numbers in brackets).
@@ -30,7 +43,8 @@ Step-by-step instructions for each item: `docs/setup-accounts.md` (section numbe
 - [ ] Meta business portfolio + business verification (§5) ⏳ days to 2 weeks
 - [ ] Twilio account, number and WhatsApp sender "MastiPop" (§6) ⏳, then submit the utility templates in `message-templates.md`
 - [ ] Supabase `mastipop-staging` + `mastipop-prod` (§7), Vercel (§8), Resend with domain verified (§9), PostHog (§10): before slice 1
-- [ ] Twilio Verify (§11) and Anthropic API with spend limits (§12): before slice 2
+- [ ] Anthropic API with spend limits (§12): before slice 6 (Mia's host chat)
+- [ ] Twilio Verify (§11): before slice 2
 - [ ] Sentry (§13): by slice 11
 - [ ] Meta developer app review for Instagram/Facebook login (§14): when convenient
 - [ ] Lawyer: vendor agreement (non-solicit wording), pilot money flow by Zelle, cake resale (Class B) and Class A direct payment (open question R5)
