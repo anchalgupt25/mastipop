@@ -192,3 +192,19 @@ test("baby shower theme ideas come straight away, with no birthday-child questio
   await expect(widget(page).getByRole("button", { name: /Baby in bloom/ })).toBeVisible();
   await expect(widget(page).getByLabel("Birthday child's name")).toHaveCount(0);
 });
+
+test("clicking anywhere in the date box opens the calendar", async ({ page }) => {
+  await page.goto("/plan?new=1");
+  await widget(page).getByRole("button", { name: "Yes, it's booked" }).click();
+  await widget(page).getByLabel("Venue address").fill("1 Park Ave, Fremont");
+  await widget(page).getByRole("button", { name: "Save venue" }).click();
+  const box = widget(page).getByLabel("Party date");
+  await box.evaluate((el: HTMLInputElement) => {
+    (window as unknown as { pickerOpened: boolean }).pickerOpened = false;
+    el.showPicker = () => {
+      (window as unknown as { pickerOpened: boolean }).pickerOpened = true;
+    };
+  });
+  await box.click({ position: { x: 20, y: 10 } });
+  expect(await page.evaluate(() => (window as unknown as { pickerOpened: boolean }).pickerOpened)).toBe(true);
+});

@@ -156,6 +156,15 @@ function NotSure({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   );
 }
 
+/** Open the calendar wherever the date box is clicked, not only on its icon. Typing still works. */
+function openDatePicker(e: React.MouseEvent<HTMLInputElement>) {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // Older browsers without showPicker keep their own behaviour.
+  }
+}
+
 function minDate(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -306,7 +315,7 @@ function PartyBasics({ withZip, brief, busy, save, skip, minNoticeDays }: { with
         </div>
       </fieldset>
       <label htmlFor="party-date">Party date</label>
-      <input id="party-date" type="date" min={minDate(minNoticeDays)} value={date} onChange={(e) => setDate(e.target.value)} />
+      <input id="party-date" type="date" min={minDate(minNoticeDays)} value={date} onChange={(e) => setDate(e.target.value)} onClick={openDatePicker} />
       <fieldset>
         <legend>Time of day</legend>
         <div className="chips">
