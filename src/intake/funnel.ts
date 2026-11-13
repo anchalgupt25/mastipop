@@ -12,6 +12,7 @@ export const FUNNEL_EVENTS = [
   "venue_tentative",
   "venue_booked",
   "theme_ideas_shown",
+  "activity_ideas_shown",
   "budget_options_shown",
   "photo_upload",
   "intake_early_save",

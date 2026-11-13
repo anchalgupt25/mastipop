@@ -6,6 +6,11 @@ import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
+// Every run signs in from this computer, so clear its code history first: the hourly send limit
+// per IP (config.auth.otp_max_sends_per_hour) would otherwise block repeat runs.
+test.beforeAll(async () => {
+  await sql`delete from email_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
+});
 
 const widget = (page: Page) => page.getByRole("region", { name: "Your answer" });
 const inDays = (n: number) => {
@@ -63,9 +68,39 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   // "What's she into?" is skipped: the parent already said (dinosaurs) on the theme form.
   await widget(page).getByRole("group", { name: "Decor" }).getByRole("button", { name: "Must have" }).click();
   await widget(page).getByRole("group", { name: "Return gifts" }).getByRole("button", { name: "Nice to have" }).click();
+  await widget(page).getByRole("group", { name: "Cake" }).getByRole("button", { name: "Must have" }).click();
+  await widget(page).getByRole("group", { name: "Activities" }).getByRole("button", { name: "Must have" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
+  // Cake: style, flavour, diet.
+  await widget(page).getByRole("button", { name: "Theme cake" }).click();
+  await widget(page).getByRole("button", { name: "Chocolate" }).click();
+  await widget(page).getByRole("button", { name: "Eggless" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+
+  // Activities: 3 from the list (the first fits the theme) plus Mia's labelled idea; ranked by tapping.
+  const cards = widget(page).locator("button.activity");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toContainText("Fits your theme");
+  await expect(widget(page).getByText("Mia's idea, we'll check with vendors")).toBeVisible();
+  await cards.first().click();
+  await widget(page).getByRole("button", { name: /Build a story den/ }).click();
+  await expect(cards.first()).toContainText("1st choice");
+  await expect(widget(page).getByRole("button", { name: /Build a story den/ })).toContainText("2nd choice");
+  await expect(widget(page).getByText(/We'll book one activity/)).toBeVisible();
+  // The parent's own idea joins the ranking, and must stay ranked.
+  await widget(page).getByLabel(/Have your own idea/).fill("Puppet theatre");
+  await widget(page).getByRole("button", { name: "Add", exact: true }).click();
+  await expect(widget(page).getByRole("button", { name: /Puppet theatre/ })).toContainText("3rd choice");
+  await widget(page).getByRole("button", { name: /Puppet theatre/ }).click();
+  await expect(widget(page).getByRole("button", { name: "Continue" })).toBeDisabled();
+  await widget(page).getByRole("button", { name: /Puppet theatre/ }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+
+  // Return gifts: pick a style, then the amount per gift.
   await widget(page).getByRole("button", { name: "Theme-based" }).click();
+  await widget(page).getByLabel(/About how much per gift/).fill("10");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
 
   await widget(page).getByLabel(/Rough budget/).fill("1500");
   await widget(page).getByRole("button", { name: "Firm" }).click();
@@ -91,13 +126,24 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Verify and continue" }).click();
   await expect(page.getByRole("heading", { name: "Your package is being prepared" })).toBeVisible();
 
+  // "Plan another party" starts a fresh plan in the same browser.
+  await page.getByRole("link", { name: "Plan another party" }).click();
+  await expect(page.getByText("First: is your venue booked?").last()).toBeVisible();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(widget(page).getByRole("button", { name: "Not yet" })).toBeVisible();
+
   const [b] = await sql`
     select b.venue_status, b.zip, b.theme, b.budget_cents, b.intake_completed_at is not null as done, h.email
     from bookings b join hosts h on h.id = b.host_id where h.email = ${email}`;
   expect(b).toMatchObject({ venue_status: "tentative", zip: "94538", theme: "Dinosaurs", budget_cents: 150000, done: true, email });
+  const [cake] = await sql`select b.brief->'cake' as cake, b.brief->'activities'->'ranked' as ranked from bookings b join hosts h on h.id = b.host_id where h.email = ${email}`;
+  expect(cake.cake).toEqual({ style: "theme", flavours: ["chocolate"], diet: ["eggless"] });
+  expect(cake.ranked).toHaveLength(3);
+  expect(cake.ranked[2]).toMatchObject({ name: "Puppet theatre", source: "host" });
+  expect(cake.ranked[1]).toMatchObject({ source: "mia" });
   const events = await sql`select event from funnel_events f join bookings b on b.id = f.booking_id join hosts h on h.id = b.host_id where h.email = ${email}`;
   const names = events.map((e) => e.event);
-  for (const ev of ["intake_start", "intake_step", "venue_help_shown", "venue_tentative", "intake_early_save", "theme_ideas_shown", "package_gate_shown", "package_gate_verified", "intake_complete"]) {
+  for (const ev of ["intake_start", "intake_step", "venue_help_shown", "venue_tentative", "intake_early_save", "theme_ideas_shown", "activity_ideas_shown", "package_gate_shown", "package_gate_verified", "intake_complete"]) {
     expect(names, ev).toContain(ev);
   }
 });
@@ -129,4 +175,20 @@ test("a date under the minimum notice is refused with the reason", async ({ page
   await widget(page).getByRole("button", { name: "Morning" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "days' notice" })).toBeVisible();
+});
+
+test("baby shower theme ideas come straight away, with no birthday-child questions", async ({ page }) => {
+  await page.goto("/plan?new=1");
+  await widget(page).getByRole("button", { name: "Yes, it's booked" }).click();
+  await widget(page).getByLabel("Venue address").fill("1 Park Ave, Milpitas");
+  await widget(page).getByRole("button", { name: "Save venue" }).click();
+  await widget(page).getByRole("button", { name: "Baby shower" }).click();
+  await widget(page).getByLabel("Party date").fill(inDays(30));
+  await widget(page).getByRole("button", { name: "Evening" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Skip" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Give me ideas" }).click();
+  await expect(widget(page).getByRole("button", { name: /Baby in bloom/ })).toBeVisible();
+  await expect(widget(page).getByLabel("Birthday child's name")).toHaveCount(0);
 });

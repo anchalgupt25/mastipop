@@ -60,6 +60,22 @@ export const fieldSchemas = {
   return_gifts: z
     .object({ style: z.enum(["theme", "generic", "host_buys"]), per_gift_budget_cents: z.number().int().positive().optional() })
     .strict(),
+  cake: z
+    .object({
+      style: z.enum(["theme", "simple", "cupcakes", "own"]),
+      flavours: z.array(z.enum(["chocolate", "vanilla", "fruit", "other"])).max(4).optional(),
+      flavour_note: shortText(100).optional(),
+      diet: z.array(z.enum(["eggless", "nut_free", "gluten_free", "jain", "vegan", "less_sugar"])).max(6).optional(),
+    })
+    .strict(),
+  activities: z
+    .object({
+      ranked: z
+        .array(z.object({ name: shortText(80), source: z.enum(["list", "mia", "host"]), id: z.string().max(40).optional() }).strict())
+        .min(1, "Pick at least one activity, or tell me your own idea.")
+        .max(6),
+    })
+    .strict(),
   budget_cents: z.number().int().positive().max(5_000_000),
   budget_firm: z.boolean(),
   kids_ages: z.array(z.enum(["0-2", "3-5", "4-6", "6-8", "8-10", "10+"])).min(1),
@@ -74,7 +90,7 @@ export const fieldSchemas = {
     .strict(),
   people: z.union([
     z.object({ just_me: z.literal(true) }).strict(),
-    z.object({ name: shortText(60), whatsapp: z.string().regex(/^\+?[\d\s()-]{10,20}$/).optional() }).strict(),
+    z.object({ name: shortText(60), whatsapp: z.string().regex(/^\+[1-9]\d{7,14}$/, "Please include the country code, like +1 or +91.").optional() }).strict(),
   ]),
 } as const;
 
@@ -83,6 +99,8 @@ export const FIELDS = Object.keys(fieldSchemas) as Field[];
 
 export type Brief = { [K in Field]?: z.infer<(typeof fieldSchemas)[K]> } & {
   venue_options_shown?: boolean;
+  /** Mia's own activity idea, kept so it doesn't change on reload (step 6c). */
+  mia_activity_idea?: { name: string; description: string } | null;
   /** Fields answered "not sure yet": skipped now, revisited at the summary. */
   skipped?: string[];
 };

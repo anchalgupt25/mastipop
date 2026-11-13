@@ -21,3 +21,7 @@ next-env.d.ts
 
 # Founder business files, never committed
 Pitch deck/
+.scratch/
+
+# Vendor rate cards hold vendor contact details: never commit them.
+Vendor rate cards/

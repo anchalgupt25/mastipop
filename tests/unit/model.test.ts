@@ -30,7 +30,7 @@ describe("callModel(role, task, input)", () => {
 
   it("knows every role.task in docs/mia-agent-spec.md", () => {
     expect(Object.keys(defaultModelConfig).sort()).toEqual(
-      ["host.chat", "host.venue_search", "offline.evals_judge", "photo.rank", "photo.tag", "source.extract", "vendor.chat", "vendor.classify"].sort(),
+      ["host.activity_idea", "host.chat", "host.venue_search", "offline.evals_judge", "photo.rank", "photo.tag", "source.extract", "vendor.chat", "vendor.classify"].sort(),
     );
   });
 });

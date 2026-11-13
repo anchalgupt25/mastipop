@@ -64,3 +64,25 @@ describe("validateAnswer", () => {
     expect(v("vendor_name", "Priya's Balloons")).toMatchObject({ ok: false, reason: expect.stringMatching(/unknown/) });
   });
 });
+
+describe("cake and activity answers", () => {
+  const ctx = { today: "2026-11-12", config };
+  it("cake: a style, optional flavours and diet needs", () => {
+    expect(validateAnswer("cake", { style: "theme", flavours: ["chocolate", "fruit"], diet: ["eggless"] }, ctx).ok).toBe(true);
+    expect(validateAnswer("cake", { style: "own" }, ctx).ok).toBe(true);
+    expect(validateAnswer("cake", { style: "giant" }, ctx).ok).toBe(false);
+    expect(validateAnswer("cake", { style: "simple", diet: ["keto-ish"] }, ctx).ok).toBe(false);
+  });
+  it("activities: 1 to 3 ranked choices, each from the list, Mia or the parent", () => {
+    const one = { name: "Storytelling with props", source: "list", id: "storytelling" };
+    expect(validateAnswer("activities", { ranked: [one] }, ctx).ok).toBe(true);
+    expect(validateAnswer("activities", { ranked: [one, { name: "Build a plush reading buddy", source: "mia" }, { name: "Puppet theatre", source: "host" }] }, ctx).ok).toBe(true);
+    expect(validateAnswer("activities", { ranked: [] }, ctx).ok).toBe(false);
+    expect(validateAnswer("activities", { ranked: Array(7).fill(one) }, ctx).ok).toBe(false);
+  });
+  it("a co-decider's WhatsApp is stored with its country code", () => {
+    expect(validateAnswer("people", { name: "Arpit", whatsapp: "+16505550100" }, ctx).ok).toBe(true);
+    expect(validateAnswer("people", { name: "Arpit", whatsapp: "+919876543210" }, ctx).ok).toBe(true);
+    expect(validateAnswer("people", { name: "Arpit", whatsapp: "6505550100" }, ctx).ok).toBe(false);
+  });
+});

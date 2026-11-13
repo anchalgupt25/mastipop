@@ -62,6 +62,14 @@ describe("intake session", () => {
     expect((await events(s.sessionId)).at(-1)).toMatchObject({ event: "intake_skip", props: { field: "date" } });
   });
 
+  it("only the question being asked can be skipped (a later question can't be skipped unseen)", async () => {
+    const s = await startIntake(deps(), { source: "direct", utm: {}, device: "phone" });
+    await answer(deps(), { sessionId: s.sessionId, field: "venue_status", value: "booked" });
+    const r = await answer(deps(), { sessionId: s.sessionId, field: "priorities", skip: true });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringMatching(/current question/) });
+    expect((await getIntake(deps(), s.sessionId)).brief.skipped ?? []).not.toContain("priorities");
+  });
+
   it("the email gate attaches the anonymous intake to the host", async () => {
     const s = await startIntake(deps(), { source: "direct", utm: {}, device: "phone" });
     const [h] = (await db.execute(sql`insert into hosts (email, email_verified_at) values (${`g${Date.now()}@example.com`}, now()) returning id`)) as unknown as { id: string }[];

@@ -117,6 +117,10 @@ export async function answer(
     });
 
   if (input.skip) {
+    // "Not sure yet" applies to the question on screen only, never to one the parent hasn't been asked.
+    if (!(before.step.fields as string[]).includes(input.field)) {
+      return { ok: false, reason: `Only the current question can be skipped (now: ${before.step.fields.join(", ")}). Ask it instead.`, step: before.step };
+    }
     const skipped = [...new Set([...(before.brief.skipped ?? []), input.field])];
     await saveBrief(deps, before.bookingId, { ...before.brief, skipped });
     await log("intake_skip", { field: input.field });
@@ -153,6 +157,12 @@ export async function clearAnswer(deps: IntakeDeps, sessionId: string, field: Fi
 export async function markVenueOptionsShown(deps: IntakeDeps, sessionId: string) {
   const s = await getIntake(deps, sessionId);
   await saveBrief(deps, s.bookingId, { ...s.brief, venue_options_shown: true });
+}
+
+/** Keep Mia's activity idea (or null when there is none) so it doesn't change on reload. */
+export async function rememberMiaActivityIdea(deps: IntakeDeps, sessionId: string, idea: { name: string; description: string } | null) {
+  const s = await getIntake(deps, sessionId);
+  await saveBrief(deps, s.bookingId, { ...s.brief, mia_activity_idea: idea });
 }
 
 export async function markEarlySave(deps: IntakeDeps, sessionId: string, result: "accepted" | "skipped") {

@@ -66,6 +66,8 @@ Built by one function per role, from that role's database view only: the current
 | role.task | Start with | Fallback |
 |---|---|---|
 | host.chat | Claude Sonnet 5.5, low effort | from config |
+| host.venue_search (web search for venues, flow 02 step 1c) | Claude Sonnet 5.5, low effort | from config |
+| host.activity_idea (one creative activity idea, flow 02 step 6c; code drops ideas with numbers, prices, vendor promises or list repeats) | Claude Sonnet 5.5, low effort | from config |
 | vendor.chat | Claude Sonnet 5.5, low effort | from config |
 | vendor.classify | Claude Haiku 5.5 | from config |
 | photo.tag / photo.rank | Claude Haiku 5.5 | from config |

@@ -11,7 +11,9 @@ import { ScriptedHostMia } from "@/mia/host/scripted";
 import { runHostTurn, type HostToolHandlers } from "@/mia/host/turn";
 import type { Brief } from "@/intake/fields";
 import { logFunnel } from "@/intake/funnel";
-import { answer, getIntake, markVenueOptionsShown, type IntakeState } from "@/intake/session";
+import { answer, getIntake, markVenueOptionsShown, rememberMiaActivityIdea, type IntakeState } from "@/intake/session";
+import { suggestActivities } from "@/intake/activities";
+import { miaActivityIdea } from "@/intake/activity-idea";
 import { suggestThemes } from "@/intake/themes";
 import { searchVenues } from "@/intake/venue-search";
 import type { FoundVenue } from "@/intake/venues";
@@ -74,6 +76,7 @@ export async function findVenuesFor(db: Database, state: IntakeState) {
     { provider: miaProvider(), log: new DbModelLog(db), db, clock: systemClock },
     {
       zip: b.zip ?? "",
+      occasion: b.occasion ?? "birthday",
       indoor_outdoor: b.venue_prefs?.indoor_outdoor ?? "either",
       guests,
       time_of_day: b.time_of_day ?? "afternoon",
@@ -91,7 +94,9 @@ function handlersFor(db: Database, state: IntakeState): HostToolHandlers {
   return {
     save_answer: async ({ field, value, skip }) => {
       const r = await answer(deps, { sessionId: state.sessionId, field, value, skip });
-      return r.ok ? { ok: true, next_step: r.step.id } : { ok: false, reason: r.reason };
+      return r.ok
+        ? { ok: true, next_step: { id: r.step.id, fields: r.step.fields, question: r.step.question } }
+        : { ok: false, reason: r.reason, current_step: { id: r.step.id, fields: r.step.fields, question: r.step.question } };
     },
     suggest_themes: async ({ occasion, age, loves }) => {
       await logFunnel(db, { sessionId: state.sessionId, bookingId: state.bookingId, event: "theme_ideas_shown", step: "4a", props: {}, source: "server" });
@@ -137,4 +142,27 @@ export async function chatTurn(db: Database, sessionId: string, userText: string
 export function openingLine(state: { hostName: string | null; brief: Brief }): string {
   const hi = state.hostName ? `Hi ${state.hostName.split(/\s+/)[0]}, I'm Mia.` : "Hi, I'm Mia.";
   return `${hi} I'll help you plan the party, one question at a time, and then put together one package from vetted local vendors. First: is your venue booked?`;
+}
+
+export interface ActivityCard {
+  id?: string;
+  name: string;
+  description: string;
+  themeable?: boolean;
+  fit: "theme" | "general" | "mia";
+}
+
+/** Step 6c: 3 activities from the list plus Mia's own idea (asked once, then kept in the brief). */
+export async function activityCardsFor(db: Database, state: IntakeState): Promise<ActivityCard[]> {
+  const b = state.brief;
+  const list = suggestActivities({ theme: b.theme, loves: b.loves ?? [], age: b.child?.age_turning, occasion: b.occasion ?? "birthday" });
+  let idea = b.mia_activity_idea;
+  if (idea === undefined) {
+    idea = await miaActivityIdea(
+      { provider: miaProvider(), log: new DbModelLog(db) },
+      { theme: b.theme, loves: b.loves ?? [], age: b.child?.age_turning, avoid: list.map((a) => a.name) },
+    );
+    await rememberMiaActivityIdea({ db, clock: systemClock, config }, state.sessionId, idea ? { name: idea.name, description: idea.description } : null);
+  }
+  return [...list, ...(idea ? [{ name: idea.name, description: idea.description, fit: "mia" as const }] : [])];
 }

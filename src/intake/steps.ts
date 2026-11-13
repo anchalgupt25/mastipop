@@ -1,7 +1,7 @@
 // Code decides the next question (flow 02 step order). Mia only phrases it.
 import type { Brief, Field } from "./fields";
 
-export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6a" | "7" | "8" | "10" | "11" | "12" | "13";
+export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "7" | "8" | "10" | "11" | "12" | "13";
 
 export type Widget =
   | "venue_status_chips"
@@ -15,6 +15,8 @@ export type Widget =
   | "theme_ideas"
   | "free_text"
   | "priorities"
+  | "cake"
+  | "activity_ideas"
   | "return_gifts"
   | "budget"
   | "kids_ages"
@@ -82,6 +84,10 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
 
   if (!has(b, "theme")) {
     if (b.wants_theme_ideas) {
+      // A baby shower has no birthday child to ask about: show shower themes straight away.
+      if (b.occasion === "baby_shower") {
+        return { id: "4a", fields: ["theme"], widget: "theme_ideas", question: "Here are a few baby shower themes. Pick the one you like, or tell me your own idea." };
+      }
       return { id: "4a", fields: ["child", "theme"], widget: "theme_ideas", question: "Tell me a little about the birthday child, and I'll suggest a few themes." };
     }
     return { id: "4", fields: ["theme", "wants_theme_ideas"], widget: "theme_chips", question: "Do you have a theme in mind, or would you like ideas?" };
@@ -96,6 +102,19 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
 
   if (!has(b, "priorities")) {
     return { id: "6", fields: ["priorities"], widget: "priorities", question: "What matters most to you? Must have, nice to have, or not needed." };
+  }
+
+  const wanted = (c: "cake" | "activities") => ["must_have", "nice_to_have"].includes(b.priorities?.[c]?.wish ?? "");
+  if (wanted("cake") && !has(b, "cake")) {
+    return { id: "6b", fields: ["cake"], widget: "cake", question: "Let's talk cake. A theme cake, a simple cake, cupcakes, or are you getting your own?" };
+  }
+  if (wanted("activities") && !has(b, "activities")) {
+    return {
+      id: "6c",
+      fields: ["activities"],
+      widget: "activity_ideas",
+      question: "Here are a few activity ideas. Tap them in the order you like best, so I can line up your first choice and have a backup.",
+    };
   }
 
   if (!has(b, "return_gifts") && b.priorities?.return_gifts?.wish !== "dont_want") {

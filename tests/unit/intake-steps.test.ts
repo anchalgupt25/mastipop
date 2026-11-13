@@ -60,6 +60,8 @@ describe("theme and ideas", () => {
   });
   it("wants ideas → age, gender (optional) and loves, then up to 5 themes", () => {
     expect(nextStep({ ...throughStep3, wants_theme_ideas: true }, ctx)).toMatchObject({ id: "4a" });
+    // A baby shower has no birthday child: theme cards come straight away.
+    expect(nextStep({ ...throughStep3, occasion: "baby_shower", wants_theme_ideas: true }, ctx)).toMatchObject({ id: "4a", fields: ["theme"], widget: "theme_ideas" });
   });
   it("theme known → asks what the child is into", () => {
     expect(nextStep({ ...throughStep3, theme: "Jungle safari", child: { names: ["Myra"], age_turning: 5 } }, ctx)).toMatchObject({ id: "5", audience: "child" });
@@ -100,6 +102,33 @@ describe("priorities before budget", () => {
   it("baby showers skip the kids' ages question", () => {
     const b: Brief = { ...withIdeas, occasion: "baby_shower", priorities: { decor: { wish: "must_have" } }, return_gifts: { style: "generic" }, budget_cents: 100000, budget_firm: false };
     expect(step(b, ctx)).toBe("10");
+  });
+});
+
+describe("cake and activities (founder, Nov 12)", () => {
+  const ctx = { hasEmail: true, earlySaveDone: true };
+  const base: Brief = { ...throughStep3, theme: "Storybook and fairy tales", child: { names: ["Adu"], age_turning: 5 }, loves: ["books"] };
+
+  it("asks about the cake right after priorities when cake is wanted", () => {
+    expect(nextStep({ ...base, priorities: { cake: { wish: "must_have" } } }, ctx)).toMatchObject({ id: "6b", fields: ["cake"], widget: "cake" });
+    expect(step({ ...base, priorities: { cake: { wish: "nice_to_have" } } }, ctx)).toBe("6b");
+  });
+  it("then ranked activities when activities are wanted", () => {
+    const b: Brief = { ...base, priorities: { cake: { wish: "must_have" }, activities: { wish: "must_have" } }, cake: { style: "theme", flavours: ["chocolate"], diet: ["eggless"] } };
+    expect(nextStep(b, ctx)).toMatchObject({ id: "6c", fields: ["activities"], widget: "activity_ideas" });
+  });
+  it("then return gifts", () => {
+    const b: Brief = {
+      ...base,
+      priorities: { cake: { wish: "must_have" }, activities: { wish: "nice_to_have" } },
+      cake: { style: "simple" },
+      activities: { ranked: [{ name: "Storytelling with props", source: "list" }] },
+    };
+    expect(step(b, ctx)).toBe("6a");
+  });
+  it("skips cake and activities when they're not wanted or not mentioned", () => {
+    expect(step({ ...base, priorities: { cake: { wish: "dont_want" }, activities: { wish: "dont_care" } } }, ctx)).toBe("6a");
+    expect(step({ ...base, priorities: { decor: { wish: "must_have" } } }, ctx)).toBe("6a");
   });
 });
 

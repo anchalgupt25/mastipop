@@ -9,6 +9,7 @@ import { modelCalls } from "@/db/schema";
 export const defaultModelConfig = {
   "host.chat": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
   "host.venue_search": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
+  "host.activity_idea": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
   "vendor.chat": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: "low" },
   "vendor.classify": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
   "photo.tag": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },

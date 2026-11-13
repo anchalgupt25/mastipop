@@ -38,6 +38,14 @@
 .venue-meta { margin: 0; color: var(--ink-muted); font-size: 14px; }
 .venue-contact { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; }
 .venue-contact a { color: var(--pink-deep); min-height: 32px; display: inline-flex; align-items: center; }
+.activity { width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; padding: 12px 14px; display: grid; gap: 6px; cursor: pointer; min-height: 44px; }
+.activity[aria-pressed="true"] { border-color: var(--pink); background: var(--pink-soft); }
+.activity-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.activity-rank { flex: none; font-size: 13px; font-weight: 700; color: var(--pink-deep); }
+.activity-tag { font-size: 13px; font-weight: 600; color: var(--pink-deep); }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.plan-widget select { font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; padding: 0 10px; min-height: 48px; flex: none; max-width: 45%; }
 .venue-source { color: var(--ink-muted) !important; font-weight: 500; }
 .fine { margin: 0; font-size: 13px; color: var(--ink-muted); }
 .summary { margin: 0; display: grid; gap: 4px; }

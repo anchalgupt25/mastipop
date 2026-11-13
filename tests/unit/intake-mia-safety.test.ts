@@ -45,6 +45,29 @@ describe("theme ideas (config/themes.json)", () => {
     expect(t.filter((x) => x.recommended)).toHaveLength(1);
     expect(t.find((x) => x.recommended)?.name).toMatch(/Dinosaurs|Trucks/);
   });
+  it.each([
+    [["books"], "Storybook and fairy tales"],
+    [["reading", "stories"], "Storybook and fairy tales"],
+    [["the ocean", "sharks"], "Under the sea"],
+    [["cooking"], "Little chef and baking"],
+    [["drawing", "painting"], "Art party"],
+    [["rockets"], "Space and rockets"],
+    [["dancing"], "Bollywood dance party", 7],
+  ])("matches what the child loves (%j → %s) by the theme's keywords", (loves, theme, age = 5) => {
+    const t = suggestThemes({ occasion: "birthday", age, loves });
+    expect(t.find((x) => x.recommended)?.name).toBe(theme);
+    expect(t[0]).toMatchObject({ name: theme, matched: true });
+  });
+  it("matched themes come before popular ones", () => {
+    const t = suggestThemes({ occasion: "birthday", age: 5, loves: ["books"] });
+    const firstUnmatched = t.findIndex((x) => !x.matched);
+    expect(t.slice(firstUnmatched === -1 ? t.length : firstUnmatched).every((x) => !x.matched)).toBe(true);
+  });
+  it("when nothing on the list fits, shows popular themes for the age with no pick", () => {
+    const t = suggestThemes({ occasion: "birthday", age: 5, loves: ["knitting"] });
+    expect(t.length).toBeGreaterThan(0);
+    expect(t.every((x) => !x.matched && !x.recommended)).toBe(true);
+  });
   it("fits the age", () => {
     const names = suggestThemes({ occasion: "birthday", age: 9, loves: [] }).map((x) => x.name);
     expect(names).not.toContain("Cocomelon");

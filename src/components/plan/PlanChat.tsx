@@ -15,6 +15,7 @@ import {
   type AnswerInput,
   type PlanView,
 } from "@/app/plan/actions";
+import { COUNTRIES, intlNumber } from "@/intake/phone";
 import type { FoundVenue } from "@/intake/venues";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -34,7 +35,15 @@ export function PlanChat({ minNoticeDays, codeTtlMinutes }: { minNoticeDays: num
 
   useEffect(() => {
     const params = Object.fromEntries(new URLSearchParams(window.location.search));
-    start(async () => setView(await loadPlan(params)));
+    start(async () => {
+      setView(await loadPlan(params));
+      // Drop ?new=1 from the address so a reload resumes this plan instead of starting another.
+      if (params.new) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("new");
+        window.history.replaceState(null, "", url);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -65,6 +74,11 @@ export function PlanChat({ minNoticeDays, codeTtlMinutes }: { minNoticeDays: num
             {m.text}
           </li>
         ))}
+        {pending && view?.step.id === "1b" && (
+          <li className="bubble mia" role="status">
+            Searching for venues near you. This takes about half a minute.
+          </li>
+        )}
         {pending && (
           <li className="bubble mia typing" aria-label="Mia is typing">
             <i />
@@ -197,6 +211,10 @@ function StepWidget({ view, busy, save, skip, run, minNoticeDays }: WidgetProps)
       );
     case "priorities":
       return <Priorities busy={busy} save={save} />;
+    case "cake":
+      return <Cake busy={busy} save={save} skip={skip} />;
+    case "activity_ideas":
+      return <ActivityIdeas cards={view.activities} busy={busy} save={save} skip={skip} />;
     case "return_gifts":
       return <ReturnGifts busy={busy} save={save} skip={skip} />;
     case "budget":
@@ -324,9 +342,9 @@ function VenueCards({ venues, busy, run, skip }: { venues: FoundVenue[]; busy: b
     <div className="stack">
       <ul className="venue-list">
         {venues.map((v) => (
-          <li key={v.source_url} className="venue">
+          <li key={`${v.source_url}#${v.name}`} className="venue">
             <p className="venue-name">{v.name}</p>
-            <p className="venue-meta">{[v.area, v.indoor_outdoor].filter(Boolean).join(" · ")}</p>
+            <p className="venue-meta">{[v.area, v.indoor_outdoor && ({ indoor: "Indoor", outdoor: "Outdoor", both: "Indoor and outdoor" } as Record<string, string>)[v.indoor_outdoor]].filter(Boolean).join(" · ")}</p>
             {v.notes && <p className="venue-meta">{v.notes}</p>}
             <p className="venue-contact">
               {v.phone && <a href={`tel:${v.phone.replace(/[^\d+]/g, "")}`}>{v.phone}</a>}
@@ -335,8 +353,8 @@ function VenueCards({ venues, busy, run, skip }: { venues: FoundVenue[]; busy: b
                   Booking page
                 </a>
               )}
-              <a href={v.source_url} target="_blank" rel="noopener noreferrer" className="venue-source">
-                Source
+              <a href={v.source_url} target="_blank" rel="noopener noreferrer" className={v.phone || v.booking_link ? "venue-source" : undefined}>
+                {v.phone || v.booking_link ? "Source" : "Details and booking"}
               </a>
             </p>
             <div className="chips">
@@ -519,29 +537,206 @@ function Priorities({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
   );
 }
 
-function ReturnGifts({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
-  const [perGift, setPerGift] = useState("");
-  const go = (style: string, label: string) => {
-    const cents = perGift ? Math.round(Number(perGift) * 100) : undefined;
-    save([{ field: "return_gifts", value: { style, ...(cents && cents > 0 ? { per_gift_budget_cents: cents } : {}) } }], `${label}${cents ? `, about $${perGift} each` : ""}.`);
+const CAKE_STYLES: [string, string][] = [
+  ["theme", "Theme cake"],
+  ["simple", "Simple cake"],
+  ["cupcakes", "Cupcakes"],
+];
+const FLAVOURS: [string, string][] = [
+  ["chocolate", "Chocolate"],
+  ["vanilla", "Vanilla"],
+  ["fruit", "Fruit"],
+  ["other", "Something else"],
+];
+const DIETS: [string, string][] = [
+  ["eggless", "Eggless"],
+  ["nut_free", "Nut-free"],
+  ["gluten_free", "Gluten-free"],
+  ["jain", "Jain-friendly"],
+  ["vegan", "Vegan"],
+  ["less_sugar", "Less sugar"],
+];
+const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const labelOf = (pairs: [string, string][], v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
+
+function Cake({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
+  const [style, setStyle] = useState<string | undefined>();
+  const [flavours, setFlavours] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const [diet, setDiet] = useState<string[]>([]);
+  const go = () => {
+    const value = { style, ...(flavours.length ? { flavours } : {}), ...(note.trim() ? { flavour_note: note.trim() } : {}), ...(diet.length ? { diet } : {}) };
+    const words = [labelOf(CAKE_STYLES, style!), flavours.map((f) => labelOf(FLAVOURS, f).toLowerCase()).join(" or "), note.trim(), diet.map((d) => labelOf(DIETS, d).toLowerCase()).join(", ")];
+    save([{ field: "cake", value }], `${words.filter(Boolean).join(", ")}.`);
   };
   return (
     <div className="stack">
-      <label htmlFor="per-gift">
-        About how much per gift? <span className="opt">optional, in dollars</span>
+      <fieldset>
+        <legend>What kind of cake?</legend>
+        <div className="chips">
+          {CAKE_STYLES.map(([k, l]) => (
+            <Chip key={k} pressed={style === k} onClick={() => setStyle(k)}>
+              {l}
+            </Chip>
+          ))}
+          <Chip disabled={busy} onClick={() => save([{ field: "cake", value: { style: "own" } }], "We'll get our own cake.")}>
+            We&apos;ll get our own
+          </Chip>
+        </div>
+      </fieldset>
+      {style && (
+        <>
+          <fieldset>
+            <legend>
+              Flavour <span className="opt">pick any</span>
+            </legend>
+            <div className="chips">
+              {FLAVOURS.map(([k, l]) => (
+                <Chip key={k} pressed={flavours.includes(k)} onClick={() => setFlavours(toggle(flavours, k))}>
+                  {l}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          {flavours.includes("other") && (
+            <>
+              <label htmlFor="cake-flavour">Which flavour?</label>
+              <input id="cake-flavour" value={note} maxLength={100} onChange={(e) => setNote(e.target.value)} placeholder="rasmalai, mango…" />
+            </>
+          )}
+          <fieldset>
+            <legend>
+              Any diet needs? <span className="opt">optional</span>
+            </legend>
+            <div className="chips">
+              {DIETS.map(([k, l]) => (
+                <Chip key={k} pressed={diet.includes(k)} onClick={() => setDiet(toggle(diet, k))}>
+                  {l}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          <button className="primary" type="button" disabled={busy} onClick={go}>
+            Continue
+          </button>
+        </>
+      )}
+      <NotSure busy={busy} onClick={() => skip(["cake"])} />
+    </div>
+  );
+}
+
+const RANKS = ["1st choice", "2nd choice", "3rd choice", "4th choice", "5th choice", "6th choice"];
+
+function ActivityIdeas({ cards, busy, save, skip }: { cards: PlanView["activities"] } & Pick<WidgetProps, "busy" | "save" | "skip">) {
+  type Pick_ = { name: string; source: "list" | "mia" | "host"; id?: string };
+  const [ranked, setRanked] = useState<Pick_[]>([]);
+  const [own, setOwn] = useState("");
+  const [owned, setOwned] = useState<string[]>([]);
+  const tap = (p: Pick_) =>
+    setRanked((r) => (r.some((x) => x.name === p.name) ? r.filter((x) => x.name !== p.name) : r.length < 6 ? [...r, p] : r));
+  const rankOf = (name: string) => ranked.findIndex((x) => x.name === name);
+  // A parent's own idea must stay ranked, so it isn't missed when matching vendors.
+  const unrankedOwn = owned.some((n) => rankOf(n) < 0);
+  const addOwn = () => {
+    const name = own.trim().slice(0, 80);
+    if (!name || owned.includes(name) || owned.length >= 2) return;
+    setOwned([...owned, name]);
+    setRanked([...ranked, { name, source: "host" }]); // the parent's idea joins the ranking; tap cards to reorder
+    setOwn("");
+  };
+  const all: { key: string; pick: Pick_; desc?: string; tag?: string }[] = [
+    ...cards.map((c) => ({
+      key: c.id ?? c.name,
+      pick: { name: c.name, source: c.fit === "mia" ? ("mia" as const) : ("list" as const), ...(c.id ? { id: c.id } : {}) },
+      desc: c.description,
+      tag: c.fit === "mia" ? "Mia's idea, we'll check with vendors" : c.fit === "theme" ? "Fits your theme" : c.themeable ? "Can match your theme" : undefined,
+    })),
+    ...owned.map((name) => ({ key: `own:${name}`, pick: { name, source: "host" as const }, tag: "Your idea" })),
+  ];
+  return (
+    <div className="stack">
+      <p className="venue-meta" id="rank-help">
+        We&apos;ll book one activity. Tap them in order of preference: we&apos;ll find a vendor who&apos;s free and can do your 1st choice, and if not, we&apos;ll go to the next. Tap again to undo.
+      </p>
+      <ul className="venue-list" aria-describedby="rank-help">
+        {all.map(({ key, pick, desc, tag }) => {
+          const r = rankOf(pick.name);
+          return (
+            <li key={key}>
+              <button type="button" className="activity" aria-pressed={r >= 0} disabled={busy} onClick={() => tap(pick)}>
+                <span className="activity-head">
+                  <span className="venue-name">{pick.name}</span>
+                  {r >= 0 && <span className="activity-rank">{RANKS[r]}</span>}
+                </span>
+                {desc && <span className="venue-meta">{desc}</span>}
+                {tag && <span className="activity-tag">{tag}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <label htmlFor="own-activity">
+        Have your own idea? <span className="opt">optional, it joins your ranking</span>
       </label>
-      <input id="per-gift" inputMode="decimal" value={perGift} onChange={(e) => setPerGift(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))} />
+      <div className="row">
+        <input id="own-activity" value={own} maxLength={80} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOwn())} />
+        <button type="button" className="chip" disabled={busy || !own.trim()} onClick={addOwn}>
+          Add
+        </button>
+      </div>
+      {unrankedOwn && (
+        <p className="venue-meta" role="alert">
+          Please rank your own idea too, so we don&apos;t miss it.
+        </p>
+      )}
+      <button
+        className="primary"
+        type="button"
+        disabled={busy || !ranked.length || unrankedOwn}
+        onClick={() => save([{ field: "activities", value: { ranked } }], ranked.map((p, i) => `${i + 1}. ${p.name}`).join(", ") + ".")}
+      >
+        Continue
+      </button>
+      <NotSure busy={busy} onClick={() => skip(["activities"])} />
+    </div>
+  );
+}
+
+function ReturnGifts({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
+  const [style, setStyle] = useState<"theme" | "generic" | undefined>();
+  const [perGift, setPerGift] = useState("");
+  const cents = perGift ? Math.round(Number(perGift) * 100) : 0;
+  const label = style === "theme" ? "Theme-based return gifts" : "Generic return gifts";
+  return (
+    <div className="stack">
       <div className="chips">
-        <Chip disabled={busy} onClick={() => go("theme", "Theme-based return gifts")}>
+        <Chip pressed={style === "theme"} onClick={() => setStyle("theme")}>
           Theme-based
         </Chip>
-        <Chip disabled={busy} onClick={() => go("generic", "Generic return gifts")}>
+        <Chip pressed={style === "generic"} onClick={() => setStyle("generic")}>
           Something generic
         </Chip>
         <Chip disabled={busy} onClick={() => save([{ field: "return_gifts", value: { style: "host_buys" } }], "I'll buy the return gifts.")}>
           I&apos;ll buy them
         </Chip>
       </div>
+      {style && (
+        <>
+          <label htmlFor="per-gift">
+            About how much per gift? <span className="opt">optional, in dollars</span>
+          </label>
+          <input id="per-gift" inputMode="decimal" value={perGift} onChange={(e) => setPerGift(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))} />
+          <button
+            className="primary"
+            type="button"
+            disabled={busy}
+            onClick={() => save([{ field: "return_gifts", value: { style, ...(cents > 0 ? { per_gift_budget_cents: cents } : {}) } }], `${label}${cents > 0 ? `, about $${perGift} each` : ""}.`)}
+          >
+            Continue
+          </button>
+        </>
+      )}
       <NotSure busy={busy} onClick={() => skip(["return_gifts"])} />
     </div>
   );
@@ -641,7 +836,10 @@ function Details({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
 
 function People({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
   const [name, setName] = useState("");
+  const [country, setCountry] = useState("+1");
   const [phone, setPhone] = useState("");
+  const intl = intlNumber(country, phone);
+  const badPhone = phone.trim() !== "" && !intl;
   return (
     <div className="stack">
       <button type="button" className="chip" disabled={busy} onClick={() => save([{ field: "people", value: { just_me: true } }], "Just me.")}>
@@ -652,8 +850,28 @@ function People({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
       <label htmlFor="partner-phone">
         Their WhatsApp <span className="opt">optional</span>
       </label>
-      <input id="partner-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      <button className="primary" type="button" disabled={busy || !name.trim()} onClick={() => save([{ field: "people", value: { name: name.trim(), ...(phone.trim() ? { whatsapp: phone.trim() } : {}) } }], `${name.trim()} is deciding with me.`)}>
+      <div className="row">
+        <select aria-label="Country code" value={country} onChange={(e) => setCountry(e.target.value)}>
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <input id="partner-phone" type="tel" aria-invalid={badPhone} value={phone} placeholder={country === "other" ? "+44 7700 900123" : ""} onChange={(e) => setPhone(e.target.value)} />
+      </div>
+      {badPhone && (
+        <p className="venue-meta" role="alert">
+          {country === "other" ? "Please include the country code, like +44." : "That number looks too short or too long. Please check it."}
+        </p>
+      )}
+      <p className="venue-meta">We only save it for now. MastiPop won&apos;t message them unless they say yes.</p>
+      <button
+        className="primary"
+        type="button"
+        disabled={busy || !name.trim() || badPhone}
+        onClick={() => save([{ field: "people", value: { name: name.trim(), ...(intl ? { whatsapp: intl } : {}) } }], `${name.trim()} is deciding with me.`)}
+      >
         Add them
       </button>
     </div>
@@ -674,6 +892,8 @@ const SUMMARY_FIELDS: [string, string][] = [
   ["ideas", "Your ideas"],
   ["loves", "Loves"],
   ["priorities", "Priorities"],
+  ["cake", "Cake"],
+  ["activities", "Activities, in order"],
   ["return_gifts", "Return gifts"],
   ["budget_cents", "Budget"],
   ["budget_firm", "Budget is"],
@@ -698,6 +918,14 @@ function show(field: string, v: unknown): string {
     return `${c.names.join(" and ")}${c.age_turning ? `, turning ${c.age_turning}` : ""}`;
   }
   if (field === "ideas") return (v as { text: string }).text;
+  if (field === "cake") {
+    const c = v as { style: string; flavours?: string[]; flavour_note?: string; diet?: string[] };
+    if (c.style === "own") return "We'll get our own";
+    return [labelOf(CAKE_STYLES, c.style), c.flavours?.map((f) => (f === "other" ? c.flavour_note ?? "other" : labelOf(FLAVOURS, f).toLowerCase())).join(" or "), c.diet?.map((d) => labelOf(DIETS, d).toLowerCase()).join(", ")]
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (field === "activities") return (v as { ranked: { name: string }[] }).ranked.map((r, i) => `${i + 1}. ${r.name}`).join(", ");
   if (field === "return_gifts") return String((v as { style: string }).style).replace("host_buys", "I'll buy them").replace("theme", "theme-based");
   if (field === "people") return (v as { just_me?: boolean; name?: string }).just_me ? "Just me" : String((v as { name: string }).name);
   if (field === "details") {
@@ -761,6 +989,7 @@ function Gate({ view, busy, run, codeTtlMinutes }: { view: PlanView; busy: boole
       <p>
         We sent a code to {view.gateEmail}. It expires in {codeTtlMinutes} minutes.
       </p>
+      {view.devCode && <p className="venue-meta">Test build only, no email sent. Your code is {view.devCode}.</p>}
       <label htmlFor="gate-code">Code</label>
       <input id="gate-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
       <button className="primary" type="submit" disabled={busy || code.length !== 6}>
@@ -778,6 +1007,11 @@ function Done() {
     <div className="done-card" role="status">
       <h2>Your package is being prepared</h2>
       <p>Mia is putting together one package from real vendor rate cards. We&apos;ll email you as soon as it&apos;s ready.</p>
+      <p>
+        <a className="linkish" href="/plan?new=1">
+          Plan another party
+        </a>
+      </p>
     </div>
   );
 }

@@ -19,6 +19,10 @@ export class ScriptedHostMia implements ModelProvider {
         content: [{ type: "web_search_tool_result", tool_use_id: "x", content: urls.map((url) => ({ type: "web_search_result", url, title: "Example", encrypted_content: "", page_age: null })) }],
       };
     }
+    if (req.roleTask === "host.activity_idea") {
+      const text = JSON.stringify({ name: "Build a story den (example)", description: "Kids build a blanket fort reading den and decorate it with theme cut-outs." });
+      return { text, stopReason: "end_turn", content: [{ type: "text", text }] };
+    }
     const last = [...input.messages].reverse().find((m) => m.role === "user" && typeof m.content === "string");
     const question = String(last?.content ?? "").match(/<next_step[^>]*>([\s\S]*?)<\/next_step>/)?.[1] ?? "Tell me a little about the party.";
     return { text: `Thanks. ${question}`, stopReason: "end_turn", content: [{ type: "text", text: `Thanks. ${question}` }] };
