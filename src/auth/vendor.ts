@@ -1,0 +1,232 @@
+// Vendor sign-in (flow 06 § Vendors, business-rules §7): a 6-digit code by SMS, email as the backup.
+// Lockout, send limits per number/email and per IP, no account enumeration, 60-day device sessions,
+// and a fresh code after 30+ days without use. Every number comes from config.auth.
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import type { Senders } from "@/adapters";
+import type { Config } from "@/config";
+import type { Database } from "@/db";
+import { authDevices, vendorCodes, vendors } from "@/db/schema";
+import type { Clock } from "@/time";
+import { hmac, newCode, newToken, sameHash } from "./crypto";
+import { logSmsVerifier, type SmsVerifier } from "./verify";
+
+export interface VendorAuthDeps {
+  db: Database;
+  clock: Clock;
+  send: Senders;
+  config: Config;
+  /** Defaults to the log verifier (codes go to the messages table). */
+  sms?: SmsVerifier;
+}
+
+export type CodeChannel = "sms" | "email";
+const minutes = (n: number) => n * 60_000;
+const days = (n: number) => n * 86_400_000;
+
+/** +1 numbers and emails in one canonical form, or null if it isn't one. */
+export function normaliseDestination(channel: CodeChannel, raw: string): string | null {
+  const t = String(raw ?? "").trim();
+  if (channel === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t.toLowerCase() : null;
+  const digits = t.replace(/\D/g, "");
+  if (t.startsWith("+") && !t.startsWith("+1")) return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
+  const local = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  return local.length === 10 ? `+1${local}` : null;
+}
+
+/** "(408) ••• 0142": where the code went, without the full number. */
+export function maskPhone(e164: string): string {
+  const d = e164.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ••• ${d.slice(6)}` : "your phone";
+}
+
+async function lockedUntil(db: Database, destination: string, now: Date): Promise<Date | null> {
+  const [row] = await db
+    .select({ lockedUntil: vendorCodes.lockedUntil })
+    .from(vendorCodes)
+    .where(and(eq(vendorCodes.destination, destination), gt(vendorCodes.lockedUntil, now)))
+    .orderBy(desc(vendorCodes.lockedUntil))
+    .limit(1);
+  return row?.lockedUntil ?? null;
+}
+
+export type VendorSendResult =
+  | { status: "sent"; destination: string; /** Only in log mode, for the dev page and tests. */ logCode?: string }
+  | { status: "invalid_destination" }
+  | { status: "rate_limited" }
+  | { status: "locked"; minutes: number };
+
+/**
+ * Sends a code. The answer is the same whether or not an account exists (no enumeration); verifying an
+ * unknown number at sign-in simply starts a new profile with that number confirmed.
+ */
+export async function sendVendorCode(
+  deps: VendorAuthDeps,
+  input: { channel: CodeChannel; to: string; ip: string; purpose: "signin" | "verify"; vendorId?: string },
+): Promise<VendorSendResult> {
+  const destination = normaliseDestination(input.channel, input.to);
+  if (!destination) return { status: "invalid_destination" };
+  const now = deps.clock.now();
+  const a = deps.config.auth;
+
+  const lock = await lockedUntil(deps.db, destination, now);
+  if (lock) return { status: "locked", minutes: Math.ceil((lock.getTime() - now.getTime()) / 60_000) };
+
+  const hourAgo = new Date(now.getTime() - minutes(60));
+  const [{ n: byDest }] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(vendorCodes)
+    .where(and(eq(vendorCodes.destination, destination), gt(vendorCodes.createdAt, hourAgo)));
+  const [{ n: byIp }] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(vendorCodes)
+    .where(and(eq(vendorCodes.ip, input.ip), gt(vendorCodes.createdAt, hourAgo)));
+  if (byDest >= a.otp_max_sends_per_hour || byIp >= a.otp_max_sends_per_hour) return { status: "rate_limited" };
+
+  await deps.db
+    .update(vendorCodes)
+    .set({ invalidatedAt: now })
+    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
+
+  const sms = deps.sms ?? logSmsVerifier(deps.send);
+  const providerHolds = input.channel === "sms" && sms.holdsCode;
+  const code = providerHolds ? null : newCode(a.otp_digits);
+  await deps.db.insert(vendorCodes).values({
+    channel: input.channel,
+    destination,
+    purpose: input.purpose,
+    vendorId: input.vendorId,
+    codeHash: code ? hmac(`vendor:${destination}:${code}`) : null,
+    ip: input.ip,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + minutes(a.otp_ttl_minutes)),
+  });
+
+  if (input.channel === "sms") await sms.send(destination, code);
+  else {
+    await deps.send.email({
+      to: destination,
+      template: "signin_code",
+      subject: `Your MastiPop code: ${code}`,
+      body: `${code} is your MastiPop code. It expires in ${a.otp_ttl_minutes} minutes. Don't share it.`,
+    });
+  }
+  return { status: "sent", destination, ...(code ? { logCode: code } : {}) };
+}
+
+export type VendorVerifyResult =
+  | { status: "verified"; destination: string; vendorId: string | null }
+  | { status: "invalid" }
+  | { status: "expired" }
+  | { status: "locked"; minutes: number };
+
+/** Checks a code. On success returns the vendor that owns this verified number or email, if any. */
+export async function verifyVendorCode(deps: VendorAuthDeps, input: { channel: CodeChannel; to: string; code: string }): Promise<VendorVerifyResult> {
+  const destination = normaliseDestination(input.channel, input.to);
+  if (!destination) return { status: "invalid" };
+  const now = deps.clock.now();
+  const a = deps.config.auth;
+
+  const lock = await lockedUntil(deps.db, destination, now);
+  if (lock) return { status: "locked", minutes: Math.ceil((lock.getTime() - now.getTime()) / 60_000) };
+
+  const [row] = await deps.db
+    .select()
+    .from(vendorCodes)
+    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)))
+    .orderBy(desc(vendorCodes.createdAt))
+    .limit(1);
+  if (!row) return { status: "invalid" };
+  if (row.expiresAt <= now) return { status: "expired" };
+
+  const code = String(input.code ?? "").trim();
+  let ok = /^\d+$/.test(code);
+  if (ok) {
+    if (row.codeHash) ok = sameHash(row.codeHash, hmac(`vendor:${destination}:${code}`));
+    else ok = !!(await (deps.sms ?? logSmsVerifier(deps.send)).check?.(destination, code));
+  }
+  if (!ok) {
+    const attempts = row.attempts + 1;
+    if (attempts >= a.otp_max_attempts) {
+      await deps.db
+        .update(vendorCodes)
+        .set({ attempts, lockedUntil: new Date(now.getTime() + minutes(a.otp_lockout_minutes)), invalidatedAt: now })
+        .where(eq(vendorCodes.id, row.id));
+      return { status: "locked", minutes: a.otp_lockout_minutes };
+    }
+    await deps.db.update(vendorCodes).set({ attempts }).where(eq(vendorCodes.id, row.id));
+    return { status: "invalid" };
+  }
+
+  // Single use: only one request can consume it.
+  const claimed = await deps.db
+    .update(vendorCodes)
+    .set({ consumedAt: now })
+    .where(and(eq(vendorCodes.id, row.id), isNull(vendorCodes.consumedAt)))
+    .returning({ id: vendorCodes.id });
+  if (!claimed.length) return { status: "invalid" };
+
+  const [owner] = await deps.db
+    .select({ id: vendors.id })
+    .from(vendors)
+    .where(
+      input.channel === "sms"
+        ? and(eq(vendors.phone, destination), sql`${vendors.phoneVerifiedAt} is not null`)
+        : and(sql`lower(${vendors.email}) = ${destination}`, sql`${vendors.emailVerifiedAt} is not null`),
+    );
+  return { status: "verified", destination, vendorId: owner?.id ?? null };
+}
+
+/** Is this number or email already confirmed by a different vendor? */
+export async function destinationTaken(db: Database, channel: CodeChannel, destination: string, vendorId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: vendors.id })
+    .from(vendors)
+    .where(channel === "sms" ? eq(vendors.phone, destination) : sql`lower(${vendors.email}) = ${destination}`);
+  return rows.some((r) => r.id !== vendorId);
+}
+
+// ---------- device sessions (auth_devices) ----------
+
+export async function createVendorSession(deps: Pick<VendorAuthDeps, "db" | "clock" | "config">, vendorId: string, fingerprint?: string) {
+  const token = newToken();
+  const now = deps.clock.now();
+  const expiresAt = new Date(now.getTime() + days(deps.config.auth.vendor_session_days));
+  await deps.db.insert(authDevices).values({
+    userKind: "vendor",
+    userId: vendorId,
+    tokenHash: hmac(`vendor-session:${token}`),
+    deviceFingerprint: fingerprint?.slice(0, 200),
+    createdAt: now,
+    lastSeenAt: now,
+    expiresAt,
+  });
+  return { token, expiresAt };
+}
+
+/**
+ * The signed-in vendor for this cookie, or null. A session unused for longer than
+ * reverify_after_inactive_days needs a fresh code (business-rules §7).
+ */
+export async function vendorFromSession(deps: Pick<VendorAuthDeps, "db" | "clock" | "config">, token: string | undefined): Promise<string | null> {
+  if (!token) return null;
+  const now = deps.clock.now();
+  const [s] = await deps.db.select().from(authDevices).where(and(eq(authDevices.tokenHash, hmac(`vendor-session:${token}`)), eq(authDevices.userKind, "vendor")));
+  if (!s || s.revokedAt || s.expiresAt <= now) return null;
+  if (now.getTime() - s.lastSeenAt.getTime() > days(deps.config.auth.reverify_after_inactive_days)) {
+    await deps.db.update(authDevices).set({ revokedAt: now }).where(eq(authDevices.id, s.id));
+    return null;
+  }
+  if (now.getTime() - s.lastSeenAt.getTime() > minutes(60)) await deps.db.update(authDevices).set({ lastSeenAt: now }).where(eq(authDevices.id, s.id));
+  return s.userId;
+}
+
+export async function endVendorSession(deps: Pick<VendorAuthDeps, "db" | "clock">, token: string | undefined) {
+  if (!token) return;
+  await deps.db.update(authDevices).set({ revokedAt: deps.clock.now() }).where(eq(authDevices.tokenHash, hmac(`vendor-session:${token}`)));
+}
+
+/** The vendor's own sign-in contacts, for prefilling "Welcome back" on a known device. */
+export async function knownContact(db: Database, vendorId: string): Promise<string | null> {
+  const [v] = await db.select({ phone: vendors.phone, email: vendors.email }).from(vendors).where(eq(vendors.id, vendorId));
+  return v?.phone ?? v?.email ?? null;
+}

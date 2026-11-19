@@ -35,6 +35,8 @@ Each suite has cases in `evals/<suite>.jsonl`, a scorer and a pass threshold. A 
 | `package_fit` | the built package includes every must-have, no no-go, never breaks a firm budget, and every line's reason traces to the brief | code check | **100%** on must-haves, no-gos and firm budgets |
 | `no_invented_numbers` | no `$`, date or time in Mia's text that isn't in the tool results | output checker (code) | **100%** |
 | `vendor_classify` | intent + confidence for free-text vendor replies (incl. fragmented and Hinglish) | exact intent; low confidence when ambiguous | ≥ 90% intent; 0 confident-wrong on price/availability |
+| `vendor_next_step` | the onboarding step code picks next, in flow 05 order (one item at a time; more photos when they look alike) | code check | **100%** |
+| `vendor_extraction` | fields and rate-card packages Mia saves from vendor free text (all four price rules, Hinglish); a typed "yes" saves nothing | exact/normalised match per field; live (`pnpm eval --live`) | ≥ 95% fields |
 | `source_detect` | link or text → instagram · facebook · website · ratecard · services | exact | ≥ 98% |
 | `rate_card_extract` | packages and prices from rate-card images/PDFs | per-line match | ≥ 90% lines; 0 wrong prices marked confident |
 | `photo_check_faithful` | Mia's summary to the host keeps every vendor comment, adds no promises | LLM judge (Opus) + required-phrase check | ≥ 95%; 0 added promises |

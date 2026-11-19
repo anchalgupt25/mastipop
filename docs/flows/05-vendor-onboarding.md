@@ -20,7 +20,7 @@
 | 2b | (I'll just tell you) "What's your name, and your business name if you have one?" → "Which city do you work from?" | text | vendors |
 | 3 | "I found this contact {where}. I'll send a code there to confirm it's you." (or asks for phone/email) | phone or email → code | phone/email verified |
 | 4 | "Here's what I found {from}. Everything is editable, and nothing goes live until you say so." | edit business, display name, area, bio | vendors |
-| 5 | Photos: "I picked these {from}. Remove or add any. I blur children's faces automatically." Minimum 3. If they look too alike to show your range, Mia asks for a few more and says what kind ("an outdoor setup", "a backdrop"). | tap to remove or add | portfolio_items |
+| 5 | Photos: "I picked these {from}. Remove or add any." Minimum 3, each with the tick "These are photos of my own work, and MastiPop may show them to parents." (The "I blur children's faces automatically" line is dropped until blurring exists; decisions.md, Nov 18.) If they look too alike to show your range, Mia asks for a few more and says what kind ("an outdoor setup", "a backdrop"). | tap to remove or add | portfolio_items |
 | 6 | Prices: "I found some of your prices. Fill in what's missing; a rough price is fine." If there's no rate card, Mia builds one: "What do you usually charge for a 2-hour kids' party?" | per package: name, includes, price | vendor_packages |
 | 7 | Where and when: travel radius, open weekends | chips | service_area, vendor_calendar |
 | 8 | P0 extras not yet captured: full legal name (private), email if only the phone was verified, "I'm 18+", WhatsApp alerts opt-in | short questions and checkboxes | vendors |

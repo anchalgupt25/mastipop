@@ -1,0 +1,12 @@
+{"id":"VN1","profile":{},"expect":"1"}
+{"id":"VN2","profile":{"categories":["decor"]},"expect":"2"}
+{"id":"VN3","profile":{"categories":["decor"],"sourceChoice":"chat"},"expect":"2b"}
+{"id":"VN4","profile":{"categories":["decor"],"sourceChoice":"link","hasLink":true,"contactName":"Meena"},"expect":"2c"}
+{"id":"VN5","profile":{"categories":["decor"],"sourceChoice":"chat","contactName":"Meena","city":"Fremont","homeZip":"94538"},"expect":"3"}
+{"id":"VN6","profile":{"categories":["decor"],"sourceChoice":"chat","contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true},"expect":"4"}
+{"id":"VN7","profile":{"categories":["decor"],"sourceChoice":"chat","contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true,"flags":{"profile_ok":true}},"expect":"5"}
+{"id":"VN8","note":"3 photos of one setup: ask for more","profile":{"categories":["balloons"],"sourceChoice":"chat","contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true,"flags":{"profile_ok":true},"photos":[{"id":"a","sha256":"1","setup":"arch"},{"id":"b","sha256":"2","setup":"arch"},{"id":"c","sha256":"3","setup":"arch"}]},"expect":"5","variant":"more_photos"}
+{"id":"VN9","profile":{"categories":["balloons"],"sourceChoice":"chat","contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true,"flags":{"profile_ok":true},"photos":[{"id":"a","sha256":"1","setup":"arch"},{"id":"b","sha256":"2","setup":"backdrop"},{"id":"c","sha256":"3","setup":"table"}]},"expect":"6"}
+{"id":"VN10","note":"a link is enough work proof once photos are skipped","profile":{"categories":["balloons"],"sourceChoice":"link","hasLink":true,"contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true,"flags":{"profile_ok":true,"photos_skipped":true}},"expect":"6"}
+{"id":"VN11","note":"outside the launch area","profile":{"categories":["cakes"],"waitlisted":true},"expect":"waitlisted"}
+{"id":"VN12","note":"submitted: nothing more to ask","profile":{"categories":["cakes"],"state":"IN_REVIEW","submitted":true},"expect":"11"}

@@ -116,6 +116,15 @@ const schema = z.object({
     requires_for_bakers: z.array(z.string()),
   }),
   prevetting: z.object({ min_quality_avg: z.number(), min_photos_per_service: z.number().int(), launch_area: z.string() }),
+  vendor_onboarding: z.object({
+    terms_version: z.string().min(1),
+    reminder_after_hours: z.number().positive(),
+    max_reminders: z.number().int().nonnegative(),
+    photo_max_bytes: z.number().int().positive(),
+    photos_min_distinct_setups: z.number().int().positive(),
+    launch_area_zip_prefixes: z.array(z.string().regex(/^\d{3,5}$/)).min(1),
+    service_area_cities: z.array(z.string()).min(1),
+  }),
   privacy: z.object({ anonymous_intake_retention_days: z.number().int().positive() }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),

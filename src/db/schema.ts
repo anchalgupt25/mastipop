@@ -1,6 +1,6 @@
 // Drizzle definitions matching supabase/migrations. The SQL migrations are the source of truth;
 // integration tests run against the migrated database, so a mismatch fails there.
-import { boolean, date, doublePrecision, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -26,6 +26,35 @@ export const vendors = pgTable("vendors", {
   displayName: text("display_name"),
   onboardingState: text("onboarding_state").notNull().default("STARTED"),
   version: version(),
+  legalName: text("legal_name"),
+  businessName: text("business_name"),
+  contactName: text("contact_name"),
+  phone: text("phone"),
+  phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+  email: text("email"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  city: text("city"),
+  homeZip: text("home_zip"),
+  bio: text("bio"),
+  categories: text("categories").array().notNull().default([]),
+  serviceArea: jsonb("service_area").$type<{ cities?: string[]; miles?: number }>(),
+  travelFeeRule: jsonb("travel_fee_rule").$type<{ free_cities?: string[]; free_miles?: number; fee_outside_cents?: number; note?: string }>(),
+  weekends: jsonb("weekends").$type<{ sat: boolean; sun: boolean }>(),
+  ageConfirmedAt: timestamp("age_confirmed_at", { withTimezone: true }),
+  whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
+  whatsappOptIn: boolean("whatsapp_opt_in"),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  termsVersion: text("terms_version"),
+  bakerPermit: text("baker_permit", { enum: ["cfo_class_a", "cfo_class_b", "retail_permit", "none"] }),
+  categoryAnswers: jsonb("category_answers").$type<Record<string, unknown>>().notNull().default({}),
+  sourceChoice: text("source_choice"),
+  onboardingFlags: jsonb("onboarding_flags").$type<Record<string, boolean | string>>().notNull().default({}),
+  waitlistedAt: timestamp("waitlisted_at", { withTimezone: true }),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  idCheckedAt: timestamp("id_checked_at", { withTimezone: true }),
+  idCheckedBy: text("id_checked_by"),
+  notes: text("notes"),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const bookings = pgTable("bookings", {
@@ -257,4 +286,125 @@ export const opsFlags = pgTable("ops_flags", {
   entityId: uuid("entity_id"),
   note: text("note"),
   status: text("status", { enum: ["open", "done"] }).notNull().default("open"),
+});
+
+// ---------- slice 2: vendor onboarding and sign-in ----------
+
+export const vendorSources = pgTable("vendor_sources", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  kind: text("kind", { enum: ["instagram", "facebook", "website", "ratecard", "photos", "chat"] }).notNull(),
+  urlOrFile: text("url_or_file"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  extractedJson: jsonb("extracted_json"),
+  status: text("status", { enum: ["queued", "read", "failed", "not_needed"] }).notNull().default("queued"),
+});
+
+export const vendorServices = pgTable("vendor_services", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  category: text("category", { enum: ["decor", "activity", "photography", "cake", "return_gift", "rental"] }).notNull(),
+  subtype: text("subtype"),
+  includes: jsonb("includes"),
+  ages: jsonb("ages").$type<{ min?: number; max?: number }>(),
+  maxKids: integer("max_kids"),
+  durationMin: integer("duration_min"),
+  leadTimeDays: integer("lead_time_days"),
+  themeable: boolean("themeable"),
+  openToCustom: jsonb("open_to_custom"),
+  returnGift: jsonb("return_gift"),
+  status: text("status", { enum: ["draft", "confirmed", "new_needs_trial"] }).notNull().default("draft"),
+});
+
+export const vendorPackages = pgTable("vendor_packages", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  serviceId: uuid("service_id").notNull().references(() => vendorServices.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  tier: text("tier", { enum: ["simple", "standard", "premium", "grand"] }),
+  includes: text("includes"),
+  priceRule: text("price_rule", { enum: ["flat", "tiered", "per_head", "hourly"] }).notNull(),
+  baseCents: integer("base_cents"),
+  capKids: integer("cap_kids"),
+  extraPerKidCents: integer("extra_per_kid_cents"),
+  rateCents: integer("rate_cents"),
+  minHours: numeric("min_hours", { precision: 4, scale: 2, mode: "number" }),
+  publicPriceCents: integer("public_price_cents"),
+  extras: text("extras"),
+  themeable: boolean("themeable"),
+  leadTimeDays: integer("lead_time_days"),
+  lookDefining: boolean("look_defining").notNull().default(false),
+  source: text("source", { enum: ["chat", "ratecard", "import", "ops"] }).notNull().default("chat"),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+});
+
+export const portfolioItems = pgTable("portfolio_items", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  serviceId: uuid("service_id").references(() => vendorServices.id, { onDelete: "set null" }),
+  storagePath: text("storage_path").notNull(),
+  contentType: text("content_type").notNull(),
+  sha256: text("sha256").notNull(),
+  source: text("source", { enum: ["upload", "import", "live_capture"] }).notNull().default("upload"),
+  tags: jsonb("tags").$type<{ setup?: string; kind?: string }>(),
+  qualityScore: integer("quality_score"),
+  reverseSearch: jsonb("reverse_search"),
+  facesBlurred: boolean("faces_blurred").notNull().default(false),
+  confirmedOwnWorkAt: timestamp("confirmed_own_work_at", { withTimezone: true }),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+export const vendorDocuments = pgTable("vendor_documents", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  kind: text("kind", { enum: ["cfo_class_a", "cfo_class_b", "retail_permit", "insurance", "other"] }).notNull(),
+  storagePath: text("storage_path").notNull(),
+  contentType: text("content_type").notNull(),
+  validUntil: date("valid_until"),
+  verifiedBy: text("verified_by"),
+});
+
+export const prevettingReports = pgTable("prevetting_reports", {
+  id: id(),
+  createdAt: createdAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  checks: jsonb("checks").$type<{ name: string; result: "pass" | "flag" | "fail"; evidence: string }[]>().notNull(),
+  overall: text("overall", { enum: ["pass", "review", "not_yet"] }).notNull(),
+});
+
+export const vendorCodes = pgTable("vendor_codes", {
+  id: id(),
+  createdAt: createdAt(),
+  channel: text("channel", { enum: ["sms", "email"] }).notNull(),
+  destination: text("destination").notNull(),
+  purpose: text("purpose", { enum: ["signin", "verify"] }).notNull(),
+  vendorId: uuid("vendor_id").references(() => vendors.id),
+  codeHash: text("code_hash"),
+  ip: text("ip"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  invalidatedAt: timestamp("invalidated_at", { withTimezone: true }),
+});
+
+export const authDevices = pgTable("auth_devices", {
+  id: id(),
+  createdAt: createdAt(),
+  userKind: text("user_kind", { enum: ["vendor", "host"] }).notNull(),
+  userId: uuid("user_id").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  deviceFingerprint: text("device_fingerprint"),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });

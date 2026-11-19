@@ -20,10 +20,21 @@ export const FUNNEL_EVENTS = [
   "package_gate_verified",
   "package_gate_abandoned",
   "host_invite_link_open",
+  // flow 05 (vendor onboarding) and flow 06 (vendor sign-in); session_id is the vendor id
+  "vonb_start",
+  "vonb_source",
+  "vonb_step",
+  "vonb_drop",
+  "vonb_submit",
+  "vonb_approved",
+  "signin_start",
+  "otp_sent",
+  "otp_verified",
+  "otp_failed",
 ] as const;
 export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
 
-const ALLOWED_PROPS = new Set(["n", "field", "source", "picked", "result", "valid", "count", "choice", "occasion", "city", "device", "error"]);
+const ALLOWED_PROPS = new Set(["n", "field", "source", "picked", "result", "valid", "count", "choice", "occasion", "city", "device", "error", "kind", "last_step", "channel"]);
 
 export interface FunnelEventInput {
   event: string;

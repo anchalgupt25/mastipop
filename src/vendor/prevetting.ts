@@ -1,0 +1,76 @@
+// Mia's pre-vetting report (business-rules §9): each check is pass · flag · fail with its evidence.
+// It's worked out by code from the saved profile. Mia never approves; the founder does.
+import type { Config } from "@/config";
+import { categoryOf } from "./categories";
+import { inLaunchArea } from "./launch-area";
+import { photosShowRange } from "./p0";
+import type { VendorProfile } from "./profile";
+import { quoteAbovePublic } from "./rate-card";
+
+export type CheckResult = "pass" | "flag" | "fail";
+export interface PrevettingCheck {
+  name: string;
+  result: CheckResult;
+  evidence: string;
+}
+export interface PrevettingReport {
+  checks: PrevettingCheck[];
+  overall: "pass" | "review" | "not_yet";
+}
+
+export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
+  const checks: PrevettingCheck[] = [];
+  const add = (name: string, result: CheckResult, evidence: string) => checks.push({ name, result, evidence });
+
+  const priced = p.packages.filter((k) => k.confirmed);
+  add("priced_service", priced.length ? "pass" : "fail", priced.length ? `${priced.length} confirmed package(s)` : "No confirmed package with a price");
+
+  const uniquePhotos = new Set(p.photos.map((ph) => ph.sha256)).size;
+  if (photosShowRange(p.photos, cfg)) add("photos", "pass", `${uniquePhotos} photos showing more than one setup`);
+  else if (p.hasLink) add("photos", "flag", `${uniquePhotos} photos; work shown by a link that is read in slice 3`);
+  else add("photos", "fail", `${uniquePhotos} photos, fewer than ${cfg.vendor_p0.min_work_photos_alpha} or all of one setup`);
+
+  add("found_elsewhere", "flag", "No automatic reverse-image search in the alpha: founder checks the photos by hand");
+
+  const scores = p.photos.map((ph) => (ph as { qualityScore?: number }).qualityScore).filter((s): s is number => typeof s === "number");
+  if (!scores.length) add("quality", "flag", "Photos not scored yet: founder checks quality by hand");
+  else {
+    const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+    add("quality", avg >= cfg.prevetting.min_quality_avg ? "pass" : "flag", `Average photo score ${avg.toFixed(1)} of 5`);
+  }
+
+  const above = priced.filter(quoteAbovePublic);
+  add("quote_vs_public", above.length ? "fail" : "pass", above.length ? `Quote above public price: ${above.map((k) => k.name).join(", ")}` : "Every quote equals the vendor's own public price");
+
+  const docNotes: string[] = [];
+  let docResult: CheckResult = "pass";
+  const flag = (note: string) => {
+    docNotes.push(note);
+    docResult = "flag";
+  };
+  if (p.categories.some((c) => categoryOf(c).category === "cake")) {
+    if (p.bakerPermit === "none" || !p.bakerPermit) flag("Baker with no permit: no cake jobs until one is added");
+    else docNotes.push(`Baker permit: ${p.bakerPermit} (photo on file)`);
+  }
+  if (p.categories.includes("face_painting")) {
+    if (p.categoryAnswers.cosmetic_grade) docNotes.push("Cosmetic-grade paints");
+    else flag("Paints not confirmed cosmetic-grade");
+  }
+  if (p.categories.includes("slime_crafts")) {
+    if (p.categoryAnswers.borax_free) docNotes.push("Borax-free slime");
+    else flag("Slime not confirmed borax-free");
+  }
+  if (p.categories.includes("rentals") && p.categoryAnswers.rents_jumpers) {
+    if (p.documents.some((d) => d.kind === "insurance")) docNotes.push("Jumper insurance certificate on file");
+    else flag("Jumpers without an insurance certificate");
+  }
+  add("documents", docResult, docNotes.join("; ") || "No category documents needed");
+
+  const inside = !!p.homeZip && inLaunchArea(p.homeZip, cfg);
+  add("launch_area", inside ? "pass" : "fail", inside ? `Home ZIP ${p.homeZip} is in the launch area` : `Home ZIP ${p.homeZip ?? "missing"} is outside the launch area`);
+
+  add("terms", p.termsAccepted ? "pass" : "fail", p.termsAccepted ? "Partner terms accepted" : "Terms not accepted");
+
+  const overall = checks.some((c) => c.result === "fail") ? "not_yet" : checks.some((c) => c.result === "flag") ? "review" : "pass";
+  return { checks, overall };
+}

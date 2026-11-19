@@ -1,0 +1,284 @@
+// Flow 05 rules and business-rules.md §7 (Vendor P0), §8, §9, §1.3, as table-driven cases.
+import { describe, expect, it } from "vitest";
+import { config } from "@/config";
+import { checkTransition } from "@/state/machines";
+import { categoryOf, VENDOR_CHIPS } from "@/vendor/categories";
+import { inLaunchArea } from "@/vendor/launch-area";
+import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRange } from "@/vendor/p0";
+import { emptyProfile, type VendorProfile } from "@/vendor/profile";
+import { runPrevetting } from "@/vendor/prevetting";
+import { checkPackage, describePrice, examplePriceCents, publicPriceCents } from "@/vendor/rate-card";
+import { detectSource } from "@/vendor/sources";
+import { nextVendorStep } from "@/vendor/steps";
+import { termsSummary } from "@/vendor/terms";
+
+const confirmedPackage = { id: "p1", category: "balloons", name: "Classic garland", priceRule: "flat" as const, baseCents: 32000, publicPriceCents: 32000, confirmed: true };
+const photos = (setups: string[]) => setups.map((s, i) => ({ id: `ph${i}`, sha256: `hash${i}`, setup: s }));
+
+/** A decorator who has given everything P0 asks for, except terms. */
+function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
+  return {
+    ...emptyProfile("v1"),
+    state: "PROFILE_DRAFT",
+    categories: ["balloons"],
+    sourceChoice: "chat",
+    contactName: "Meena Rao",
+    businessName: "Example Balloons",
+    displayName: "Meena R.",
+    city: "Fremont",
+    homeZip: "94538",
+    phone: "+15105550101",
+    phoneVerified: true,
+    flags: { profile_ok: true, prices_done: true },
+    photos: photos(["arch", "backdrop", "table"]),
+    packages: [confirmedPackage],
+    travelFeeRule: { free_cities: ["Fremont"], fee_outside_cents: 2000 },
+    serviceArea: { cities: ["Fremont", "Milpitas"] },
+    weekends: { sat: true, sun: true },
+    legalName: "Meena Rao",
+    email: "meena@example.com",
+    emailVerified: true,
+    ageConfirmed: true,
+    whatsappOptIn: true,
+    ...over,
+  };
+}
+
+describe("next question (code decides, flow 05 order)", () => {
+  it.each<[string, Partial<VendorProfile>, string]>([
+    ["a new vendor is asked what they do", {}, "1"],
+    ["then where to see their work", { categories: ["decor"] }, "2"],
+    ["I'll just tell you → name", { categories: ["decor"], sourceChoice: "chat" }, "2b"],
+    ["then city", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena" }, "2c"],
+    ["then the phone code", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538" }, "3"],
+  ])("%s", (_, over, step) => {
+    expect(nextVendorStep({ ...emptyProfile("v1"), ...over }, config).id).toBe(step);
+  });
+
+  it("walks the rest in order, one missing item at a time", () => {
+    const full = readyForTerms();
+    const order: [Partial<VendorProfile>, string][] = [
+      [{ flags: {} }, "4"],
+      [{ photos: [] }, "5"],
+      [{ packages: [] }, "6"],
+      [{ flags: { profile_ok: true } }, "6"],
+      [{ travelFeeRule: null }, "6b"],
+      [{ serviceArea: null }, "7"],
+      [{ weekends: null }, "7"],
+      [{ legalName: null }, "8"],
+      [{ emailVerified: false }, "8e"],
+      [{ ageConfirmed: false }, "8c"],
+      [{ whatsappOptIn: null }, "8c"],
+      [{}, "9"],
+      [{ termsAccepted: true }, "10"],
+      [{ termsAccepted: true, state: "IN_REVIEW", submitted: true }, "11"],
+    ];
+    for (const [over, step] of order) expect(nextVendorStep({ ...full, ...over }, config).id, JSON.stringify(over)).toBe(step);
+  });
+
+  it("asks a vendor who quit after step 4 only for the next missing item", () => {
+    const back = { ...emptyProfile("v1"), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phoneVerified: true, flags: { profile_ok: true } };
+    const step = nextVendorStep(back, config);
+    expect(step.id).toBe("5");
+    expect(step.question).toMatch(/photos/i);
+  });
+
+  it("a vendor outside the launch area is waitlisted", () => {
+    expect(nextVendorStep({ ...emptyProfile("v1"), waitlisted: true }, config).id).toBe("waitlisted");
+  });
+
+  it("a link counts as work proof, so photos can be skipped", () => {
+    expect(nextVendorStep(readyForTerms({ photos: [], hasLink: true, flags: { profile_ok: true, prices_done: true, photos_skipped: true } }), config).id).toBe("9");
+  });
+
+  it("3 photos of the same setup: Mia asks for more and names what kind", () => {
+    const step = nextVendorStep(readyForTerms({ photos: photos(["arch", "arch", "arch"]) }), config);
+    expect(step.id).toBe("5");
+    expect(step.variant).toBe("more_photos");
+    expect(step.question).toMatch(/look quite alike/);
+    expect(photosShowRange(photos(["arch", "arch", "arch"]), config)).toBe(false);
+    expect(photosShowRange(photos(["arch", "arch", "backdrop"]), config)).toBe(true);
+  });
+
+  it("identical files count as one setup even when tagged differently", () => {
+    const same = [
+      { id: "a", sha256: "x", setup: "arch" },
+      { id: "b", sha256: "x", setup: "backdrop" },
+      { id: "c", sha256: "x", setup: "table" },
+    ];
+    expect(photosShowRange(same, config)).toBe(false);
+  });
+
+  it("bakers get the permit question; return-gift makers get theirs; others don't", () => {
+    expect(nextVendorStep(readyForTerms({ categories: ["cakes"] }), config).id).toBe("8a");
+    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_a" }), config)).toMatchObject({ id: "8a", variant: "permit_photo" });
+    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config).id).toBe("9");
+    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_b", documents: [{ kind: "cfo_class_b" }] }), config).id).toBe("9");
+    expect(nextVendorStep(readyForTerms({ categories: ["return_gifts"] }), config)).toMatchObject({ id: "8b", variant: "return_gift" });
+    expect(nextVendorStep(readyForTerms({ categories: ["face_painting"] }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
+    expect(nextVendorStep(readyForTerms({ categories: ["slime_crafts"] }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"] }), config)).toMatchObject({ id: "8b", variant: "jumpers" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: { rents_jumpers: true } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
+  });
+});
+
+describe("Vendor P0 (business-rules §7) and Submit", () => {
+  it("nothing is missing for a complete profile once terms are accepted", () => {
+    expect(missingBeforeTerms(readyForTerms(), config)).toEqual([]);
+    expect(missingBeforeSubmit(readyForTerms({ termsAccepted: true }), config)).toEqual([]);
+  });
+
+  it.each<[string, Partial<VendorProfile>]>([
+    ["legal_name", { legalName: null }],
+    ["display_name", { displayName: null }],
+    ["phone_verified", { phoneVerified: false }],
+    ["email_verified", { emailVerified: false }],
+    ["home_zip", { homeZip: null }],
+    ["service_area", { serviceArea: null }],
+    ["one_priced_service", { packages: [{ ...confirmedPackage, confirmed: false }] }],
+    ["work_proof", { photos: photos(["arch", "backdrop"]) }],
+    ["age_confirmed", { ageConfirmed: false }],
+    ["whatsapp_opt_in", { whatsappOptIn: false }],
+  ])("Submit stays off without %s, and Mia names it", (item, over) => {
+    const p = readyForTerms({ termsAccepted: true, ...over });
+    expect(missingBeforeSubmit(p, config)[0]).toBe(item);
+    expect(nextMissingLabel(p, config)).toBeTruthy();
+  });
+
+  it("terms must be accepted before Submit", () => {
+    expect(missingBeforeSubmit(readyForTerms(), config)).toEqual(["terms_accepted"]);
+  });
+
+  it("bakers need a permit answer (and its photo unless none)", () => {
+    expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"] }), config)).toContain("baker_permit");
+    expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config)).toEqual([]);
+  });
+
+  it("return-gift makers must give minimum order, lead time and venue delivery before Submit", () => {
+    const rg = readyForTerms({ categories: ["return_gifts"] });
+    expect(missingBeforeTerms(rg, config)).toContain("return_gift_details");
+    const done = readyForTerms({ categories: ["return_gifts"], categoryAnswers: { return_gift: { min_qty: 10, lead_days: 7, delivers_to_venue: false } } });
+    expect(missingBeforeTerms(done, config)).toEqual([]);
+  });
+});
+
+describe("the onboarding state machine (data-model.md) with the P0 guard", () => {
+  it("I agree moves to TERMS_ACCEPTED only when P0 is complete", () => {
+    expect(checkTransition("vendor_onboarding", "PROFILE_DRAFT", "TERMS_ACCEPTED", { actor: "vendor", p0Missing: [] })).toEqual({ ok: true });
+    expect(checkTransition("vendor_onboarding", "PROFILE_DRAFT", "TERMS_ACCEPTED", { actor: "vendor", p0Missing: ["legal_name"] })).toEqual({ ok: false, reason: "p0_incomplete:legal_name" });
+  });
+  it("Mia can't tap I agree for the vendor", () => {
+    expect(checkTransition("vendor_onboarding", "PROFILE_DRAFT", "TERMS_ACCEPTED", { actor: "mia", p0Missing: [] }).ok).toBe(false);
+  });
+  it("pre-vetted goes to review only on pass or review, and back to draft on not yet", () => {
+    expect(checkTransition("vendor_onboarding", "PRE_VETTED", "IN_REVIEW", { actor: "system", prevetting: "review" }).ok).toBe(true);
+    expect(checkTransition("vendor_onboarding", "PRE_VETTED", "IN_REVIEW", { actor: "system", prevetting: "not_yet" }).ok).toBe(false);
+    expect(checkTransition("vendor_onboarding", "PRE_VETTED", "PROFILE_DRAFT", { actor: "system", prevetting: "not_yet" }).ok).toBe(true);
+    expect(checkTransition("vendor_onboarding", "PRE_VETTED", "PROFILE_DRAFT", { actor: "system", prevetting: "pass" }).ok).toBe(false);
+  });
+  it("Mia never approves", () => {
+    for (const actor of ["mia", "system", "vendor"] as const) expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor }).ok).toBe(false);
+  });
+});
+
+describe("rate card: the four price rules (business-rules §1.3)", () => {
+  it.each([
+    [{ name: "Garland", priceRule: "flat", baseCents: 32000 }, "$320 flat"],
+    [{ name: "Big arch", priceRule: "flat", baseCents: 35000, capKids: 15 }, "$350 flat, up to 15 kids"],
+    [{ name: "Workshop", priceRule: "tiered", baseCents: 52500, capKids: 15, extraPerKidCents: 1500 }, "$525 up to 15 kids, then $15 per extra kid"],
+    [{ name: "Gift bags", priceRule: "per_head", rateCents: 600 }, "$6 per kid"],
+    [{ name: "Magic show", priceRule: "hourly", rateCents: 12000, minHours: 1.5 }, "$120 an hour, 1.5 hour minimum"],
+  ] as const)("%o reads as %s", (pkg, text) => {
+    expect(checkPackage(pkg)).toMatchObject({ ok: true });
+    expect(describePrice(pkg)).toBe(text);
+  });
+
+  it.each([
+    ["P6 tiered, 18 kids", { name: "x", priceRule: "tiered", baseCents: 52500, capKids: 15, extraPerKidCents: 1500 }, { kids: 18 }, 57000],
+    ["P7 hourly, 1 h asked", { name: "x", priceRule: "hourly", rateCents: 12000, minHours: 1.5 }, { hours: 1 }, 18000],
+    ["P8 per head, 14 kids", { name: "x", priceRule: "per_head", rateCents: 600 }, { kids: 14 }, 8400],
+  ] as const)("%s", (_, pkg, ask, cents) => {
+    expect(examplePriceCents(pkg, ask)).toBe(cents);
+  });
+
+  it.each([
+    [{ name: "x", priceRule: "flat" }, /price/i],
+    [{ name: "x", priceRule: "tiered", baseCents: 50000 }, /how many kids/i],
+    [{ name: "x", priceRule: "per_head" }, /per kid/i],
+    [{ name: "x", priceRule: "hourly", rateCents: 12000 }, /minimum/i],
+    [{ name: "", priceRule: "flat", baseCents: 100 }, /name/i],
+    [{ name: "x", priceRule: "flat", baseCents: -5 }, /price/i],
+    [{ name: "x", priceRule: "flat", baseCents: 12.5 }, /price/i],
+  ] as const)("rejects %o with a reason Mia can say", (pkg, reason) => {
+    const r = checkPackage(pkg);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(reason);
+  });
+
+  it("a price given in chat is the vendor's public price, so the quote guard is clear", () => {
+    expect(publicPriceCents({ name: "x", priceRule: "flat", baseCents: 32000 })).toBe(32000);
+    expect(publicPriceCents({ name: "x", priceRule: "hourly", rateCents: 12000, minHours: 2 })).toBe(12000);
+  });
+});
+
+describe("categories, launch area, links", () => {
+  it("every chip maps to a data-model category", () => {
+    expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decor", "Balloons", "Slime and crafts", "Face painting", "Photography", "Cakes", "Return gifts", "Rentals"]);
+    expect(categoryOf("balloons")).toEqual({ category: "decor", subtype: "balloons" });
+    expect(categoryOf("cakes")).toEqual({ category: "cake", subtype: "cakes" });
+  });
+
+  it.each([
+    ["94538", true],
+    ["94539", true],
+    ["95035", true],
+    ["95123", true],
+    ["94086", true],
+    ["94301", true],
+    ["94103", false],
+    ["90210", false],
+  ])("ZIP %s in the launch area: %s", (zip, inside) => {
+    expect(inLaunchArea(zip, config)).toBe(inside);
+  });
+
+  it.each([
+    ["@petalandpop", { kind: "instagram", url: "https://www.instagram.com/petalandpop" }],
+    ["instagram.com/petalandpop/", { kind: "instagram", url: "https://www.instagram.com/petalandpop" }],
+    ["https://www.facebook.com/PetalAndPop", { kind: "facebook", url: "https://www.facebook.com/PetalAndPop" }],
+    ["petalandpop.com", { kind: "website", url: "https://petalandpop.com" }],
+    ["see https://petalandpop.com/prices thanks", { kind: "website", url: "https://petalandpop.com/prices" }],
+    ["balloon decor", null],
+    ["I do balloons @ parties", null],
+  ])("%s → %o", (text, expected) => {
+    expect(detectSource(text)).toEqual(expected);
+  });
+});
+
+describe("pre-vetting (business-rules §9): pass · flag · fail with evidence; never approves", () => {
+  it("a complete chat profile goes to review: quality and found-elsewhere are founder checks in the alpha", () => {
+    const r = runPrevetting(readyForTerms({ termsAccepted: true }), config);
+    expect(r.overall).toBe("review");
+    for (const c of r.checks) expect(c.evidence.length).toBeGreaterThan(0);
+    expect(r.checks.find((c) => c.name === "priced_service")?.result).toBe("pass");
+    expect(r.checks.find((c) => c.name === "launch_area")?.result).toBe("pass");
+    expect(r.checks.find((c) => c.name === "quality")?.result).toBe("flag");
+  });
+  it("no priced service fails", () => {
+    expect(runPrevetting(readyForTerms({ termsAccepted: true, packages: [] }), config).overall).toBe("not_yet");
+  });
+  it("a baker with no permit is flagged (no cake jobs), not failed", () => {
+    const r = runPrevetting(readyForTerms({ termsAccepted: true, categories: ["cakes"], bakerPermit: "none" }), config);
+    expect(r.checks.find((c) => c.name === "documents")).toMatchObject({ result: "flag", evidence: expect.stringMatching(/no cake jobs/i) });
+  });
+});
+
+describe("terms in plain words, numbers from config", () => {
+  it("states the commission, the payout schedule, the reply time and no direct deals", () => {
+    const t = termsSummary(config);
+    expect(t.join(" ")).toContain(`${config.commission.vendor_pct}%`);
+    expect(t.join(" ")).toContain(`${config.vendor_payouts.first_pct}%`);
+    expect(t.join(" ")).toContain(`${config.vendor_payouts.final_pct}%`);
+    expect(t.join(" ")).toContain(`${config.timers.vendor_reply_window_daytime_minutes / 60} daytime hours`);
+    expect(t.join(" ")).toMatch(/direct deals/i);
+  });
+});

@@ -1,0 +1,48 @@
+// Flow 05: a vendor who stops gets one reminder, about the next missing item only.
+// A scheduled_jobs timer; processDueJobs runs it (tests drive it with a fake clock).
+import { eq, sql } from "drizzle-orm";
+import type { Senders } from "@/adapters";
+import type { Config } from "@/config";
+import type { Database } from "@/db";
+import { vendors } from "@/db/schema";
+import { logFunnel } from "@/intake/funnel";
+import { scheduleJob, type JobHandler } from "@/jobs";
+import { SITE_URL } from "@/site";
+import type { Clock } from "@/time";
+import { loadProfile } from "./load";
+import { nextVendorStep, STEP_NEEDS } from "./steps";
+
+export const REMINDER_JOB = "vendor_onboarding_reminder";
+
+export function reminderHandler(deps: { db: Database; clock: Clock; config: Config; send: Senders }): JobHandler {
+  return async (job) => {
+    if (!job.entityId) return;
+    const p = await loadProfile(deps.db, job.entityId);
+    if (p.submitted || p.waitlisted || !["STARTED", "PROFILE_DRAFT", "TERMS_ACCEPTED"].includes(p.state)) return;
+    const reminders = Number(p.flags.reminders_sent ?? 0);
+    if (reminders >= deps.config.vendor_onboarding.max_reminders) return;
+
+    const [v] = await deps.db.select({ lastActiveAt: vendors.lastActiveAt, contactName: vendors.contactName }).from(vendors).where(eq(vendors.id, p.id));
+    const wait = deps.config.vendor_onboarding.reminder_after_hours * 3_600_000;
+    const quietSince = deps.clock.now().getTime() - v.lastActiveAt.getTime();
+    if (quietSince < wait) {
+      // Still active: look again once they've been quiet long enough.
+      await scheduleJob(deps.db, { kind: REMINDER_JOB, entity: "vendor", entityId: p.id, runAt: new Date(v.lastActiveAt.getTime() + wait) });
+      return;
+    }
+
+    const step = nextVendorStep(p, deps.config);
+    const next = STEP_NEEDS[step.id];
+    const hi = v.contactName ? `Hi ${v.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
+    const body = `${hi} Your profile is nearly ready. Next I just need ${next}. Pick up where you left off: ${SITE_URL}/vendor`;
+    if (p.phoneVerified && p.phone) await deps.send.sms({ to: p.phone, template: "vendor_onboarding_reminder", body });
+    else if (p.emailVerified && p.email) await deps.send.email({ to: p.email, template: "vendor_onboarding_reminder", subject: "Your MastiPop profile is nearly ready", body });
+    else return; // no confirmed way to reach them yet
+
+    await deps.db
+      .update(vendors)
+      .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ reminders_sent: reminders + 1 })}::jsonb` })
+      .where(eq(vendors.id, p.id));
+    await logFunnel(deps.db, { sessionId: p.id, event: "vonb_drop", step: step.id, props: { last_step: step.id }, source: "server", at: deps.clock.now() });
+  };
+}

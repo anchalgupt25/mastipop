@@ -186,5 +186,15 @@ Collected at first accept, before the booking is confirmed: payout details (Zell
 ## 8. Vendor onboarding status
 STARTED → PROFILE_DRAFT → TERMS_ACCEPTED → PRE_VETTED (Pass · Review · Not yet) → IN_REVIEW → APPROVED · NEEDS_INFO · DECLINED → ACTIVE (first job accepted). See `data-model.md`.
 
+### 8.1 Onboarding numbers (slice 2, `config.vendor_onboarding`)
+| Rule | Value |
+|---|---|
+| Terms version recorded with I agree | `2026-11-18` |
+| The one reminder after a quiet spell | 24 h after the last activity, at most 1 |
+| Largest photo or document | 3.9 MB per file (photos are resized on the phone first; Vercel's request limit is 4.5 MB) |
+| Photos showing range | 3+ photos with at least 2 different setups (identical files count once) |
+| Launch area | ZIP prefixes in config (South Bay list, ⚠️ R10); outside it the profile is saved and waitlisted |
+| Travel fee | `{free_cities?, free_miles?, fee_outside_cents?}`, e.g. free inside Fremont, $20 outside |
+
 ## 9. Pre-vetting minimums (Mia's Pass)
 At least one complete service with a price; at least 3 photos per service showing some range; no unexplained photos found elsewhere online; Mia's quality average ≥ 3 of 5; quote not above the vendor's public price; category documents in place (bakers: CFO Class A or B, or a retail permit; jumpers: liability insurance; face paint: cosmetic-grade; slime: borax-free); inside the launch area; terms accepted. **Mia never approves. The founder does.**

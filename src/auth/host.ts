@@ -1,7 +1,7 @@
 // Host sign-in (flow 06 § Hosts): 6-digit email codes, single-use invite links, device sessions.
 // Codes and tokens are stored only as keyed hashes. Every number comes from config.auth.
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { hmac, newCode, newToken, sameHash } from "./crypto";
 import type { Senders } from "@/adapters";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
@@ -15,22 +15,8 @@ export interface AuthDeps {
   config: Config;
 }
 
-function secret(): string {
-  const s = process.env.AUTH_SECRET;
-  if (s && s.length >= 32) return s;
-  if (process.env.NODE_ENV === "production" && !process.env.VITEST) throw new Error("AUTH_SECRET must be set (32+ characters) in production");
-  return "dev-only-auth-secret-not-for-production-use";
-}
-
-const hmac = (value: string) => createHmac("sha256", secret()).update(value).digest("hex");
 const minutes = (n: number) => n * 60_000;
 const normaliseEmail = (e: string) => e.trim().toLowerCase();
-
-function sameHash(a: string, b: string) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 async function upsertVerifiedHost(db: Database, email: string, at: Date, name?: string): Promise<string> {
   const [existing] = await db.select({ id: hosts.id }).from(hosts).where(sql`lower(${hosts.email}) = ${email}`);
@@ -77,7 +63,7 @@ export async function sendEmailCode(deps: AuthDeps, input: { email: string; ip: 
     .where(and(eq(emailCodes.ip, input.ip), gt(emailCodes.createdAt, hourAgo)));
   if (byEmail >= a.otp_max_sends_per_hour || byIp >= a.otp_max_sends_per_hour) return { status: "rate_limited" };
 
-  const code = String(randomInt(0, 10 ** a.otp_digits)).padStart(a.otp_digits, "0");
+  const code = newCode(a.otp_digits);
   await deps.db
     .update(emailCodes)
     .set({ invalidatedAt: now })
@@ -139,8 +125,6 @@ export async function verifyEmailCode(deps: AuthDeps, input: { email: string; co
 }
 
 // ---------- invite and resume links ----------
-
-const newToken = () => randomBytes(32).toString("base64url");
 
 export async function createInviteLink(
   deps: Pick<AuthDeps, "db" | "clock" | "config">,

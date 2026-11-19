@@ -1,0 +1,279 @@
+// Flow 05 against the local database: the "I'll just tell you" path completes P0 by conversation
+// alone, transition() guards "I agree", resume asks only the next item, one reminder with a fake clock.
+import { afterAll, describe, expect, it } from "vitest";
+import { and, eq } from "drizzle-orm";
+import { MemoryOutbox, createSenders } from "@/adapters";
+import { config } from "@/config";
+import { funnelEvents, opsFlags, prevettingReports, scheduledJobs, transitions, vendorPackages, vendorServices, vendorSources, vendors } from "@/db/schema";
+import { processDueJobs } from "@/jobs";
+import { FakeModelProvider, MemoryModelLog } from "@/mia";
+import { transition, InvalidTransitionError } from "@/state/transition";
+import { FakeClock } from "@/time";
+import { MemoryMediaStore } from "@/vendor/media";
+import {
+  addDocument,
+  addPhoto,
+  agreeTerms,
+  chooseSource,
+  confirmPackage,
+  confirmTicks,
+  createVendor,
+  getOnboarding,
+  markVerified,
+  saveVendorField,
+  savePackage,
+  setFlag,
+  submitForReview,
+} from "@/vendor/onboarding";
+import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
+import { testDb } from "./db";
+
+const { db, close } = testDb();
+afterAll(close);
+
+let n = 0;
+const phone = () => `+1555${String(Date.now()).slice(-5)}${String(n++).padStart(2, "0")}`;
+const jpeg = (seed: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...Array.from({ length: 64 }, (_, i) => (seed * 31 + i) % 256)]);
+const pdf = () => new TextEncoder().encode("%PDF-1.4 permit");
+
+function setup(setups: string[] = ["balloon arch", "backdrop", "table styling", "outdoor arch"]) {
+  const clock = new FakeClock(new Date("2026-11-18T18:00:00Z"));
+  const model = new FakeModelProvider({ "photo.tag": setups.map((s) => ({ text: JSON.stringify({ setup: s, place: "indoor" }) })) });
+  const deps = { db, clock, config, media: new MemoryMediaStore(), model: { provider: model, log: new MemoryModelLog() } };
+  return { deps, clock };
+}
+
+/** A decorator like the first pilot vendor, all by chat: four flat packages, free inside Fremont, $20 outside. */
+async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { categories?: string[]; photos?: number } = {}) {
+  const id = await createVendor(deps);
+  await saveVendorField(deps, id, "categories", opts.categories ?? ["balloons", "decor"]);
+  await chooseSource(deps, id, { choice: "chat" });
+  await saveVendorField(deps, id, "contact_name", "Meena Rao");
+  await saveVendorField(deps, id, "business_name", "Example Balloons");
+  await saveVendorField(deps, id, "city", "Fremont");
+  await saveVendorField(deps, id, "home_zip", "94538");
+  await markVerified(deps, id, "sms", phone());
+  await setFlag(deps, id, "profile_ok");
+  for (let i = 0; i < (opts.photos ?? 3); i++) await addPhoto(deps, id, { bytes: jpeg(i + 1), ownWork: true });
+  const chip = (opts.categories ?? ["balloons"])[0];
+  for (const [name, price] of [["Classic", 32000], ["Garden", 38000], ["Grand", 45000], ["Royal", 50400]] as const) {
+    const r = await savePackage(deps, id, { category: chip, name, priceRule: "flat", baseCents: price });
+    expect(r.ok, r.ok ? "" : r.reason).toBe(true);
+    await confirmPackage(deps, id, r.packageId!);
+  }
+  await setFlag(deps, id, "prices_done");
+  return id;
+}
+
+async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) {
+  await saveVendorField(deps, id, "travel_fee_rule", { free_cities: ["Fremont"], fee_outside_cents: 2000 });
+  await saveVendorField(deps, id, "service_area", { cities: ["Fremont", "Milpitas", "San Jose"] });
+  await saveVendorField(deps, id, "weekends", { sat: true, sun: true });
+  await saveVendorField(deps, id, "legal_name", "Meena Rao");
+  await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
+  await confirmTicks(deps, id, { age: true, whatsapp: true });
+}
+
+describe("the I'll just tell you path", () => {
+  it("completes P0 by conversation alone, then terms, Submit and review", async () => {
+    const { deps } = setup();
+    const id = await throughPrices(deps);
+    await throughTicks(deps, id);
+
+    let s = await getOnboarding(deps, id);
+    expect(s.step.id).toBe("9");
+    expect(s.nextMissing).toBe("your OK to the partner terms");
+    expect(s.profile.displayName).toBe("Meena R.");
+
+    // The rate card is stored in the 7a shape: one service, four flat packages, public price = quote.
+    const pk = await db
+      .select({ name: vendorPackages.name, rule: vendorPackages.priceRule, base: vendorPackages.baseCents, pub: vendorPackages.publicPriceCents })
+      .from(vendorPackages)
+      .innerJoin(vendorServices, eq(vendorPackages.serviceId, vendorServices.id))
+      .where(eq(vendorServices.vendorId, id));
+    expect(pk.map((p) => p.base)).toEqual([32000, 38000, 45000, 50400]);
+    expect(pk.every((p) => p.rule === "flat" && p.pub === p.base)).toBe(true);
+    const [v] = await db.select({ travel: vendors.travelFeeRule }).from(vendors).where(eq(vendors.id, id));
+    expect(v.travel).toEqual({ free_cities: ["Fremont"], fee_outside_cents: 2000 });
+
+    expect((await agreeTerms(deps, id)).ok).toBe(true);
+    s = await getOnboarding(deps, id);
+    expect(s.profile.state).toBe("TERMS_ACCEPTED");
+    expect(s.step.id).toBe("10");
+
+    const sub = await submitForReview(deps, id);
+    expect(sub.ok).toBe(true);
+    expect(sub.report?.overall).toBe("review");
+    expect(sub.profile.state).toBe("IN_REVIEW");
+    expect(sub.step.id).toBe("11");
+
+    const log = await db.select({ from: transitions.fromState, to: transitions.toState, actor: transitions.actor }).from(transitions).where(eq(transitions.entityId, id));
+    expect(log.map((t) => `${t.from}>${t.to}:${t.actor}`)).toEqual([
+      "STARTED>PROFILE_DRAFT:vendor",
+      "PROFILE_DRAFT>TERMS_ACCEPTED:vendor",
+      "TERMS_ACCEPTED>PRE_VETTED:mia",
+      "PRE_VETTED>IN_REVIEW:system",
+    ]);
+    const [report] = await db.select().from(prevettingReports).where(eq(prevettingReports.vendorId, id));
+    expect(report.checks.every((c) => ["pass", "flag", "fail"].includes(c.result) && c.evidence)).toBe(true);
+    expect(await db.select().from(opsFlags).where(and(eq(opsFlags.entityId, id), eq(opsFlags.kind, "vendor_review")))).toHaveLength(1);
+    const events = await db.select({ e: funnelEvents.event }).from(funnelEvents).where(eq(funnelEvents.sessionId, id));
+    expect(events.map((e) => e.e)).toEqual(expect.arrayContaining(["vonb_start", "vonb_source", "vonb_step", "vonb_submit"]));
+  });
+
+  it("I agree is rejected by transition() itself while P0 is incomplete", async () => {
+    const { deps } = setup();
+    const id = await throughPrices(deps);
+    const r = await agreeTerms(deps, id);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(/travel for parties/);
+    const [v] = await db.select({ version: vendors.version }).from(vendors).where(eq(vendors.id, id));
+    await expect(transition(db, { entity: "vendor", id, to: "TERMS_ACCEPTED", actor: "vendor", expectedVersion: v.version })).rejects.toThrow(InvalidTransitionError);
+    await expect(transition(db, { entity: "vendor", id, to: "TERMS_ACCEPTED", actor: "vendor", expectedVersion: v.version })).rejects.toThrow(/p0_incomplete:service_area/);
+  });
+
+  it("Submit stays off and names the single next missing item", async () => {
+    const { deps } = setup();
+    const id = await throughPrices(deps);
+    const r = await submitForReview(deps, id);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("I still need where you travel for parties.");
+    expect(r.nextMissing).toBe("where you travel for parties");
+  });
+
+  it("a vendor who quits after step 4 is asked only for the next missing item on return", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await saveVendorField(deps, id, "categories", ["face_painting"]);
+    await chooseSource(deps, id, { choice: "chat" });
+    await saveVendorField(deps, id, "contact_name", "Asha");
+    await saveVendorField(deps, id, "city", "San Jose");
+    await saveVendorField(deps, id, "home_zip", "95123");
+    await markVerified(deps, id, "sms", phone());
+    await setFlag(deps, id, "profile_ok");
+    // …later, on another visit:
+    const back = await getOnboarding(deps, id);
+    expect(back.step.id).toBe("5");
+    expect(back.step.question).toMatch(/photos/);
+  });
+
+  it("rejects a bad value with a reason, and saves nothing", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    const r = await saveVendorField(deps, id, "home_zip", "9453");
+    expect(r).toMatchObject({ ok: false, reason: "Please share a 5-digit ZIP." });
+    const p = await savePackage(deps, id, { category: "balloons", name: "x", priceRule: "tiered", baseCents: 50000 });
+    expect(p.ok).toBe(false);
+  });
+
+  it("a vendor outside the launch area is saved and waitlisted", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await saveVendorField(deps, id, "categories", ["cakes"]);
+    await chooseSource(deps, id, { choice: "chat" });
+    await saveVendorField(deps, id, "contact_name", "Rita");
+    await saveVendorField(deps, id, "city", "San Francisco");
+    const s = await saveVendorField(deps, id, "home_zip", "94103");
+    expect(s.step.id).toBe("waitlisted");
+    expect(await db.select().from(opsFlags).where(and(eq(opsFlags.entityId, id), eq(opsFlags.kind, "vendor_outside_launch_area")))).toHaveLength(1);
+  });
+
+  it("@petalandpop is saved as an Instagram source, queued for reading", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await saveVendorField(deps, id, "categories", ["balloons"]);
+    const s = await chooseSource(deps, id, { choice: "link", link: "@petalandpop" });
+    expect(s.ok).toBe(true);
+    expect(s.profile.hasLink).toBe(true);
+    const [src] = await db.select().from(vendorSources).where(eq(vendorSources.vendorId, id));
+    expect(src).toMatchObject({ kind: "instagram", urlOrFile: "https://www.instagram.com/petalandpop", status: "queued" });
+  });
+});
+
+describe("photos", () => {
+  it("3 photos of the same setup: Mia asks for more before Submit", async () => {
+    const { deps } = setup(["balloon arch", "balloon arch", "balloon arch", "backdrop"]);
+    const id = await throughPrices(deps);
+    await setFlag(deps, id, "prices_done");
+    let s = await getOnboarding(deps, id);
+    expect(s.step).toMatchObject({ id: "5", variant: "more_photos" });
+    expect(s.step.question).toMatch(/backdrop or an outdoor setup/);
+    await addPhoto(deps, id, { bytes: jpeg(99), ownWork: true });
+    s = await getOnboarding(deps, id);
+    expect(s.step.id).toBe("6b");
+  });
+
+  it("refuses a photo without the own-work tick, a non-image, or a repeat", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    expect((await addPhoto(deps, id, { bytes: jpeg(1), ownWork: false })).ok).toBe(false);
+    expect((await addPhoto(deps, id, { bytes: new TextEncoder().encode("hello"), ownWork: true })).ok).toBe(false);
+    expect((await addPhoto(deps, id, { bytes: jpeg(1), ownWork: true })).ok).toBe(true);
+    expect((await addPhoto(deps, id, { bytes: jpeg(1), ownWork: true })).ok).toBe(false);
+  });
+});
+
+describe("category asks", () => {
+  it("a baker with no permit can finish the profile; pre-vetting flags no cake jobs", async () => {
+    const { deps } = setup(["cake", "cupcakes", "cake table"]);
+    const id = await throughPrices(deps, { categories: ["cakes"] });
+    await throughTicks(deps, id);
+    expect((await getOnboarding(deps, id)).step.id).toBe("8a");
+    await saveVendorField(deps, id, "baker_permit", "none");
+    await agreeTerms(deps, id);
+    const sub = await submitForReview(deps, id);
+    expect(sub.profile.state).toBe("IN_REVIEW");
+    expect(sub.report?.checks.find((c) => c.name === "documents")?.evidence).toMatch(/no cake jobs/i);
+  });
+
+  it("a Class B baker adds a permit photo before terms", async () => {
+    const { deps } = setup(["cake", "cupcakes", "cake table"]);
+    const id = await throughPrices(deps, { categories: ["cakes"] });
+    await throughTicks(deps, id);
+    await saveVendorField(deps, id, "baker_permit", "cfo_class_b");
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "8a", variant: "permit_photo" });
+    await addDocument(deps, id, { kind: "cfo_class_b", bytes: pdf() });
+    expect((await getOnboarding(deps, id)).step.id).toBe("9");
+  });
+
+  it("a return-gift maker gives minimum order, lead time and venue delivery before Submit", async () => {
+    const { deps } = setup(["gift bags", "favour boxes", "name tags"]);
+    const id = await throughPrices(deps, { categories: ["return_gifts"] });
+    await throughTicks(deps, id);
+    expect((await agreeTerms(deps, id)).ok).toBe(false);
+    await saveVendorField(deps, id, "return_gift", { min_qty: 10, lead_days: 7, delivers_to_venue: false, made_to_theme: true, generic: true });
+    expect((await agreeTerms(deps, id)).ok).toBe(true);
+  });
+});
+
+describe("the one reminder (fake clock)", () => {
+  it("is sent once after a quiet day, about the next missing item only", async () => {
+    const { deps, clock } = setup();
+    const id = await createVendor(deps);
+    await saveVendorField(deps, id, "categories", ["balloons"]);
+    await chooseSource(deps, id, { choice: "chat" });
+    await saveVendorField(deps, id, "contact_name", "Meena Rao");
+    await saveVendorField(deps, id, "city", "Fremont");
+    await saveVendorField(deps, id, "home_zip", "94538");
+    const num = phone();
+    await markVerified(deps, id, "sms", num);
+
+    const outbox = new MemoryOutbox();
+    const handler = reminderHandler({ db, clock, config, send: createSenders({ mode: "log", outbox }) });
+    const run = () => processDueJobs(db, { clock, handlers: { [REMINDER_JOB]: handler }, kinds: [REMINDER_JOB] });
+
+    clock.advanceMinutes(config.vendor_onboarding.reminder_after_hours * 60 + 1);
+    await run();
+    const mine = outbox.items.filter((m) => m.to === num);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ channel: "sms", template: "vendor_onboarding_reminder" });
+    expect(mine[0].body).toContain("Next I just need a quick check of your profile.");
+
+    clock.advanceMinutes(config.vendor_onboarding.reminder_after_hours * 60 * 3);
+    await db.insert(scheduledJobs).values({ kind: REMINDER_JOB, entity: "vendor", entityId: id, runAt: clock.now() });
+    await run();
+    expect(outbox.items.filter((m) => m.to === num)).toHaveLength(1);
+    const drops = await db.select().from(funnelEvents).where(and(eq(funnelEvents.sessionId, id), eq(funnelEvents.event, "vonb_drop")));
+    expect(drops).toHaveLength(1);
+  });
+});

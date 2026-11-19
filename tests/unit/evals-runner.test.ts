@@ -6,7 +6,7 @@ describe("eval runner", () => {
   it("loads every suite in evals/ and every case has a unique id", () => {
     const suites = loadSuites(join(__dirname, "../../evals"));
     expect(suites.map((s) => s.name).sort()).toEqual(
-      ["host_extraction", "host_next_step", "package_fit", "photo_check_faithful", "safety", "source_detect", "vendor_classify"].sort(),
+      ["host_extraction", "host_next_step", "package_fit", "photo_check_faithful", "safety", "source_detect", "vendor_classify", "vendor_extraction", "vendor_next_step"].sort(),
     );
     for (const s of suites) {
       const ids = s.cases.map((c) => c.id);

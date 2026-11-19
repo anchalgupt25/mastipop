@@ -1,0 +1,966 @@
+"use client";
+// The vendor onboarding chat (flow 05): Mia's messages, one small form for the current step, and a text
+// box that's always open. Forms save through code; typed messages go to Mia. Commitments are buttons.
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  agreeAction,
+  confirmPackageAction,
+  confirmTicksAction,
+  loadVendor,
+  markDone,
+  pickSource,
+  removePackageAction,
+  removePhotoAction,
+  saveAnswers,
+  savePackageAction,
+  saveProfileAction,
+  sendCode,
+  sendVendorMessage,
+  submitAction,
+  uploadDocument,
+  uploadPhotos,
+  uploadRateCard,
+  verifyCode,
+  type VendorView,
+} from "@/app/vendor/actions";
+import { VENDOR_CHIPS } from "@/vendor/categories";
+
+type Run = (fn: () => Promise<VendorView>) => void;
+type Save = (answers: { field: string; value: unknown }[], label: string) => void;
+interface WidgetProps {
+  view: VendorView;
+  busy: boolean;
+  run: Run;
+  save: Save;
+}
+
+const toCents = (s: string) => {
+  const n = Number(String(s).replace(/[$,\s]/g, ""));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+};
+const toInt = (s: string) => {
+  const n = Number(s);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: number; minPhotos: number }) {
+  const [view, setView] = useState<VendorView | null>(null);
+  const [pending, start] = useTransition();
+  const [text, setText] = useState("");
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    start(async () => setView(await loadVendor()));
+  }, []);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [view?.messages.length, view?.step.id]);
+
+  const run: Run = (fn) => start(async () => setView(await fn()));
+  const save: Save = (answers, label) => run(() => saveAnswers(answers, label));
+
+  if (!view) {
+    return (
+      <main className="plan-main">
+        <p className="plan-loading" role="status">
+          Opening your chat with Mia…
+        </p>
+      </main>
+    );
+  }
+
+  const typing = !["11", "waitlisted"].includes(view.step.id);
+  return (
+    <>
+      <div className="vmeter">
+        <p>Almost ready for jobs</p>
+        <div className="vmeter-bar" role="progressbar" aria-label="Almost ready for jobs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}>
+          <div style={{ width: `${Math.round(view.progress * 100)}%` }} />
+        </div>
+      </div>
+      <main className="plan-main">
+        <ol className="plan-log" aria-live="polite" aria-label="Conversation with Mia">
+          {view.messages.map((m, i) => (
+            <li key={i} className={m.from === "mia" ? "bubble mia" : "bubble me"}>
+              <span className="sr-only">{m.from === "mia" ? "Mia: " : "You: "}</span>
+              {m.text}
+            </li>
+          ))}
+          {pending && (
+            <li className="bubble mia typing" aria-label="Mia is typing">
+              <i />
+              <i />
+              <i />
+            </li>
+          )}
+        </ol>
+        <div ref={endRef} />
+        {view.notice && (
+          <p className="fine" role="status">
+            {view.notice}
+          </p>
+        )}
+        {view.error && (
+          <p className="plan-error" role="alert">
+            {view.error}
+          </p>
+        )}
+        <section className="plan-widget" aria-label="Your answer">
+          <StepWidget view={view} busy={pending} run={run} save={save} codeTtlMinutes={codeTtlMinutes} minPhotos={minPhotos} />
+        </section>
+        {typing && (
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const t = text.trim();
+              if (!t || pending) return;
+              setText("");
+              run(() => sendVendorMessage(t));
+            }}
+          >
+            <label htmlFor="vendor-text" className="sr-only">
+              Message Mia
+            </label>
+            <input id="vendor-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type anything to Mia…" autoComplete="off" maxLength={1000} />
+            <button type="submit" disabled={pending || !text.trim()}>
+              Send
+            </button>
+          </form>
+        )}
+      </main>
+    </>
+  );
+}
+
+function Chip({ children, onClick, pressed, disabled }: { children: React.ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean }) {
+  return (
+    <button type="button" className="chip" aria-pressed={pressed} onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+
+function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: number }) {
+  const { view, busy, run, save } = props;
+  switch (view.step.widget) {
+    case "categories":
+      return <Categories {...props} />;
+    case "source":
+      return <Source {...props} />;
+    case "name":
+      return <NameForm {...props} />;
+    case "city":
+      return <CityForm {...props} />;
+    case "phone":
+      return <CodeForm {...props} channel="sms" />;
+    case "email":
+      return <CodeForm {...props} channel="email" />;
+    case "profile":
+      return <ProfileForm {...props} />;
+    case "photos":
+      return <Photos {...props} />;
+    case "rate_card":
+      return <RateCard {...props} />;
+    case "travel_fee":
+      return <TravelFee {...props} />;
+    case "area":
+      return <Area {...props} />;
+    case "legal_name":
+      return (
+        <OneField
+          id="legal"
+          label="Full legal name (private)"
+          busy={busy}
+          initial=""
+          button="Save"
+          onSave={(v) => save([{ field: "legal_name", value: v }], `My legal name is ${v}.`)}
+          autoComplete="name"
+        />
+      );
+    case "checkboxes":
+      return <Ticks {...props} />;
+    case "permit":
+      return <Permit {...props} />;
+    case "category_ask":
+      return <CategoryAsk {...props} />;
+    case "terms":
+      return (
+        <div className="stack">
+          <ul className="terms">
+            {view.terms.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <button type="button" className="primary" disabled={busy} onClick={() => run(agreeAction)}>
+            I agree
+          </button>
+        </div>
+      );
+    case "preview":
+      return <Preview {...props} />;
+    case "done":
+    case "waitlisted":
+      return (
+        <div className="done-card">
+          <h2>{view.step.widget === "done" ? "Thanks, you're all set for now" : "Saved"}</h2>
+          <p>{view.step.question}</p>
+        </div>
+      );
+  }
+}
+
+function Categories({ busy, save }: WidgetProps) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  return (
+    <fieldset>
+      <legend>Pick all that fit.</legend>
+      <div className="chips">
+        {VENDOR_CHIPS.map((c) => (
+          <Chip key={c.id} pressed={picked.includes(c.id)} onClick={() => toggle(c.id)} disabled={busy}>
+            {c.label}
+          </Chip>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !picked.length}
+        onClick={() => save([{ field: "categories", value: picked }], `I do ${VENDOR_CHIPS.filter((c) => picked.includes(c.id)).map((c) => c.label.toLowerCase()).join(", ")}.`)}
+      >
+        Continue
+      </button>
+    </fieldset>
+  );
+}
+
+function Source({ busy, run }: WidgetProps) {
+  const [link, setLink] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className="stack">
+      <label htmlFor="src-link">Instagram, Facebook page or website</label>
+      <div className="row">
+        <input id="src-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="@yourbusiness or yoursite.com" autoComplete="url" />
+        <button type="button" className="primary" disabled={busy || !link.trim()} onClick={() => run(() => pickSource("link", link))}>
+          Save
+        </button>
+      </div>
+      <div className="chips">
+        <Chip onClick={() => fileRef.current?.click()} disabled={busy}>
+          Send my rate card
+        </Chip>
+        <Chip onClick={() => run(() => pickSource("photos"))} disabled={busy}>
+          Add a few photos
+        </Chip>
+        <Chip onClick={() => run(() => pickSource("chat"))} disabled={busy}>
+          I&apos;ll just tell you
+        </Chip>
+      </div>
+      <label htmlFor="ratecard-file" className="sr-only">
+        Rate card photo or PDF
+      </label>
+      <input
+        ref={fileRef}
+        id="ratecard-file"
+        type="file"
+        accept="image/*,application/pdf"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const fd = new FormData();
+          fd.set("file", f);
+          run(() => uploadRateCard(fd));
+        }}
+      />
+    </div>
+  );
+}
+
+function OneField({ id, label, initial, button, busy, onSave, autoComplete, inputMode }: { id: string; label: string; initial: string; button: string; busy: boolean; onSave: (v: string) => void; autoComplete?: string; inputMode?: "numeric" | "email" | "tel" }) {
+  const [v, setV] = useState(initial);
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim()) onSave(v.trim());
+      }}
+    >
+      <label htmlFor={id}>{label}</label>
+      <input id={id} value={v} onChange={(e) => setV(e.target.value)} autoComplete={autoComplete} inputMode={inputMode} />
+      <button type="submit" className="primary" disabled={busy || !v.trim()}>
+        {button}
+      </button>
+    </form>
+  );
+}
+
+function NameForm({ busy, save }: WidgetProps) {
+  const [name, setName] = useState("");
+  const [biz, setBiz] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const answers: { field: string; value: unknown }[] = [{ field: "contact_name", value: name.trim() }];
+        if (biz.trim()) answers.push({ field: "business_name", value: biz.trim() });
+        save(answers, biz.trim() ? `I'm ${name.trim()}, of ${biz.trim()}.` : `I'm ${name.trim()}.`);
+      }}
+    >
+      <label htmlFor="v-name">Your name</label>
+      <input id="v-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+      <label htmlFor="v-biz">
+        Business name <span className="opt">(if you have one)</span>
+      </label>
+      <input id="v-biz" value={biz} onChange={(e) => setBiz(e.target.value)} autoComplete="organization" />
+      <button type="submit" className="primary" disabled={busy || !name.trim()}>
+        Continue
+      </button>
+    </form>
+  );
+}
+
+function CityForm({ busy, save }: WidgetProps) {
+  const [city, setCity] = useState("");
+  const [zip, setZip] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(
+          [
+            { field: "city", value: city.trim() },
+            { field: "home_zip", value: zip.trim() },
+          ],
+          `I work from ${city.trim()}, ${zip.trim()}.`,
+        );
+      }}
+    >
+      <div className="grid2">
+        <label>
+          City
+          <input value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" />
+        </label>
+        <label>
+          Home ZIP
+          <input value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" maxLength={5} autoComplete="postal-code" />
+        </label>
+      </div>
+      <button type="submit" className="primary" disabled={busy || !city.trim() || !/^\d{5}$/.test(zip.trim())}>
+        Continue
+      </button>
+    </form>
+  );
+}
+
+function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { channel: "sms" | "email"; codeTtlMinutes: number }) {
+  const [to, setTo] = useState("");
+  const [code, setCode] = useState("");
+  const [via, setVia] = useState(channel);
+  const sent = view.code && view.code.channel === via ? view.code : null;
+  if (!sent) {
+    return (
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => sendCode(via, to));
+        }}
+      >
+        <label htmlFor="code-to">{via === "sms" ? "Mobile number" : "Email"}</label>
+        <input
+          id="code-to"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          inputMode={via === "sms" ? "tel" : "email"}
+          autoComplete={via === "sms" ? "tel" : "email"}
+          placeholder={via === "sms" ? "(408) 555-0142" : "you@example.com"}
+        />
+        <button type="submit" className="primary" disabled={busy || !to.trim()}>
+          Send me a code
+        </button>
+        {channel === "sms" && via === "sms" && (
+          <button type="button" className="linkish" onClick={() => setVia("email")}>
+            Use email instead
+          </button>
+        )}
+      </form>
+    );
+  }
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => verifyCode(sent.channel, sent.to, code));
+      }}
+    >
+      <p className="hint">
+        {sent.channel === "sms" ? "I texted" : "I emailed"} a 6-digit code to {sent.shownAs}. It works for {codeTtlMinutes} minutes.
+      </p>
+      {view.devCode && <p className="fine">Test build only, nothing was sent. Your code is {view.devCode}.</p>}
+      <label htmlFor="code">6-digit code</label>
+      <input id="code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
+      <button type="submit" className="primary" disabled={busy || code.trim().length !== 6}>
+        Confirm
+      </button>
+      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => sendCode(sent.channel, sent.to))}>
+        Resend
+      </button>
+    </form>
+  );
+}
+
+function ProfileForm({ view, busy, run }: WidgetProps) {
+  const p = view.profile;
+  const [display, setDisplay] = useState(p.displayName ?? "");
+  const [biz, setBiz] = useState(p.businessName ?? "");
+  const [bio, setBio] = useState(p.bio ?? "");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveProfileAction({ displayName: display, businessName: biz, bio }));
+      }}
+    >
+      <p className="fine">{[p.categories.map((c) => c.label).join(", "), p.city].filter(Boolean).join(" · ")}</p>
+      <label htmlFor="p-display">Name parents see</label>
+      <input id="p-display" value={display} onChange={(e) => setDisplay(e.target.value)} />
+      <label htmlFor="p-biz">
+        Business name <span className="opt">(optional)</span>
+      </label>
+      <input id="p-biz" value={biz} onChange={(e) => setBiz(e.target.value)} />
+      <label htmlFor="p-bio">
+        A line about your work <span className="opt">(optional)</span>
+      </label>
+      <textarea id="p-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={400} />
+      <button type="submit" className="primary" disabled={busy || !display.trim()}>
+        Looks good
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Redraws a photo at most 2000 px on its long side as a JPEG. That keeps uploads small enough for one
+ * request and drops the camera's location data. If the browser can't read the file (some HEIC), the
+ * original is sent and the server decides.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
+function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: number }) {
+  const [own, setOwn] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className="stack">
+      {view.photos.length > 0 && (
+        <ul className="photo-grid" aria-label="Your photos">
+          {view.photos.map((ph, i) => (
+            <li key={ph.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the app */}
+              <img src={ph.url} alt={`Your photo ${i + 1}`} />
+              <button type="button" onClick={() => run(() => removePhotoAction(ph.id))} disabled={busy} aria-label={`Remove photo ${i + 1}`}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="fine">
+        {view.photos.length} of at least {minPhotos} added.
+      </p>
+      <label className="check">
+        <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+        These are photos of my own work, and MastiPop may show them to parents.
+      </label>
+      <label htmlFor="photo-files" className="sr-only">
+        Choose photos
+      </label>
+      <input
+        ref={fileRef}
+        id="photo-files"
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []).slice(0, 12);
+          e.target.value = "";
+          if (!files.length) return;
+          // One photo per request, resized on the phone first (and without its location data).
+          run(async () => {
+            let last: VendorView | null = null;
+            for (const f of files) {
+              const fd = new FormData();
+              fd.append("photos", await shrinkPhoto(f));
+              if (own) fd.set("own_work", "on");
+              last = await uploadPhotos(fd);
+            }
+            return last!;
+          });
+        }}
+      />
+      <button type="button" className="primary" disabled={busy || !own} onClick={() => fileRef.current?.click()}>
+        Add photos
+      </button>
+      {view.profile.hasLink && (
+        <button type="button" className="linkish" disabled={busy} onClick={() => run(() => markDone("photos_skipped", "My link shows my work. I'll skip photos for now."))}>
+          Skip, my link shows my work
+        </button>
+      )}
+    </div>
+  );
+}
+
+const RULE_LABELS: Record<string, string> = { flat: "One price", tiered: "Base price, then per extra kid", per_head: "Price per kid", hourly: "Per hour" };
+
+function RateCard({ view, busy, run }: WidgetProps) {
+  const cats = view.profile.categories;
+  const [category, setCategory] = useState(cats[0]?.id ?? "");
+  const [name, setName] = useState("");
+  const [includes, setIncludes] = useState("");
+  const [rule, setRule] = useState("flat");
+  const [price, setPrice] = useState("");
+  const [cap, setCap] = useState("");
+  const [extra, setExtra] = useState("");
+  const [minHours, setMinHours] = useState("");
+  const reset = () => {
+    setName("");
+    setIncludes("");
+    setPrice("");
+    setCap("");
+    setExtra("");
+    setMinHours("");
+  };
+  const add = () => {
+    const money = toCents(price);
+    const pkg = {
+      category,
+      name: name.trim(),
+      includes: includes.trim() || null,
+      priceRule: rule,
+      ...(rule === "flat" || rule === "tiered" ? { baseCents: money } : { rateCents: money }),
+      ...(cap ? { capKids: toInt(cap) } : {}),
+      ...(rule === "tiered" ? { extraPerKidCents: toCents(extra) ?? (extra.trim() === "0" ? 0 : null) } : {}),
+      ...(rule === "hourly" ? { minHours: Number(minHours) || null } : {}),
+    };
+    run(async () => {
+      const v = await savePackageAction(pkg);
+      if (!v.error) reset();
+      return v;
+    });
+  };
+  const anyConfirmed = view.packages.some((k) => k.confirmed);
+  return (
+    <div className="stack">
+      {view.packages.length > 0 && (
+        <ul className="venue-list" aria-label="Your packages">
+          {view.packages.map((k) => (
+            <li key={k.id} className="pkg">
+              <div className="pkg-head">
+                <p className="pkg-name">{k.name}</p>
+                <span className={k.confirmed ? "badge ok" : "badge draft"}>{k.confirmed ? "Confirmed" : "Draft"}</span>
+              </div>
+              <p className="pkg-price">{k.price}</p>
+              {k.includes && <p className="venue-meta">{k.includes}</p>}
+              <div className="chips">
+                {!k.confirmed && (
+                  <button type="button" className="primary" disabled={busy} onClick={() => run(() => confirmPackageAction(k.id))} aria-label={`Confirm ${k.name}`}>
+                    Confirm
+                  </button>
+                )}
+                <button type="button" className="linkish" disabled={busy} onClick={() => run(() => removePackageAction(k.id))} aria-label={`Remove ${k.name}`}>
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <fieldset className="stack">
+        <legend>{view.packages.length ? "Add another package" : "Add a package"}</legend>
+        {cats.length > 1 && (
+          <label>
+            For
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              {cats.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label htmlFor="pk-name">Package name</label>
+        <input id="pk-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Balloon garland and name sign" />
+        <label htmlFor="pk-inc">
+          What&apos;s included <span className="opt">(optional)</span>
+        </label>
+        <input id="pk-inc" value={includes} onChange={(e) => setIncludes(e.target.value)} />
+        <label htmlFor="pk-rule">How you charge</label>
+        <select id="pk-rule" value={rule} onChange={(e) => setRule(e.target.value)}>
+          {Object.entries(RULE_LABELS).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <div className="grid2">
+          <label>
+            {rule === "per_head" ? "Price per kid ($)" : rule === "hourly" ? "Price per hour ($)" : "Price ($)"}
+            <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
+          </label>
+          {(rule === "flat" || rule === "tiered") && (
+            <label>
+              Up to how many kids{rule === "flat" ? " (optional)" : ""}
+              <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
+            </label>
+          )}
+          {rule === "tiered" && (
+            <label>
+              Each extra kid ($)
+              <input value={extra} onChange={(e) => setExtra(e.target.value)} inputMode="decimal" />
+            </label>
+          )}
+          {rule === "hourly" && (
+            <label>
+              Minimum hours
+              <input value={minHours} onChange={(e) => setMinHours(e.target.value)} inputMode="decimal" />
+            </label>
+          )}
+        </div>
+        <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim()} onClick={add}>
+          Add package
+        </button>
+      </fieldset>
+      <button type="button" className="linkish" disabled={busy || !anyConfirmed} onClick={() => run(() => markDone("prices_done", "That's all my packages for now."))}>
+        That&apos;s all my packages
+      </button>
+    </div>
+  );
+}
+
+function TravelFee({ view, busy, save }: WidgetProps) {
+  const [mode, setMode] = useState<"free" | "outside" | null>(null);
+  const [cities, setCities] = useState<string[]>(view.profile.city ? [view.profile.city] : []);
+  const [fee, setFee] = useState("");
+  const toggle = (c: string) => setCities((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+  return (
+    <div className="stack">
+      <div className="chips">
+        <Chip pressed={mode === "free"} onClick={() => setMode("free")} disabled={busy}>
+          No travel fee
+        </Chip>
+        <Chip pressed={mode === "outside"} onClick={() => setMode("outside")} disabled={busy}>
+          Free in some cities, a fee outside
+        </Chip>
+      </div>
+      {mode === "outside" && (
+        <>
+          <fieldset>
+            <legend>Free inside</legend>
+            <div className="chips">
+              {view.cities.map((c) => (
+                <Chip key={c} pressed={cities.includes(c)} onClick={() => toggle(c)} disabled={busy}>
+                  {c}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          <label htmlFor="fee">Fee outside those ($)</label>
+          <input id="fee" value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
+        </>
+      )}
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !mode || (mode === "outside" && (!cities.length || toCents(fee) === null))}
+        onClick={() =>
+          mode === "free"
+            ? save([{ field: "travel_fee_rule", value: { fee_outside_cents: 0, note: "no travel fee" } }], "I don't charge for travel.")
+            : save([{ field: "travel_fee_rule", value: { free_cities: cities, fee_outside_cents: toCents(fee) } }], `Free inside ${cities.join(", ")}, $${fee.replace(/^\$/, "")} outside.`)
+        }
+      >
+        Save
+      </button>
+    </div>
+  );
+}
+
+function Area({ view, busy, save }: WidgetProps) {
+  const [cities, setCities] = useState<string[]>(view.profile.city && view.cities.includes(view.profile.city) ? [view.profile.city] : []);
+  const [sat, setSat] = useState(true);
+  const [sun, setSun] = useState(true);
+  const toggle = (c: string) => setCities((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+  return (
+    <div className="stack">
+      <fieldset>
+        <legend>Cities you&apos;ll travel to</legend>
+        <div className="chips">
+          {view.cities.map((c) => (
+            <Chip key={c} pressed={cities.includes(c)} onClick={() => toggle(c)} disabled={busy}>
+              {c}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Open on weekends</legend>
+        <div className="chips">
+          <Chip pressed={sat} onClick={() => setSat(!sat)} disabled={busy}>
+            Saturdays
+          </Chip>
+          <Chip pressed={sun} onClick={() => setSun(!sun)} disabled={busy}>
+            Sundays
+          </Chip>
+        </div>
+      </fieldset>
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !cities.length}
+        onClick={() =>
+          save(
+            [
+              { field: "service_area", value: { cities } },
+              { field: "weekends", value: { sat, sun } },
+            ],
+            `I travel to ${cities.join(", ")}. Weekends: ${[sat && "Saturdays", sun && "Sundays"].filter(Boolean).join(" and ") || "no"}.`,
+          )
+        }
+      >
+        Save
+      </button>
+    </div>
+  );
+}
+
+function Ticks({ busy, run }: WidgetProps) {
+  const [age, setAge] = useState(false);
+  const [wa, setWa] = useState(false);
+  return (
+    <div className="stack">
+      <label className="check">
+        <input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} />
+        I&apos;m 18 or older
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} />
+        Send me job alerts on WhatsApp
+      </label>
+      <button type="button" className="primary" disabled={busy || !age || !wa} onClick={() => run(() => confirmTicksAction(age, wa))}>
+        Continue
+      </button>
+    </div>
+  );
+}
+
+function Upload({ kind, label, busy, run }: { kind: string; label: string; busy: boolean; run: Run }) {
+  return (
+    <div className="stack">
+      <label htmlFor={`doc-${kind}`}>{label}</label>
+      <input
+        id={`doc-${kind}`}
+        type="file"
+        accept="image/*,application/pdf"
+        disabled={busy}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const fd = new FormData();
+          fd.set("kind", kind);
+          fd.set("file", f);
+          run(() => uploadDocument(fd));
+        }}
+      />
+    </div>
+  );
+}
+
+const PERMITS = [
+  ["cfo_class_a", "CFO Class A"],
+  ["cfo_class_b", "CFO Class B"],
+  ["retail_permit", "Retail or commercial kitchen permit"],
+  ["none", "None yet"],
+] as const;
+
+function Permit({ view, busy, run, save }: WidgetProps) {
+  if (view.step.variant === "permit_photo" && view.profile.bakerPermit) {
+    return <Upload kind={view.profile.bakerPermit} label="Photo of your permit" busy={busy} run={run} />;
+  }
+  return (
+    <div className="chips">
+      {PERMITS.map(([v, l]) => (
+        <Chip key={v} onClick={() => save([{ field: "baker_permit", value: v }], v === "none" ? "I don't have a permit yet." : `I have a ${l} permit.`)} disabled={busy}>
+          {l}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+function YesNo({ field, yes, no, busy, save }: { field: string; yes: string; no: string; busy: boolean; save: Save }) {
+  return (
+    <div className="chips">
+      <Chip onClick={() => save([{ field, value: true }], yes)} disabled={busy}>
+        Yes
+      </Chip>
+      <Chip onClick={() => save([{ field, value: false }], no)} disabled={busy}>
+        No
+      </Chip>
+    </div>
+  );
+}
+
+function CategoryAsk({ view, busy, run, save }: WidgetProps) {
+  const v = view.step.variant;
+  if (v === "cosmetic_grade") return <YesNo field="cosmetic_grade" yes="Yes, cosmetic-grade." no="No, not cosmetic-grade." busy={busy} save={save} />;
+  if (v === "borax_free") return <YesNo field="borax_free" yes="Yes, borax-free." no="No, it has borax." busy={busy} save={save} />;
+  if (v === "jumpers") return <YesNo field="rents_jumpers" yes="Yes, I rent jumpers." no="No jumpers." busy={busy} save={save} />;
+  if (v === "insurance") return <Upload kind="insurance" label="Liability insurance certificate" busy={busy} run={run} />;
+  return <ReturnGift busy={busy} save={save} />;
+}
+
+function ReturnGift({ busy, save }: { busy: boolean; save: Save }) {
+  const [minQty, setMinQty] = useState("");
+  const [lead, setLead] = useState("");
+  const [delivers, setDelivers] = useState<boolean | null>(null);
+  const [fee, setFee] = useState("");
+  const [theme, setTheme] = useState(true);
+  const [generic, setGeneric] = useState(false);
+  const [tags, setTags] = useState(false);
+  const [packed, setPacked] = useState(true);
+  const ok = toInt(minQty) !== null && /^\d+$/.test(lead) && delivers !== null;
+  return (
+    <div className="stack">
+      <div className="grid2">
+        <label>
+          Minimum order (gifts)
+          <input value={minQty} onChange={(e) => setMinQty(e.target.value)} inputMode="numeric" />
+        </label>
+        <label>
+          Days&apos; notice
+          <input value={lead} onChange={(e) => setLead(e.target.value)} inputMode="numeric" />
+        </label>
+      </div>
+      <fieldset>
+        <legend>Deliver to the venue on party day?</legend>
+        <div className="chips">
+          <Chip pressed={delivers === true} onClick={() => setDelivers(true)} disabled={busy}>
+            Yes
+          </Chip>
+          <Chip pressed={delivers === false} onClick={() => setDelivers(false)} disabled={busy}>
+            Pickup only
+          </Chip>
+        </div>
+      </fieldset>
+      {delivers && (
+        <label>
+          Delivery fee ($, 0 if free)
+          <input value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
+        </label>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={theme} onChange={(e) => setTheme(e.target.checked)} />
+        Made to the party theme
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={generic} onChange={(e) => setGeneric(e.target.checked)} />
+        Generic packs too
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={tags} onChange={(e) => setTags(e.target.checked)} />
+        Personalised name tags
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={packed} onChange={(e) => setPacked(e.target.checked)} />
+        Packed per kid
+      </label>
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !ok}
+        onClick={() =>
+          save(
+            [
+              {
+                field: "return_gift",
+                value: {
+                  min_qty: toInt(minQty),
+                  lead_days: Number(lead),
+                  delivers_to_venue: delivers,
+                  ...(delivers ? { delivery_fee_cents: toCents(fee) ?? 0 } : {}),
+                  made_to_theme: theme,
+                  generic,
+                  name_tags: tags,
+                  packed_per_kid: packed,
+                },
+              },
+            ],
+            `Minimum ${minQty} gifts, ${lead} days' notice, ${delivers ? "I deliver to the venue" : "pickup only"}.`,
+          )
+        }
+      >
+        Save
+      </button>
+    </div>
+  );
+}
+
+function Preview({ view, busy, run }: WidgetProps) {
+  const p = view.profile;
+  return (
+    <div className="stack">
+      <div className="preview" aria-label="How parents see you">
+        <p className="fine">How parents see you</p>
+        <h3>{p.displayName}</h3>
+        <p className="venue-meta">{[p.categories.map((c) => c.label).join(", "), p.city].filter(Boolean).join(" · ")}</p>
+        {p.bio && <p>{p.bio}</p>}
+        {view.photos.length > 0 && (
+          <ul className="photo-grid">
+            {view.photos.slice(0, 3).map((ph, i) => (
+              <li key={ph.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the app */}
+                <img src={ph.url} alt={`Work photo ${i + 1}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="venue-list">
+          {view.packages
+            .filter((k) => k.confirmed)
+            .map((k) => (
+              <li key={k.id} className="pkg">
+                <p className="pkg-name">{k.name}</p>
+                <p className="pkg-price">{k.price}</p>
+              </li>
+            ))}
+        </ul>
+        <p className="fine">Parents see the name above, never your contact details.</p>
+      </div>
+      {view.nextMissing && <p className="hint">Before you submit, I still need {view.nextMissing}.</p>}
+      <button type="button" className="primary" disabled={busy || !!view.nextMissing} onClick={() => run(submitAction)}>
+        Submit for review
+      </button>
+    </div>
+  );
+}

@@ -134,9 +134,9 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
 
   const [b] = await sql`
     select b.venue_status, b.zip, b.theme, b.budget_cents, b.intake_completed_at is not null as done, h.email
-    from bookings b join hosts h on h.id = b.host_id where h.email = ${email}`;
+    from bookings b join hosts h on h.id = b.host_id where h.email = ${email} order by b.created_at limit 1`;
   expect(b).toMatchObject({ venue_status: "tentative", zip: "94538", theme: "Dinosaurs", budget_cents: 150000, done: true, email });
-  const [cake] = await sql`select b.brief->'cake' as cake, b.brief->'activities'->'ranked' as ranked from bookings b join hosts h on h.id = b.host_id where h.email = ${email}`;
+  const [cake] = await sql`select b.brief->'cake' as cake, b.brief->'activities'->'ranked' as ranked from bookings b join hosts h on h.id = b.host_id where h.email = ${email} order by b.created_at limit 1`;
   expect(cake.cake).toEqual({ style: "theme", flavours: ["chocolate"], diet: ["eggless"] });
   expect(cake.ranked).toHaveLength(3);
   expect(cake.ranked[2]).toMatchObject({ name: "Puppet theatre", source: "host" });
