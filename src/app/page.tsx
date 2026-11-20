@@ -3,6 +3,7 @@ import Link from "next/link";
 import { config } from "@/config";
 import { Wordmark } from "@/components/Wordmark";
 import { ChatDemo } from "@/components/waitlist/ChatDemo";
+import { ExampleJob } from "@/components/waitlist/ExampleJob";
 import { JoinSection } from "@/components/waitlist/JoinSection";
 import { Tick } from "@/components/waitlist/Icons";
 import { CONTACT_EMAIL, PROMISE } from "@/site";
@@ -23,7 +24,7 @@ const FAQ = [
   { q: "Where do you plan parties?", a: "Fremont, San Jose, Milpitas, Sunnyvale and nearby South Bay cities, to start." },
   {
     q: "I'm a party pro. How does it work?",
-    a: "MastiPop sends you fixed-price jobs near you, with the date, place and payout clear before you say yes. You only take the jobs you want. Register below and we'll text you when sign-up for MastiPop Pros opens.",
+    a: "MastiPop sends you fixed-price jobs near you, with the date, place and payout clear before you say yes. You only take the jobs you want. Join at mastipop.com/pros.",
   },
 ];
 
@@ -65,9 +66,9 @@ export default function Home() {
               <a className="pill pill-pink" href="#host">
                 I&apos;m planning a party
               </a>
-              <a className="pill pill-ghost" href="#pro">
+              <Link className="pill pill-ghost" href="/pros">
                 I&apos;m a party pro
-              </a>
+              </Link>
             </div>
             <ul className="proof">
               {["Birthdays and baby showers", "Vetted local pros", "Updates on WhatsApp"].map((p) => (
@@ -113,7 +114,7 @@ export default function Home() {
           </p>
         </section>
 
-        <JoinSection timezone={config.timezone} />
+        <JoinSection kind="host" timezone={config.timezone} />
 
         <section className="wrap vendors-wrap" id="pros" aria-labelledby="vendors-title">
           <div className="vband">
@@ -122,37 +123,11 @@ export default function Home() {
                 <span className="kicker">For MastiPop Pros</span>
                 <h2 id="vendors-title">More bookings. Less chasing.</h2>
                 <p>Fixed-price party jobs near you. No chasing leads, and you only take the jobs you want.</p>
-                <a className="pill pill-marigold" href="#pro">
+                <Link className="pill pill-marigold" href="/pros">
                   Join as a MastiPop Pro
-                </a>
+                </Link>
               </div>
-              <div className="job" role="img" aria-label="Example job a pro would receive: balloon arch and truck backdrop, Saturday December 12 in Fremont, payout $420">
-                <div className="job-top" aria-hidden="true">
-                  <span className="job-new">New job for you</span>
-                  <span style={{ fontSize: 12, color: "var(--ink-muted)", fontWeight: 600 }}>EXAMPLE</span>
-                </div>
-                <div aria-hidden="true" style={{ display: "contents" }}>
-                  <h3>Balloon arch + truck backdrop</h3>
-                  <dl>
-                    <dt>When</dt>
-                    <dd>Sat, Dec 12 · setup 2 pm</dd>
-                    <dt>Where</dt>
-                    <dd>Fremont · home party</dd>
-                    <dt>Guests</dt>
-                    <dd>15 kids, 25 adults</dd>
-                    <dt>Theme</dt>
-                    <dd>Trucks, yellow and blue</dd>
-                  </dl>
-                  <div className="payout">
-                    <span>You receive</span>
-                    <strong>$420</strong>
-                  </div>
-                  <div className="job-btns">
-                    <span className="no">Not available</span>
-                    <span className="yes">Accept</span>
-                  </div>
-                </div>
-              </div>
+              <ExampleJob />
             </div>
           </div>
         </section>
@@ -177,6 +152,7 @@ export default function Home() {
       <footer className="wrap foot">
         <Wordmark className="!text-[22px]" />
         <nav aria-label="Footer">
+          <Link href="/pros">For party pros</Link>
           <Link href="/privacy">Privacy</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>

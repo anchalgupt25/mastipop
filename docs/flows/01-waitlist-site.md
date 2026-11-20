@@ -10,6 +10,10 @@
 - Vendor chips: drop "Food & catering"; "Rentals & venue" becomes "Rentals". Added Nov 12: "Party games" and "Crafts & workshops" (slime, plush toys, colouring books), matching the host activity list. Full list: Balloons & decor · Cakes & desserts · Kids' activities · Party games · Crafts & workshops · Entertainers · Face painting & henna · Photo & video · Return gifts · Rentals.
 - The example job card's buttons read "Not available · Accept", matching the vendor app.
 
+**Nov 19 change: two pages.** Parents and pros each get their own page, so nobody has to work out which form is theirs.
+- `mastipop.com` is for parents only: the parents' form, with no pro tab. The "I'm a party pro" button, the pros band and a footer link go to `/pros`. Old `#pro` and `#vendor` links forward to `/pros`.
+- `mastipop.com/pros` is for pros: hero "Party jobs that come to you. At your prices.", the example job card, How it works (set up your profile, get job offers, do the party and get paid), the commission and payout timing read from config, the pro form, and an FAQ. Send pros this link.
+
 **Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.
 
 ## Page
