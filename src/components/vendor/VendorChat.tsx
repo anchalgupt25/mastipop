@@ -16,6 +16,7 @@ import {
   saveProfileAction,
   sendCode,
   sendVendorMessage,
+  startOverAction,
   submitAction,
   uploadDocument,
   uploadPhotos,
@@ -74,6 +75,18 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
     <>
       <div className="vmeter">
         <p>Almost ready for jobs</p>
+        {view.testTools && (
+          <button
+            type="button"
+            className="linkish vstartover"
+            disabled={pending}
+            onClick={() => {
+              if (window.confirm("Start a brand-new vendor sign-up? This test profile is set aside and its phone and email can be used again.")) run(() => startOverAction());
+            }}
+          >
+            Start over (test build)
+          </button>
+        )}
         <div className="vmeter-bar" role="progressbar" aria-label="Almost ready for jobs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}>
           <div style={{ width: `${Math.round(view.progress * 100)}%` }} />
         </div>

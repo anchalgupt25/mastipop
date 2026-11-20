@@ -39,6 +39,7 @@ import type { DocumentKind } from "@/vendor/profile";
 import { describePrice } from "@/vendor/rate-card";
 import type { VendorStep } from "@/vendor/steps";
 import { termsSummary } from "@/vendor/terms";
+import { releaseTestVendor, testToolsOn } from "@/vendor/test-reset";
 
 const SESSION_COOKIE = "mp_vendor";
 const RETURNING_AFTER_MS = 30 * 60_000;
@@ -72,6 +73,8 @@ export interface VendorView {
   code?: { channel: CodeChannel; to: string; shownAs: string };
   /** Local dev builds only (never live): the code, shown on the page so testing doesn't need a phone. */
   devCode?: string;
+  /** Local dev builds only: show the "Start over" button for repeat test runs. */
+  testTools?: boolean;
   error?: string;
   notice?: string;
 }
@@ -156,6 +159,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
     photos: p.photos.map((ph) => ({ id: ph.id, url: `/vendor/media/${ph.id}` })),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
+    ...(testToolsOn() ? { testTools: true } : {}),
     ...extra,
   };
 }
@@ -187,6 +191,18 @@ export async function loadVendor(): Promise<VendorView> {
     }
     return view(existing, s);
   }
+  const id = await createVendor(deps());
+  await startSession(id);
+  const s = await getOnboarding(deps(), id);
+  await recordVendorMessage(db(), id, "mia", vendorOpeningLine(s, false));
+  return view(id, s);
+}
+
+/** Test builds only: put this draft aside, free its phone and email, and start a brand-new sign-up. */
+export async function startOverAction(): Promise<VendorView> {
+  if (!testToolsOn()) throw new Error("Start over is only in test builds.");
+  const old = await currentVendor();
+  if (old) await releaseTestVendor(db(), old, await ip());
   const id = await createVendor(deps());
   await startSession(id);
   const s = await getOnboarding(deps(), id);
