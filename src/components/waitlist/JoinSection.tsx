@@ -1,6 +1,5 @@
 "use client";
-// Parent and vendor waitlist forms (docs/flows/01-waitlist-site.md § Forms).
-// Deep-linkable with #host and #pro (old #vendor links still work), so QR codes and the hero buttons open the right form.
+// Parent and pro waitlist forms (docs/flows/01-waitlist-site.md § Forms): parents on /, pros on /pros.
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { joinWaitlist, type WaitlistState } from "@/app/actions";
 import { track } from "@/analytics/client";
@@ -12,7 +11,7 @@ type Kind = "host" | "vendor";
 
 const COPY = {
   host: { kicker: "Early access", title: "Be the first to plan with Mia.", text: "We're inviting a small group of families first. Join for a free early invite." },
-  vendor: { kicker: "For MastiPop Pros", title: "Grow your party business.", text: "Register now and we'll text you when sign-up for MastiPop Pros opens." },
+  vendor: { kicker: "Join MastiPop Pros", title: "Get party jobs near you.", text: "It takes a minute. We'll text you when your profile can go live." },
 };
 
 const PERKS = {
@@ -20,24 +19,23 @@ const PERKS = {
   vendor: ["Families ready to book", "Profile set up from your Instagram or rate card", "Free to join"],
 };
 
-export function JoinSection({ timezone }: { timezone: string }) {
-  const [kind, setKind] = useState<Kind>("host");
+/**
+ * One form per page: parents on the home page, pros on /pros (so neither side wonders which form is theirs).
+ * #host links scroll to the form. Old #pro and #vendor links on the home page go to /pros.
+ */
+export function JoinSection({ kind, timezone }: { kind: Kind; timezone: string }) {
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    track("waitlist_view", { source: detectSource(readParams()) });
+    track("waitlist_view", { source: detectSource(readParams()), kind });
     const fromHash = () => {
       const h = window.location.hash.slice(1);
-      // #pro is the address on the page; #vendor is the old one, kept so shared links and QR codes still work.
-      const k = h === "host" ? "host" : h === "pro" || h === "vendor" ? "vendor" : null;
-      if (k) {
-        setKind(k);
-        section.current?.scrollIntoView({ block: "start" });
-      }
+      if (kind === "host" && (h === "pro" || h === "vendor")) window.location.replace(`/pros${window.location.search}`);
+      else if (h === "host" || h === "join") section.current?.scrollIntoView({ block: "start" });
     };
-    // Hero and nav buttons are plain #host / #pro links, so they work without JavaScript too.
+    // Buttons are plain links (#host, #join, /pros), so they work without JavaScript too.
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href="#host"], a[href="#pro"]');
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href="#host"], a[href="#join"], a[href="/pros"]');
       if (a) track("waitlist_cta_click", { kind: a.getAttribute("href") === "#host" ? "host" : "vendor" });
     };
     fromHash();
@@ -47,7 +45,7 @@ export function JoinSection({ timezone }: { timezone: string }) {
       window.removeEventListener("hashchange", fromHash);
       document.removeEventListener("click", onClick);
     };
-  }, []);
+  }, [kind]);
 
   const copy = COPY[kind];
   return (
@@ -67,35 +65,7 @@ export function JoinSection({ timezone }: { timezone: string }) {
           </ul>
         </div>
         <div>
-          <div className="seg" role="tablist" aria-label="Who are you?">
-            {(["host", "vendor"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                id={`tab-${k}`}
-                aria-controls={`panel-${k}`}
-                aria-selected={kind === k}
-                tabIndex={kind === k ? 0 : -1}
-                onClick={() => setKind(k)}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                    const next = k === "host" ? "vendor" : "host";
-                    setKind(next);
-                    document.getElementById(`tab-${next}`)?.focus();
-                  }
-                }}
-              >
-                {k === "host" ? "I'm planning a party" : "I'm a party pro"}
-              </button>
-            ))}
-          </div>
-          <div id="panel-host" role="tabpanel" aria-labelledby="tab-host" hidden={kind !== "host"}>
-            <WaitlistForm kind="host" timezone={timezone} />
-          </div>
-          <div id="panel-vendor" role="tabpanel" aria-labelledby="tab-vendor" hidden={kind !== "vendor"}>
-            <WaitlistForm kind="vendor" timezone={timezone} />
-          </div>
+          <WaitlistForm kind={kind} timezone={timezone} />
         </div>
       </div>
     </section>
@@ -243,6 +213,7 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
         startTransition(() => action(fd));
       }}
       className="wl-form"
+      aria-label={kind === "host" ? "Join the waitlist" : "Join MastiPop Pros"}
       noValidate
     >
       <input type="hidden" name="kind" value={kind} />
