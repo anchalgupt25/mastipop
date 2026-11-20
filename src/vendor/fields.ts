@@ -18,7 +18,7 @@ export const vendorFieldSchemas = {
   specialties: z.object({ category: z.enum(VENDOR_CATEGORY_IDS), items: z.array(shortText(60)).max(15) }).strict(),
   contact_name: shortText(80, "What's your name?"),
   business_name: z.string().trim().max(120).nullable(),
-  display_name: shortText(40, "What name should parents see?"),
+  display_name: shortText(40, "What name should clients see?"),
   legal_name: shortText(120, "What's your full legal name?"),
   city: shortText(60, "Which city do you work from?"),
   home_zip: z.string().trim().regex(/^\d{5}$/, "Please share a 5-digit ZIP."),

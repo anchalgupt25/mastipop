@@ -162,7 +162,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
           id: "5",
           widget: "photos",
           fields: [],
-          question: `Now the fun part: your work. Add at least ${cfg.vendor_p0.min_work_photos_alpha} photos of parties you've done. A mix of setups helps families see everything you can do.`,
+          question: `Now the fun part: your work. Add at least ${cfg.vendor_p0.min_work_photos_alpha} photos of parties you've done. A mix of setups helps clients see everything you can do.`,
         };
   }
   const confirmed = p.packages.some((k) => k.confirmed);
@@ -181,7 +181,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     return { id: "7", widget: "area", fields: ["service_area", "weekends"], question: "Where are you happy to travel for parties, and do you work weekends?" };
   }
   if (!p.legalName) {
-    return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private, just for our records. Families only see your display name." };
+    return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private, just for our records. Clients only see your display name." };
   }
   if (!p.emailVerified) {
     return { id: "8e", widget: "email", fields: [], question: "And your email? I'll send a code there too, so you always have a backup way to sign in." };
@@ -203,7 +203,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
           fields: [],
           question:
             p.bakerPermit === "cfo_class_a"
-              ? "Please add a photo of your permit. In the pilot, families pay you directly for cake, and you confirm in the app when it arrives."
+              ? "Please add a photo of your permit. In the pilot, clients pay you directly for cake, and you confirm in the app when it arrives."
               : "Please add a photo of your permit.",
         }
       : { id: "8a", widget: "permit", fields: ["baker_permit"], question: "Which baking permit do you have? It helps me send you the right cake requests." };
@@ -219,10 +219,10 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     };
   }
   if (doesWork(p, "activities", "face_painting") && typeof ca.cosmetic_grade !== "boolean") {
-    return { id: "8b", widget: "category_ask", variant: "cosmetic_grade", fields: ["cosmetic_grade"], question: "One thing families often ask: are your face paints cosmetic-grade?" };
+    return { id: "8b", widget: "category_ask", variant: "cosmetic_grade", fields: ["cosmetic_grade"], question: "One thing clients often ask: are your face paints cosmetic-grade?" };
   }
   if (doesWork(p, "activities", "slime") && typeof ca.borax_free !== "boolean") {
-    return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing families often ask: is your slime borax-free?" };
+    return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing clients often ask: is your slime borax-free?" };
   }
   if (p.categories.includes("rentals")) {
     const jumpers = rentsJumpers(p);
@@ -236,7 +236,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (!p.termsAccepted) {
     return { id: "9", widget: "terms", fields: [], question: "You're nearly there. Here's how working together works, in plain words." };
   }
-  return { id: "10", widget: "preview", fields: [], question: "Here's how families will see you. Tap Submit for review when you're happy with it." };
+  return { id: "10", widget: "preview", fields: [], question: "Here's how clients will see you. Tap Submit for review when you're happy with it." };
 }
 
 /** What a step still needs, in a few words, for the one reminder ("the next bit is …"). */

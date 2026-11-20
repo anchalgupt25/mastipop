@@ -578,7 +578,7 @@ function ProfileForm({ view, busy, run }: WidgetProps) {
       }}
     >
       <p className="fine">{[p.categories.map((c) => c.label).join(", "), p.city].filter(Boolean).join(" · ")}</p>
-      <label htmlFor="p-display">Name parents see</label>
+      <label htmlFor="p-display">Name clients see</label>
       <input id="p-display" value={display} onChange={(e) => setDisplay(e.target.value)} />
       <label htmlFor="p-biz">
         Business name <span className="opt">(optional)</span>
@@ -638,7 +638,7 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
       </p>
       <label className="check">
         <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
-        These are photos of my own work, and MastiPop may show them to parents.
+        These are photos of my own work, and MastiPop may show them to clients.
       </label>
       <label htmlFor="photo-files" className="sr-only">
         Choose photos
@@ -1078,8 +1078,8 @@ function Preview({ view, busy, run }: WidgetProps) {
   const p = view.profile;
   return (
     <div className="stack">
-      <div className="preview" aria-label="How parents see you">
-        <p className="fine">How parents see you</p>
+      <div className="preview" aria-label="How clients see you">
+        <p className="fine">How clients see you</p>
         <h3>{p.displayName}</h3>
         <p className="venue-meta">{[p.categories.map((c) => c.label).join(", "), p.city].filter(Boolean).join(" · ")}</p>
         {p.bio && <p>{p.bio}</p>}
@@ -1103,7 +1103,7 @@ function Preview({ view, busy, run }: WidgetProps) {
               </li>
             ))}
         </ul>
-        <p className="fine">Parents see the name above, never your contact details.</p>
+        <p className="fine">Clients see the name above, never your contact details.</p>
       </div>
       {view.nextMissing && <p className="hint">Before you submit, I still need {view.nextMissing}.</p>}
       <button type="button" className="primary" disabled={busy || !!view.nextMissing} onClick={() => run(submitAction)}>

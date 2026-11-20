@@ -364,11 +364,11 @@ export async function removePackage(deps: OnboardingDeps, vendorId: string, pack
 
 // ---------- photos and documents ----------
 
-/** A work photo. The vendor ticks "my own work, OK to show parents" for every upload (hard rule 10). */
+/** A work photo. The vendor ticks "my own work, OK to show clients" for every upload (hard rule 10). */
 export async function addPhoto(deps: OnboardingDeps, vendorId: string, input: { bytes: Uint8Array; ownWork: boolean }): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (!deps.media) throw new Error("no media store");
-  if (!input.ownWork) return after(deps, vendorId, before, { ok: false, reason: "Please tick that these are your own work and OK to show parents." });
+  if (!input.ownWork) return after(deps, vendorId, before, { ok: false, reason: "Please tick that these are your own work and OK to show clients." });
   if (input.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That photo is too big. Please try one under ${mb(deps.config)} MB.` });
   const type = sniffType(input.bytes);
   if (!type || !(PHOTO_TYPES as readonly string[]).includes(type)) return after(deps, vendorId, before, { ok: false, reason: "That file isn't a photo I can use. JPEG, PNG or HEIC work best." });

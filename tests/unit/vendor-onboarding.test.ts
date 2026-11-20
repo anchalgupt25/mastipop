@@ -91,7 +91,7 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
     expect(fresh({ ...base, categories: ["decor"], specialtiesConfirmed: ["decor"], eventsDone: [] }).id).toBe("2");
   });
 
-  it("never says vendor, and stays calm: one exclamation mark at most", () => {
+  it("never says vendor or parents, and stays calm: one exclamation mark at most", () => {
     const seen: string[] = [];
     let p: VendorProfile = { ...emptyProfile("v1") };
     const fill: Partial<VendorProfile>[] = [
@@ -110,6 +110,8 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
     for (const o of later) seen.push(nextVendorStep(readyForTerms(o), config).question);
     for (const q of seen) {
       expect(q).not.toMatch(/vendor/i);
+      // Parties include bridal showers and corporate events: the people who book are clients, not parents.
+      expect(q).not.toMatch(/\bparents?\b|\bfamil(y|ies)\b/i);
       expect((q.match(/!/g) ?? []).length).toBeLessThanOrEqual(1);
     }
   });

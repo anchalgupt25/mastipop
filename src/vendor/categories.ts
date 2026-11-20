@@ -127,6 +127,6 @@ export const MOTIVATIONS = [
   { id: "creative_parties", label: "Bigger, more creative parties" },
   { id: "less_back_and_forth", label: "Less back-and-forth with clients" },
   { id: "paid_on_time", label: "Getting paid on time" },
-  { id: "new_families", label: "Reaching new families and areas" },
+  { id: "new_clients", label: "Reaching new clients and areas" },
   { id: "steady_income", label: "Steady, reliable income" },
 ] as const;

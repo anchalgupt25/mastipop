@@ -34,7 +34,7 @@ export type MissingItem =
 export const MISSING_LABELS: Record<MissingItem, string> = {
   home_zip: "your home ZIP",
   phone_verified: "a code to confirm your mobile number",
-  display_name: "the name parents see",
+  display_name: "the name clients see",
   work_proof: "a few photos of your work",
   one_priced_service: "at least one package with a price",
   service_area: "where you travel for parties",

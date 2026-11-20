@@ -138,7 +138,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByRole("button", { name: "Confirm" }).click();
 
   // Profile draft: editable, with a suggested display name.
-  await expect(widget(page).getByLabel("Name parents see")).toHaveValue("Meena R.");
+  await expect(widget(page).getByLabel("Name clients see")).toHaveValue("Meena R.");
   await widget(page).getByLabel(/A line about your work/).fill("Balloon garlands and arches for kids' parties.");
   await widget(page).getByRole("button", { name: "Looks good" }).click();
 
@@ -186,7 +186,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByRole("button", { name: "I agree" }).click();
 
   // Preview, then Submit.
-  await expect(widget(page).getByLabel("How parents see you")).toBeVisible();
+  await expect(widget(page).getByLabel("How clients see you")).toBeVisible();
   await expect(widget(page).getByText("$320 flat")).toBeVisible();
   await widget(page).getByRole("button", { name: "Submit for review" }).click();
   await expect(widget(page).getByText(/looking at your profile now/)).toBeVisible();
