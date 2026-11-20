@@ -30,7 +30,7 @@ async function noSeriousA11y(page: Page) {
 }
 
 test("the first screen is one question and a composer, never a checklist", async ({ page }) => {
-  await page.goto("/vendor");
+  await page.goto("/pro");
   await expect(page.locator(".bubble.mia").getByText("What do you do?")).toBeVisible();
   await expect(page.getByLabel("Message Mia")).toBeVisible();
   await expect(page.getByText(/step 1 of/i)).toHaveCount(0);
@@ -38,8 +38,18 @@ test("the first screen is one question and a composer, never a checklist", async
   await noSeriousA11y(page);
 });
 
-test("@petalandpop typed at step 2 is saved as an Instagram link", async ({ page }) => {
+test("old /vendor links land on /pro, and the page never says vendor", async ({ page }) => {
   await page.goto("/vendor");
+  await expect(page).toHaveURL(/\/pro$/);
+  await expect(page.locator(".bubble.mia").getByText("I bring party jobs to pros near you", { exact: false })).toBeVisible();
+  await expect(page.getByText(/vendor/i)).toHaveCount(0);
+  expect(await page.title()).toBe("MastiPop Pros");
+  await page.goto("/vendor/signin");
+  await expect(page).toHaveURL(/\/pro\/signin$/);
+});
+
+test("@petalandpop typed at step 2 is saved as an Instagram link", async ({ page }) => {
+  await page.goto("/pro");
   await widget(page).getByRole("button", { name: "Balloons" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
@@ -55,7 +65,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   const local = uniquePhone();
   const phone = `+1${local}`;
   const email = `vendor${Date.now()}@example.com`;
-  await page.goto("/vendor");
+  await page.goto("/pro");
 
   await widget(page).getByRole("button", { name: "Balloons" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
@@ -141,7 +151,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
 });
 
 test("a returning vendor signs in with a code; unknown numbers see the same screen", async ({ page }) => {
-  await page.goto("/vendor/signin");
+  await page.goto("/pro/signin");
   await page.getByLabel("Phone number or email").fill(uniquePhone());
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByText(/I texted a 6-digit code to/)).toBeVisible();
@@ -150,7 +160,7 @@ test("a returning vendor signs in with a code; unknown numbers see the same scre
 
 test("works at 360 px wide with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto("/vendor");
+  await page.goto("/pro");
   await expect(page.locator(".bubble.mia").getByText("What do you do?")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

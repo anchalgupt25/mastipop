@@ -70,7 +70,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       id: "1",
       widget: "categories",
       fields: ["categories"],
-      question: "Hi! I'm Mia from MastiPop. I bring party jobs to vendors near you, and you only take the ones you want. Joining is free. What do you do?",
+      question: "Hi! I'm Mia from MastiPop. I bring party jobs to pros near you, and you only take the ones you want. Joining is free. What do you do?",
     };
   }
   if (!p.sourceChoice) {

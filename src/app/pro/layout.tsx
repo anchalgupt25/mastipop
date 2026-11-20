@@ -4,9 +4,9 @@ import "../plan/plan.css";
 import "./vendor.css";
 
 export const metadata: Metadata = {
-  title: "MastiPop for vendors",
+  title: "MastiPop Pros",
   description: "Party jobs near you, at a fixed price. Take only the ones you want.",
-  manifest: "/vendor.webmanifest",
+  manifest: "/pro.webmanifest",
   robots: { index: false },
   appleWebApp: { capable: true, title: "MastiPop", statusBarStyle: "default" },
 };

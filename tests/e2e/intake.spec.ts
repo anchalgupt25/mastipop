@@ -82,7 +82,7 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   const cards = widget(page).locator("button.activity");
   await expect(cards).toHaveCount(4);
   await expect(cards.first()).toContainText("Fits your theme");
-  await expect(widget(page).getByText("Mia's idea, we'll check with vendors")).toBeVisible();
+  await expect(widget(page).getByText("Mia's idea, we'll check with our pros")).toBeVisible();
   await cards.first().click();
   await widget(page).getByRole("button", { name: /Build a story den/ }).click();
   await expect(cards.first()).toContainText("1st choice");

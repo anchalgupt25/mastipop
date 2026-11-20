@@ -23,7 +23,7 @@ import {
   uploadRateCard,
   verifyCode,
   type VendorView,
-} from "@/app/vendor/actions";
+} from "@/app/pro/actions";
 import { VENDOR_CHIPS } from "@/vendor/categories";
 
 type Run = (fn: () => Promise<VendorView>) => void;
@@ -81,7 +81,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
             className="linkish vstartover"
             disabled={pending}
             onClick={() => {
-              if (window.confirm("Start a brand-new vendor sign-up? This test profile is set aside and its phone and email can be used again.")) run(() => startOverAction());
+              if (window.confirm("Start a brand-new sign-up? This test profile is set aside and its phone and email can be used again.")) run(() => startOverAction());
             }}
           >
             Start over (test build)

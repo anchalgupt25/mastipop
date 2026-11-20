@@ -3,7 +3,7 @@
 // whether or not the number has an account.
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { finishSignIn, startSignIn, type SignInView } from "@/app/vendor/actions";
+import { finishSignIn, startSignIn, type SignInView } from "@/app/pro/actions";
 
 export function VendorSignIn({ codeTtlMinutes }: { codeTtlMinutes: number }) {
   const [v, setV] = useState<SignInView>({ stage: "contact" });
@@ -12,7 +12,7 @@ export function VendorSignIn({ codeTtlMinutes }: { codeTtlMinutes: number }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   useEffect(() => {
-    if (v.done) router.push("/vendor");
+    if (v.done) router.push("/pro");
   }, [v.done, router]);
 
   if (v.done) {

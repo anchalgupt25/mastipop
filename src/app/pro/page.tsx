@@ -8,10 +8,10 @@ export default function VendorPage() {
   return (
     <div className="plan-page">
       <header className="plan-head">
-        <Link href="/vendor">
+        <Link href="/pro">
           <Wordmark className="!text-[22px]" />
         </Link>
-        <Link href="/vendor/signin" className="linkish">
+        <Link href="/pro/signin" className="linkish">
           Sign in
         </Link>
       </header>

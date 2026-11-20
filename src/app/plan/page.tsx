@@ -8,7 +8,7 @@ import "./plan.css";
 
 export const metadata: Metadata = {
   title: "Plan with Mia · MastiPop",
-  description: "Tell Mia about the party, one question at a time. She'll put together one package from vetted local vendors.",
+  description: "Tell Mia about the party, one question at a time. She'll put together one package from vetted local pros.",
   robots: { index: false },
 };
 

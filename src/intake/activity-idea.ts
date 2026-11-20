@@ -18,7 +18,7 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-const BANNED = /[\d$]|\bvendors?\b|\bwe(?:'ll| will)\b|\bguarantee|\bfree\b|\bbook(?:ed|ing)\b|\bbook (?:it|now|them)\b/i;
+const BANNED = /[\d$]|\bvendors?\b|\bpros?\b|\bwe(?:'ll| will)\b|\bguarantee|\bfree\b|\bbook(?:ed|ing)\b|\bbook (?:it|now|them)\b/i;
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
 
 export async function miaActivityIdea(

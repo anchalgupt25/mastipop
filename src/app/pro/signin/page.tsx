@@ -4,13 +4,13 @@ import { Wordmark } from "@/components/Wordmark";
 import { VendorSignIn } from "@/components/vendor/VendorSignIn";
 import { config } from "@/config";
 
-export const metadata = { title: "Sign in · MastiPop for vendors" };
+export const metadata = { title: "Sign in · MastiPop Pros" };
 
 export default function VendorSignInPage() {
   return (
     <div className="plan-page">
       <header className="plan-head">
-        <Link href="/vendor">
+        <Link href="/pro">
           <Wordmark className="!text-[22px]" />
         </Link>
       </header>

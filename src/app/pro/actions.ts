@@ -156,7 +156,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
       rateCents: k.rateCents ?? null,
       minHours: k.minHours ?? null,
     })),
-    photos: p.photos.map((ph) => ({ id: ph.id, url: `/vendor/media/${ph.id}` })),
+    photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}` })),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
     ...(testToolsOn() ? { testTools: true } : {}),
