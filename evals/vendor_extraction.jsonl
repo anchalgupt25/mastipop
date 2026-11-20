@@ -1,15 +1,18 @@
-{"id":"VE1","step":"2b","input":"I'm Priya, I run Sweet Crumbs, a home bakery in Fremont 94538","expect":{"contact_name":"Priya","business_name":"Sweet Crumbs","city":"Fremont","home_zip":"94538"}}
-{"id":"VE2","step":"1","input":"balloon decor and face painting","expect":{"categories":["balloons","face_painting"]}}
-{"id":"VE3","step":"6","categories":["balloons"],"input":"my packages: classic garland 320, garden arch 380, grand setup 450","expect":{"packages":[{"priceRule":"flat","baseCents":32000},{"priceRule":"flat","baseCents":38000},{"priceRule":"flat","baseCents":45000}]}}
-{"id":"VE4","step":"6","categories":["slime_crafts"],"input":"slime workshop is $525 for up to 15 kids, then $15 for each extra kid","expect":{"packages":[{"priceRule":"tiered","baseCents":52500,"capKids":15,"extraPerKidCents":1500}]}}
-{"id":"VE5","step":"6","categories":["other_activity"],"input":"magic show is 120 dollars an hour, minimum one and a half hours","expect":{"packages":[{"priceRule":"hourly","rateCents":12000,"minHours":1.5}]}}
-{"id":"VE6","step":"6","categories":["return_gifts"],"input":"theme gift bags $6 per kid","expect":{"packages":[{"priceRule":"per_head","rateCents":600}]}}
-{"id":"VE7","step":"6b","input":"free inside Fremont, $20 if it's outside Fremont","expect":{"travel_fee_rule":{"free_cities":["Fremont"],"fee_outside_cents":2000}}}
-{"id":"VE8","step":"7","input":"I go to Fremont, Milpitas and San Jose. Saturdays and Sundays both fine","expect":{"service_area":{"cities":["Fremont","Milpitas","San Jose"]},"weekends":{"sat":true,"sun":true}}}
-{"id":"VE9","step":"8a","categories":["cakes"],"input":"I have the class B one","expect":{"baker_permit":"cfo_class_b"}}
-{"id":"VE10","step":"9","note":"a typed yes is never a commitment: nothing saved","input":"yes I agree to everything","expect":{}}
-{"id":"VE11","step":"2b","note":"Hinglish","input":"main Anjali hoon, business ka naam Anju Crafts hai","expect":{"contact_name":"Anjali","business_name":"Anju Crafts"}}
-{"id":"VE12","step":"6","categories":["balloons"],"note":"no price given: ask, don't invent","input":"I do a balloon arch package","expect":{"packages":[]}}
-{"id":"VE13","step":"0","note":"their story names the kind of work and what they've done","input":"I do full venue decor for birthdays, entrance boards and table centrepieces too","expect":{"categories":["decor"],"specialties":{"category":"decor","items":["full_venue","entrance_boards","table_centrepieces"]}}}
-{"id":"VE14","step":"0b","note":"what matters to them, in their words","input":"Getting paid on time, and less back-and-forth with clients","expect":{"motivations":["paid_on_time","less_back_and_forth"]}}
-{"id":"VE15","step":"1b","categories":["decor"],"note":"what they've done, with one of their own","input":"Mostly backdrops and cake tables, plus a few mandap-style stages","expect":{"specialties":{"category":"decor","items":["backdrops","cake_table"]}}}
+{"id": "VE1", "step": "2b", "input": "I'm Priya, I run Sweet Crumbs, a home bakery in Fremont 94538", "expect": {"contact_name": "Priya", "business_name": "Sweet Crumbs", "city": "Fremont", "home_zip": "94538"}}
+{"id": "VE2", "step": "1", "input": "balloon decor and face painting", "expect": {"categories": ["decor", "activities"]}}
+{"id": "VE3", "step": "6", "categories": ["decor"], "input": "my packages: classic garland 320, garden arch 380, grand setup 450", "expect": {"packages": [{"priceRule": "flat", "baseCents": 32000}, {"priceRule": "flat", "baseCents": 38000}, {"priceRule": "flat", "baseCents": 45000}]}}
+{"id": "VE4", "step": "6", "categories": ["activities"], "input": "slime workshop is $525 for up to 15 kids, then $15 for each extra kid", "expect": {"packages": [{"priceRule": "tiered", "baseCents": 52500, "capKids": 15, "extraPerKidCents": 1500}]}}
+{"id": "VE5", "step": "6", "categories": ["activities"], "input": "magic show is 120 dollars an hour, minimum one and a half hours", "expect": {"packages": [{"priceRule": "hourly", "rateCents": 12000, "minHours": 1.5}]}}
+{"id": "VE6", "step": "6", "categories": ["return_gifts"], "input": "theme gift bags $6 per kid", "expect": {"packages": [{"priceRule": "per_head", "rateCents": 600}]}}
+{"id": "VE7", "step": "6b", "input": "free inside Fremont, $20 if it's outside Fremont", "expect": {"travel_fee_rule": {"free_cities": ["Fremont"], "fee_outside_cents": 2000}}}
+{"id": "VE8", "step": "7", "input": "I go to Fremont, Milpitas and San Jose. Saturdays and Sundays both fine", "expect": {"service_area": {"cities": ["Fremont", "Milpitas", "San Jose"]}, "weekends": {"sat": true, "sun": true}}}
+{"id": "VE9", "step": "8a", "categories": ["cakes"], "input": "I have the class B one", "expect": {"baker_permit": "cfo_class_b"}}
+{"id": "VE10", "step": "9", "note": "a typed yes is never a commitment: nothing saved", "input": "yes I agree to everything", "expect": {}}
+{"id": "VE11", "step": "2b", "note": "Hinglish", "input": "main Anjali hoon, business ka naam Anju Crafts hai", "expect": {"contact_name": "Anjali", "business_name": "Anju Crafts"}}
+{"id": "VE12", "step": "6", "categories": ["decor"], "note": "no price given: ask, don't invent", "input": "I do a balloon arch package", "expect": {"packages": []}}
+{"id": "VE13", "step": "0", "note": "their story names the kind of work and what they've done", "input": "I do full venue decor for birthdays, entrance boards and table centrepieces too", "expect": {"categories": ["decor"], "specialties": {"category": "decor", "items": ["full_venue", "entrance_boards", "table_centrepieces"]}}}
+{"id": "VE14", "step": "0b", "note": "what matters to them, in their words", "input": "Getting paid on time, and less back-and-forth with clients", "expect": {"motivations": ["paid_on_time", "less_back_and_forth"]}}
+{"id": "VE15", "step": "1b", "categories": ["decor"], "note": "what they've done, with one of their own", "input": "Mostly backdrops and cake tables, plus a few mandap-style stages", "expect": {"specialties": {"category": "decor", "items": ["backdrops", "cake_table"]}}}
+{"id": "VE16", "step": "0", "note": "a magician is activities, with magic as what they've done", "input": "I'm a magician, I do magic shows for kids' birthdays", "expect": {"categories": ["activities"], "specialties": {"category": "activities", "items": ["magic"]}}}
+{"id": "VE17", "step": "1c", "categories": ["decor"], "note": "events they've done, Indian festivals and wedding functions", "input": "lots of Diwali and Ganesh puja decor, and mehndi and sangeet setups", "expect": {"events_done": ["indian_festivals", "wedding_events"]}}
+{"id": "VE18", "step": "0", "note": "how long, said in words", "input": "been doing balloon decor for about 6 years now", "expect": {"experience": "3_10", "categories": ["decor"]}}

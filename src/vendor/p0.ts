@@ -1,8 +1,17 @@
 // Vendor P0 (business-rules §7): what must be in place before Submit, in the order Mia asks for it.
 // Which items count comes from config.vendor_p0; the checks and plain-word labels live here.
 import type { Config } from "@/config";
-import { categoryOf } from "./categories";
+import { categoryOf, doesWork } from "./categories";
 import type { PhotoView, VendorProfile } from "./profile";
+
+/** Bounce houses ticked at step 1b answer the jumper question; otherwise it's asked (step 8b). */
+export function rentsJumpers(p: VendorProfile): boolean | undefined {
+  const spec = p.specialties.rentals;
+  if (spec?.includes("bounce_houses")) return true;
+  if (spec?.length) return false;
+  return typeof p.categoryAnswers.rents_jumpers === "boolean" ? p.categoryAnswers.rents_jumpers : undefined;
+}
+
 
 export type MissingItem =
   | "home_zip"
@@ -75,10 +84,13 @@ const CHECKS: Record<MissingItem, (p: VendorProfile, cfg: Config) => boolean> = 
   whatsapp_opt_in: (p) => p.whatsappOptIn === true,
   baker_permit: (p) => !isBaker(p) || permitDone(p),
   return_gift_details: (p) => !has(p, "return_gifts") || returnGiftDone(p),
-  cosmetic_grade: (p) => !has(p, "face_painting") || typeof p.categoryAnswers.cosmetic_grade === "boolean",
-  borax_free: (p) => !has(p, "slime_crafts") || typeof p.categoryAnswers.borax_free === "boolean",
-  jumper_insurance: (p) =>
-    !has(p, "rentals") || p.categoryAnswers.rents_jumpers === false || (p.categoryAnswers.rents_jumpers === true && p.documents.some((d) => d.kind === "insurance")),
+  cosmetic_grade: (p) => !doesWork(p, "activities", "face_painting") || typeof p.categoryAnswers.cosmetic_grade === "boolean",
+  borax_free: (p) => !doesWork(p, "activities", "slime") || typeof p.categoryAnswers.borax_free === "boolean",
+  jumper_insurance: (p) => {
+    if (!has(p, "rentals")) return true;
+    const jumpers = rentsJumpers(p);
+    return jumpers === false || (jumpers === true && p.documents.some((d) => d.kind === "insurance"));
+  },
   terms_accepted: (p) => p.termsAccepted,
 };
 

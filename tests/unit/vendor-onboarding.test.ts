@@ -12,7 +12,7 @@ import { detectSource } from "@/vendor/sources";
 import { nextVendorStep } from "@/vendor/steps";
 import { termsSummary } from "@/vendor/terms";
 
-const confirmedPackage = { id: "p1", category: "balloons", name: "Classic garland", priceRule: "flat" as const, baseCents: 32000, publicPriceCents: 32000, confirmed: true };
+const confirmedPackage = { id: "p1", category: "decor", name: "Classic garland", priceRule: "flat" as const, baseCents: 32000, publicPriceCents: 32000, confirmed: true };
 const photos = (setups: string[]) => setups.map((s, i) => ({ id: `ph${i}`, sha256: `hash${i}`, setup: s }));
 
 /** A decorator who has given everything P0 asks for, except terms. */
@@ -21,7 +21,7 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
     ...emptyProfile("v1"),
     ...openingAnswered(),
     state: "PROFILE_DRAFT",
-    categories: ["balloons"],
+    categories: ["decor"],
     sourceChoice: "chat",
     contactName: "Meena Rao",
     businessName: "Example Balloons",
@@ -48,50 +48,59 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
 describe("the opening: about them first, then what they offer (flow 05 steps 0 to 1b)", () => {
   const fresh = (over: Partial<VendorProfile> = {}) => nextVendorStep({ ...emptyProfile("v1"), ...over }, config);
 
-  it("a new pro is welcomed and asked about the parties they love, not handed a list", () => {
+  it("a new pro is welcomed with one warm question they answer with a tap, not asked to type", () => {
     const step = fresh();
-    expect(step).toMatchObject({ id: "0", widget: "story" });
+    expect(step).toMatchObject({ id: "0", widget: "experience" });
     expect(step.question).toMatch(/so glad you're here/);
-    expect(step.question).toMatch(/what kind of parties do you love doing\?$/);
+    expect(step.question).toMatch(/How long have you been making parties special\?$/);
   });
 
-  it("a pro who'd rather skip the story moves on to what matters to them", () => {
-    expect(fresh({ story: "" }).id).toBe("0b");
-    expect(fresh({ story: "Mostly balloon garlands for first birthdays" })).toMatchObject({ id: "0b", widget: "motivation" });
+  it("then what matters to them; a typed story is welcome but never required", () => {
+    expect(fresh({ experience: "10_plus" })).toMatchObject({ id: "0b", widget: "motivation" });
+    expect(fresh({ experience: "1_3", story: "Mostly balloon garlands for first birthdays" }).id).toBe("0b");
   });
 
   it("then what they bring to a party; kinds Mia picked from their story wait for their tap", () => {
-    const base = { story: "x", motivations: ["more_bookings"] };
+    const base = { experience: "3_10", motivations: ["more_bookings"] };
     expect(fresh(base)).toMatchObject({ id: "1", widget: "categories" });
     const prepicked = fresh({ ...base, categories: ["decor"] });
     expect(prepicked.id).toBe("1");
     expect(prepicked.question).toMatch(/I've picked these/);
   });
 
-  it("then, one kind of work at a time, what they've done before", () => {
-    const base = { story: "x", motivations: ["more_bookings"], categoriesConfirmed: true };
-    const decor = fresh({ ...base, categories: ["decor", "balloons"] });
+  it("step 1 asks for areas of expertise, never a flat list of crafts", () => {
+    expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decoration", "Activities and games", "Photo and video", "Cakes and desserts", "Return gifts", "Rentals"]);
+    expect(fresh({ experience: "3_10", motivations: ["m"] }).question).toMatch(/Where does your expertise lie\?/);
+  });
+
+  it("then, one area at a time, what they've done (and would love to try), then the events they've done", () => {
+    const base = { experience: "3_10", motivations: ["more_bookings"], categoriesConfirmed: true };
+    const decor = fresh({ ...base, categories: ["decor", "activities"] });
     expect(decor).toMatchObject({ id: "1b", widget: "specialties", variant: "decor" });
-    expect(decor.question).toMatch(/just a backdrop/);
-    expect(decor.question).toMatch(/entrance board/);
+    expect(decor.question).toMatch(/balloons, flowers, or a mix/);
+    expect(decor.question).toMatch(/mandap/);
     // What Mia heard in their story is ticked, but the list still shows, so they can add what else they've done.
-    const heard = fresh({ ...base, categories: ["decor", "balloons"], specialties: { decor: ["backdrops", "full_venue"] } });
+    const heard = fresh({ ...base, categories: ["decor", "activities"], specialties: { decor: ["balloon_garlands"] } });
     expect(heard).toMatchObject({ id: "1b", variant: "decor" });
     expect(heard.question).toMatch(/I've ticked what I heard/);
-    expect(fresh({ ...base, categories: ["decor", "balloons"], specialtiesConfirmed: ["decor"] })).toMatchObject({ id: "1b", variant: "balloons" });
-    // "Not sure yet" is a confirm with nothing ticked; a magician has no list to pick from.
-    expect(fresh({ ...base, categories: ["decor"], specialtiesConfirmed: ["decor"] }).id).toBe("2");
-    expect(fresh({ ...base, categories: ["other_activity"] }).id).toBe("2");
+    expect(fresh({ ...base, categories: ["decor", "activities"], specialtiesConfirmed: ["decor"] })).toMatchObject({ id: "1b", variant: "activities" });
+    // Once every area is done ("Not sure yet" counts), the events they've done, asked once.
+    const events = fresh({ ...base, categories: ["decor"], specialtiesConfirmed: ["decor"] });
+    expect(events).toMatchObject({ id: "1c", widget: "events" });
+    expect(events.question).toMatch(/all sorts of parties across the Bay Area/);
+    expect(fresh({ ...base, categories: ["decor"], specialtiesConfirmed: ["decor"], eventsDone: [] }).id).toBe("2");
   });
 
   it("never says vendor, and stays calm: one exclamation mark at most", () => {
     const seen: string[] = [];
     let p: VendorProfile = { ...emptyProfile("v1") };
     const fill: Partial<VendorProfile>[] = [
-      { story: "x" },
+      { experience: "3_10" },
       { motivations: ["more_bookings"] },
       { categories: ["decor", "cakes"], categoriesConfirmed: true },
+      { specialtiesConfirmed: ["decor"] },
       { specialtiesConfirmed: ["decor", "cakes"] },
+      { eventsDone: ["kids_birthdays"] },
     ];
     for (const f of fill) {
       seen.push(nextVendorStep(p, config).question);
@@ -177,10 +186,15 @@ describe("next question (code decides, flow 05 order)", () => {
     expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config).id).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_b", documents: [{ kind: "cfo_class_b" }] }), config).id).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["return_gifts"] }), config)).toMatchObject({ id: "8b", variant: "return_gift" });
-    expect(nextVendorStep(readyForTerms({ categories: ["face_painting"] }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
-    expect(nextVendorStep(readyForTerms({ categories: ["slime_crafts"] }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
+    // Safety asks follow what they've done, not just the area.
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["face_painting"] } }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["slime"] } }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["magic"] } }), config).id).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["rentals"] }), config)).toMatchObject({ id: "8b", variant: "jumpers" });
     expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: { rents_jumpers: true } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
+    // Bounce houses ticked at step 1b answer the jumper question; tables and chairs alone need no certificate.
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], specialties: { rentals: ["bounce_houses"] } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], specialties: { rentals: ["tables_chairs"] } }), config).id).toBe("9");
   });
 });
 
@@ -285,8 +299,7 @@ describe("rate card: the four price rules (business-rules §1.3)", () => {
 
 describe("categories, launch area, links", () => {
   it("every chip maps to a data-model category", () => {
-    expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decor", "Balloons", "Slime and crafts", "Face painting", "Photography", "Cakes", "Return gifts", "Rentals"]);
-    expect(categoryOf("balloons")).toEqual({ category: "decor", subtype: "balloons" });
+    expect(categoryOf("activities")).toEqual({ category: "activity", subtype: "activities" });
     expect(categoryOf("cakes")).toEqual({ category: "cake", subtype: "cakes" });
   });
 
@@ -297,8 +310,15 @@ describe("categories, launch area, links", () => {
     ["95123", true],
     ["94086", true],
     ["94301", true],
-    ["94103", false],
+    // The whole Bay Area (Nov 20): San Francisco, Oakland, Berkeley, the Peninsula, Marin, Santa Rosa.
+    ["94103", true],
+    ["94612", true],
+    ["94704", true],
+    ["94402", true],
+    ["94941", true],
+    ["95404", true],
     ["90210", false],
+    ["95814", false],
   ])("ZIP %s in the launch area: %s", (zip, inside) => {
     expect(inLaunchArea(zip, config)).toBe(inside);
   });

@@ -104,7 +104,9 @@ const COLUMNS: Partial<Record<VendorField, keyof typeof vendors.$inferInsert>> =
   home_zip: "homeZip",
   bio: "bio",
   story: "story",
+  experience: "experience",
   motivations: "motivations",
+  events_done: "eventsDone",
   service_area: "serviceArea",
   travel_fee_rule: "travelFeeRule",
   weekends: "weekends",
@@ -180,7 +182,7 @@ async function syncServices(deps: OnboardingDeps, vendorId: string, chips: strin
 }
 
 /** Step 1b: the pro taps Continue (or Not sure yet) on one kind of work. Their own typed words stay. */
-export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string, chip: string, picked: string[]): Promise<SaveResult> {
+export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string, chip: string, picked: string[], wantToTry: string[] = []): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
   const p = await loadProfile(deps.db, vendorId);
@@ -192,7 +194,7 @@ export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string,
   const { category, subtype } = categoryOf(chip);
   await deps.db
     .update(vendorServices)
-    .set({ specialties: items, updatedAt: deps.clock.now() })
+    .set({ specialties: items, wantToTry: wantToTry.filter((x) => ids.has(x) && !items.includes(x)), updatedAt: deps.clock.now() })
     .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
   await deps.db
     .update(vendors)

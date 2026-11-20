@@ -25,7 +25,7 @@ const base = { profile: { categories: ["Balloons"] }, step, firstName: "Meena", 
 describe("vendor turn", () => {
   it("saves what the vendor said through tools, then may repeat the price a tool returned", async () => {
     const provider = new FakeModelProvider({
-      "vendor.chat": [toolUse("propose_rate_card", { packages: [{ category: "balloons", name: "Classic", priceRule: "flat", baseCents: 32000 }] }), say("Got it: Classic at $320 flat. Please tap Confirm if that's right.")],
+      "vendor.chat": [toolUse("propose_rate_card", { packages: [{ category: "decor", name: "Classic", priceRule: "flat", baseCents: 32000 }] }), say("Got it: Classic at $320 flat. Please tap Confirm if that's right.")],
     });
     const { h, calls } = handlers();
     const r = await runVendorTurn({ provider, log: new MemoryModelLog() }, { ...base, userText: "garland is 320", tools: h });

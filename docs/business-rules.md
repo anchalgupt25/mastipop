@@ -193,7 +193,7 @@ STARTED → PROFILE_DRAFT → TERMS_ACCEPTED → PRE_VETTED (Pass · Review · N
 | The one reminder after a quiet spell | 24 h after the last activity, at most 1 |
 | Largest photo or document | 3.9 MB per file (photos are resized on the phone first; Vercel's request limit is 4.5 MB) |
 | Photos showing range | 3+ photos with at least 2 different setups (identical files count once) |
-| Launch area | ZIP prefixes in config (South Bay list, ⚠️ R10); outside it the profile is saved and waitlisted |
+| Launch area | ZIP prefixes in config: the whole Bay Area (decided Nov 20, R10); outside it the profile is saved and waitlisted |
 | Travel fee | `{free_cities?, free_miles?, fee_outside_cents?}`, e.g. free inside Fremont, $20 outside |
 
 ## 9. Pre-vetting minimums (Mia's Pass)

@@ -1,7 +1,8 @@
 // Mia's pre-vetting report (business-rules §9): each check is pass · flag · fail with its evidence.
 // It's worked out by code from the saved profile. Mia never approves; the founder does.
 import type { Config } from "@/config";
-import { categoryOf } from "./categories";
+import { categoryOf, doesWork } from "./categories";
+import { rentsJumpers } from "./p0";
 import { inLaunchArea } from "./launch-area";
 import { photosShowRange } from "./p0";
 import type { VendorProfile } from "./profile";
@@ -52,15 +53,15 @@ export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
     if (p.bakerPermit === "none" || !p.bakerPermit) flag("Baker with no permit: no cake jobs until one is added");
     else docNotes.push(`Baker permit: ${p.bakerPermit} (photo on file)`);
   }
-  if (p.categories.includes("face_painting")) {
+  if (doesWork(p, "activities", "face_painting")) {
     if (p.categoryAnswers.cosmetic_grade) docNotes.push("Cosmetic-grade paints");
     else flag("Paints not confirmed cosmetic-grade");
   }
-  if (p.categories.includes("slime_crafts")) {
+  if (doesWork(p, "activities", "slime")) {
     if (p.categoryAnswers.borax_free) docNotes.push("Borax-free slime");
     else flag("Slime not confirmed borax-free");
   }
-  if (p.categories.includes("rentals") && p.categoryAnswers.rents_jumpers) {
+  if (p.categories.includes("rentals") && rentsJumpers(p)) {
     if (p.documents.some((d) => d.kind === "insurance")) docNotes.push("Jumper insurance certificate on file");
     else flag("Jumpers without an insurance certificate");
   }

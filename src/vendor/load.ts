@@ -4,12 +4,12 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Database } from "@/db";
 import { portfolioItems, vendorDocuments, vendorPackages, vendorServices, vendorSources, vendors } from "@/db/schema";
 import type { PackageView, VendorProfile } from "./profile";
-import { VENDOR_CHIPS, OTHER_ACTIVITY } from "./categories";
+import { VENDOR_CHIPS } from "./categories";
 
 export type Reader = Pick<Database, "select">;
 
 const chipFor = (category: string, subtype: string | null) =>
-  [...VENDOR_CHIPS, OTHER_ACTIVITY].find((c) => c.category === category && c.subtype === (subtype ?? c.subtype))?.id ?? category;
+  VENDOR_CHIPS.find((c) => c.category === category && c.subtype === (subtype ?? c.subtype))?.id ?? category;
 
 export async function loadProfile(db: Reader, vendorId: string): Promise<VendorProfile> {
   const [v] = await db.select().from(vendors).where(eq(vendors.id, vendorId));
@@ -58,11 +58,14 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     id: v.id,
     state: v.onboardingState,
     version: v.version,
+    experience: v.experience,
     story: v.story,
     motivations: v.motivations,
     categories: v.categories,
     categoriesConfirmed: v.onboardingFlags.categories_ok === true,
     specialtiesConfirmed: Object.keys(v.onboardingFlags).filter((k) => k.startsWith("specialties_ok:") && v.onboardingFlags[k] === true).map((k) => k.slice("specialties_ok:".length)),
+    wantToTry: Object.fromEntries(services.filter((s) => s.wantToTry?.length).map((s) => [chipFor(s.category, s.subtype), s.wantToTry!])),
+    eventsDone: v.eventsDone,
     specialties: Object.fromEntries(services.filter((s) => s.specialties !== null).map((s) => [chipFor(s.category, s.subtype), s.specialties!])),
     sourceChoice: v.sourceChoice,
     hasLink: links.some((l) => ["instagram", "facebook", "website"].includes(l.kind)),

@@ -45,19 +45,21 @@ function setup(setups: string[] = ["balloon arch", "backdrop", "table styling", 
   return { deps, clock };
 }
 
-/** Steps 0 to 1b: their story, what matters to them, what they offer (tapped), and what they've done. */
-async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categories: string[]) {
+/** Steps 0 to 1c: their story, what matters, their areas (tapped), what they've done in each, and their events. */
+async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categories: string[], done: Record<string, string[]> = {}) {
+  await saveVendorField(deps, id, "experience", "3_10");
   await saveVendorField(deps, id, "story", "Balloon garlands and backdrops for first birthdays, mostly in Fremont.");
   await saveVendorField(deps, id, "motivations", ["more_bookings", "less_back_and_forth"]);
   await saveVendorField(deps, id, "categories", categories);
   await setFlag(deps, id, "categories_ok");
-  for (const c of categories) if (SPECIALTIES[c]) await confirmSpecialties(deps, id, c, []);
+  for (const c of categories) if (SPECIALTIES[c]) await confirmSpecialties(deps, id, c, done[c] ?? []);
+  await saveVendorField(deps, id, "events_done", ["kids_birthdays", "baby_showers"]);
 }
 
 /** A decorator like the first pilot vendor, all by chat: four flat packages, free inside Fremont, $20 outside. */
 async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { categories?: string[]; photos?: number } = {}) {
   const id = await createVendor(deps);
-  await opening(deps, id, opts.categories ?? ["balloons", "decor"]);
+  await opening(deps, id, opts.categories ?? ["decor", "activities"]);
   await chooseSource(deps, id, { choice: "chat" });
   await saveVendorField(deps, id, "contact_name", "Meena Rao");
   await saveVendorField(deps, id, "business_name", "Example Balloons");
@@ -66,7 +68,7 @@ async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { cat
   await markVerified(deps, id, "sms", phone());
   await setFlag(deps, id, "profile_ok");
   for (let i = 0; i < (opts.photos ?? 3); i++) await addPhoto(deps, id, { bytes: jpeg(i + 1), ownWork: true });
-  const chip = (opts.categories ?? ["balloons"])[0];
+  const chip = (opts.categories ?? ["decor"])[0];
   for (const [name, price] of [["Classic", 32000], ["Garden", 38000], ["Grand", 45000], ["Royal", 50400]] as const) {
     const r = await savePackage(deps, id, { category: chip, name, priceRule: "flat", baseCents: price });
     expect(r.ok, r.ok ? "" : r.reason).toBe(true);
@@ -90,6 +92,7 @@ describe("the opening (steps 0 to 1b)", () => {
     const { deps } = setup();
     const id = await createVendor(deps);
     expect((await getOnboarding(deps, id)).step.id).toBe("0");
+    await saveVendorField(deps, id, "experience", "10_plus");
     await saveVendorField(deps, id, "story", "I do full venue decor with entrance boards.");
     await saveVendorField(deps, id, "motivations", ["creative_parties", "Working with other South Asian families"]);
     // Mia picked decor from the story; it waits for their tap.
@@ -101,9 +104,14 @@ describe("the opening (steps 0 to 1b)", () => {
     // Mia heard these in the story; the list still shows, ticked, until the pro taps Continue.
     await saveVendorField(deps, id, "specialties", { category: "decor", items: ["full_venue", "Mandap-style stage"] });
     expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "1b", variant: "decor" });
-    await confirmSpecialties(deps, id, "decor", ["full_venue", "entrance_boards"]);
+    await confirmSpecialties(deps, id, "decor", ["full_venue", "entrance_boards"], ["mandap_stage", "full_venue"]);
+    expect((await getOnboarding(deps, id)).step.id).toBe("1c");
+    await saveVendorField(deps, id, "events_done", ["kids_birthdays", "indian_festivals", "Eid parties"]);
     const s = await getOnboarding(deps, id);
     expect(s.step.id).toBe("2");
+    expect(s.profile.eventsDone).toEqual(["kids_birthdays", "indian_festivals", "Eid parties"]);
+    // Something they've already done isn't also "would love to try".
+    expect(s.profile.wantToTry).toEqual({ decor: ["mandap_stage"] });
     expect(s.profile.bio).toBe("I do full venue decor with entrance boards.");
     expect(s.profile.motivations).toEqual(["creative_parties", "Working with other South Asian families"]);
     expect(s.profile.specialties).toEqual({ decor: ["full_venue", "entrance_boards", "Mandap-style stage"] });
@@ -181,7 +189,7 @@ describe("the I'll just tell you path", () => {
   it("a vendor who quits after step 4 is asked only for the next missing item on return", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
-    await opening(deps, id, ["face_painting"]);
+    await opening(deps, id, ["activities"], { activities: ["face_painting"] });
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Asha");
     await saveVendorField(deps, id, "city", "San Jose");
@@ -199,7 +207,7 @@ describe("the I'll just tell you path", () => {
     const id = await createVendor(deps);
     const r = await saveVendorField(deps, id, "home_zip", "9453");
     expect(r).toMatchObject({ ok: false, reason: "Please share a 5-digit ZIP." });
-    const p = await savePackage(deps, id, { category: "balloons", name: "x", priceRule: "tiered", baseCents: 50000 });
+    const p = await savePackage(deps, id, { category: "decor", name: "x", priceRule: "tiered", baseCents: 50000 });
     expect(p.ok).toBe(false);
   });
 
@@ -210,7 +218,7 @@ describe("the I'll just tell you path", () => {
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Rita");
     await saveVendorField(deps, id, "city", "San Francisco");
-    const s = await saveVendorField(deps, id, "home_zip", "94103");
+    const s = await saveVendorField(deps, id, "home_zip", "95814");
     expect(s.step.id).toBe("waitlisted");
     expect(await db.select().from(opsFlags).where(and(eq(opsFlags.entityId, id), eq(opsFlags.kind, "vendor_outside_launch_area")))).toHaveLength(1);
   });
@@ -218,7 +226,7 @@ describe("the I'll just tell you path", () => {
   it("@petalandpop is saved as an Instagram source, queued for reading", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
-    await opening(deps, id, ["balloons"]);
+    await opening(deps, id, ["decor"]);
     const s = await chooseSource(deps, id, { choice: "link", link: "@petalandpop" });
     expect(s.ok).toBe(true);
     expect(s.profile.hasLink).toBe(true);
@@ -287,7 +295,7 @@ describe("the one reminder (fake clock)", () => {
   it("is sent once after a quiet day, about the next missing item only", async () => {
     const { deps, clock } = setup();
     const id = await createVendor(deps);
-    await opening(deps, id, ["balloons"]);
+    await opening(deps, id, ["decor"]);
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Meena Rao");
     await saveVendorField(deps, id, "city", "Fremont");

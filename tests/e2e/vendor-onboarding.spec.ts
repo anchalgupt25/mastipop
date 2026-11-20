@@ -16,14 +16,15 @@ const uniquePhone = () => `555${String(Date.now()).slice(-7)}`;
 const jpeg = (seed: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Array.from({ length: 200 }, (_, i) => (seed * 17 + i) % 256)]);
 
 /** Steps 0 to 1b: a line about their parties, what matters to them, then what they offer and have done. */
-async function throughOpening(page: Page, chip = "Balloons", specialty = "Garlands and arches") {
-  await page.getByLabel("Message Mia").fill("Balloon garlands for first birthdays, mostly in Fremont.");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+async function throughOpening(page: Page, chip = "Decoration", specialty = "Balloon garlands and arches") {
+  await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
   await widget(page).getByRole("button", { name: "More bookings" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByRole("button", { name: chip, exact: true }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByRole("button", { name: specialty }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Kids' birthdays" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
 }
 
@@ -43,8 +44,8 @@ async function noSeriousA11y(page: Page) {
 
 test("the first screen is a warm welcome and one question, never a checklist", async ({ page }) => {
   await page.goto("/pro");
-  await expect(page.locator(".bubble.mia").getByText("what kind of parties do you love doing?", { exact: false })).toBeVisible();
-  await expect(widget(page).getByRole("button")).toHaveText(["I'd rather get straight to it"]);
+  await expect(page.locator(".bubble.mia").getByText("How long have you been making parties special?", { exact: false })).toBeVisible();
+  await expect(widget(page).getByRole("button")).toHaveText(["Just getting started", "1 to 3 years", "3 to 10 years", "More than 10 years"]);
   await expect(page.getByLabel("Message Mia")).toBeVisible();
   await expect(page.getByText(/step 1 of/i)).toHaveCount(0);
   await expect(page.getByText("Almost ready for jobs").first()).toBeVisible();
@@ -63,20 +64,36 @@ test("old /vendor links land on /pro, and the page never says vendor", async ({ 
 
 test("the opening: story, what matters, what they offer, then what they've done", async ({ page }) => {
   await page.goto("/pro");
+  // Everything is a tap; typing is optional. A line typed early on becomes their story and starts their bio.
+  await widget(page).getByRole("button", { name: "More than 10 years" }).click();
   await page.getByLabel("Message Mia").fill("I do full venue decor for birthdays.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(widget(page).getByRole("button", { name: "Filling quieter weeks" })).toBeVisible();
   await widget(page).getByRole("button", { name: "Bigger, more creative parties" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
-  await widget(page).getByRole("button", { name: "Decor", exact: true }).click();
+  await expect(widget(page).getByRole("button", { name: "Activities and games" })).toBeVisible();
+  await widget(page).getByRole("button", { name: "Decoration", exact: true }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator(".bubble.mia").last()).toContainText("just a backdrop");
-  await widget(page).getByRole("button", { name: "Full venue decor" }).click();
-  await widget(page).getByRole("button", { name: "Entrance and welcome boards" }).click();
+  await expect(page.locator(".bubble.mia").last()).toContainText("balloons, flowers, or a mix");
+  const done = widget(page).getByRole("group", { name: "What you've done" });
+  await done.getByRole("button", { name: "Full venue decor" }).click();
+  await done.getByRole("button", { name: "Entrance and welcome boards" }).click();
+  // Then, from the rest of the list, what they'd love to try.
+  await widget(page).getByRole("group", { name: /love to try/ }).getByRole("button", { name: "Mandap and stage decor" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: /Indian festivals/ }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
-  const [v] = await sql`select v.story, v.bio, v.motivations, s.specialties from vendors v join vendor_services s on s.vendor_id = v.id order by v.created_at desc limit 1`;
-  expect(v).toEqual({ story: "I do full venue decor for birthdays.", bio: "I do full venue decor for birthdays.", motivations: ["creative_parties"], specialties: ["full_venue", "entrance_boards"] });
+  const [v] = await sql`select v.experience, v.story, v.bio, v.motivations, v.events_done, s.specialties, s.want_to_try from vendors v join vendor_services s on s.vendor_id = v.id order by v.created_at desc limit 1`;
+  expect(v).toEqual({
+    experience: "10_plus",
+    story: "I do full venue decor for birthdays.",
+    bio: "I do full venue decor for birthdays.",
+    motivations: ["creative_parties"],
+    events_done: ["indian_festivals"],
+    specialties: ["full_venue", "entrance_boards"],
+    want_to_try: ["mandap_stage"],
+  });
   await noSeriousA11y(page);
 });
 

@@ -56,6 +56,7 @@ export async function recordVendorMessage(db: Database, vendorId: string, from: 
 /** The vendor's own draft as Mia sees it: their own details and prices, nothing about anyone else. */
 export function miaView(p: VendorProfile) {
   return {
+    experience: p.experience,
     their_story: p.story || null,
     what_matters_to_them: p.motivations,
     categories: p.categories.map(categoryLabel),
@@ -129,9 +130,9 @@ export async function vendorChatTurn(db: Database, vendorId: string, userText: s
 
   const link = ["0", "1", "2"].includes(state.step.id) ? detectSource(userText) : null;
   const extra: { name: string; result: Record<string, unknown> }[] = [];
-  // Step 0: whatever they write is their story, saved by code in their own words. Mia picks out the kinds
-  // of work they mention; they confirm those by tap at step 1.
-  if (state.step.id === "0" && !link) {
+  // Anything they write about their work early on is their story, saved by code in their own words (it starts
+  // their bio). Mia picks out their areas and what they've done; they confirm those by tap.
+  if (["0", "0b", "1"].includes(state.step.id) && !link && !state.profile.story && userText.trim().length >= 20) {
     state = await saveVendorField(deps, vendorId, "story", userText.trim().slice(0, 800));
     extra.push({ name: "save_story", result: { ok: true, note: "Saved as their story, in their words.", next_step: stepOut(state) } });
   }

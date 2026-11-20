@@ -1,17 +1,18 @@
 // Code decides the next onboarding question (flow 05 order); Mia only phrases it.
 // One question at a time, never a checklist.
 import type { Config } from "@/config";
-import { categoryLabel, categoryOf, SPECIALTIES } from "./categories";
-import { permitDone, photosShowRange, returnGiftDone } from "./p0";
+import { categoryLabel, categoryOf, doesWork, SPECIALTIES } from "./categories";
+import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
-  | "story"
+  | "experience"
   | "motivation"
   | "categories"
   | "specialties"
+  | "events"
   | "source"
   | "name"
   | "city"
@@ -44,8 +45,8 @@ export interface VendorStep {
 const isBaker = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "cake");
 
 function rangeHint(p: VendorProfile): string {
-  if (p.categories.some((c) => ["decor", "balloons"].includes(c))) return "a backdrop or an outdoor setup";
-  if (p.categories.includes("face_painting")) return "a few different designs";
+  if (p.categories.includes("decor")) return "a backdrop or an outdoor setup";
+  if (doesWork(p, "activities", "face_painting")) return "a few different designs";
   if (p.categories.includes("cakes")) return "a different cake design";
   if (p.categories.includes("photography")) return "an indoor and an outdoor shoot";
   return "a different setup";
@@ -56,19 +57,17 @@ const isActivity = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).
 /** Step 1b, one kind of work at a time, asked the way one party person asks another. */
 const SPECIALTY_QUESTIONS: Record<string, string> = {
   decor:
-    "Tell me more about your decor. Some families want just a backdrop, others want the whole venue done, from the entrance board to the table centrepieces. What have you done before? I'll send you requests that match.",
-  balloons: "I'd love to hear more about your balloon work. Which of these have you done? I'll send you requests that match.",
-  slime_crafts: "What do kids get to make with you? Pick everything you run, and I'll send you requests that match.",
-  face_painting: "What do you offer at parties? Pick everything you do.",
-  photography: "What do you love capturing at parties? Pick everything you cover.",
-  cakes: "What do you love baking for parties? Pick everything you make.",
+    "Decoration covers so much, so tell me about your style. Is it mostly balloons, flowers, or a mix? Have you done bigger setups too, like a full venue, a mandap or a stage? Pick everything you've done.",
+  activities: "Which activities and games have kids loved with you? Pick everything you've run, and anything you'd love to try.",
+  photography: "What do you love capturing at parties? Pick everything you've done, and anything you'd love to try.",
+  cakes: "What do you love baking for parties? Pick everything you make, and anything you'd love to try.",
   return_gifts: "What kind of return gifts do you make? Pick everything that fits.",
   rentals: "What do you rent out for parties? Pick everything you have.",
 };
 
 export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (p.waitlisted) {
-    return { id: "waitlisted", widget: "waitlisted", fields: [], question: "We're starting in the South Bay, so we're not near you just yet. I'll save your profile and message you as soon as we open in your area." };
+    return { id: "waitlisted", widget: "waitlisted", fields: [], question: "We're starting in the Bay Area, so we're not near you just yet. I'll save your profile and message you as soon as we open in your area." };
   }
   if (p.submitted || ["PRE_VETTED", "IN_REVIEW", "NEEDS_INFO", "APPROVED", "ACTIVE", "DECLINED"].includes(p.state)) {
     return {
@@ -81,13 +80,13 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
           : "Thank you, this looks wonderful. The MastiPop team is looking at your profile now, and I'll message you as soon as it's approved.",
     };
   }
-  if (p.story === null) {
+  if (p.experience === null) {
     return {
       id: "0",
-      widget: "story",
-      fields: ["categories", "specialties"],
+      widget: "experience",
+      fields: ["experience", "categories", "specialties", "events_done"],
       question:
-        "Hi, I'm Mia from MastiPop. I'm so glad you're here. We plan kids' birthdays and baby showers for South Bay families, and we're looking for talented pros like you to bring them to life. To start, tell me a little about you: what kind of parties do you love doing?",
+        "Hi, I'm Mia from MastiPop, and I'm so glad you're here. We plan parties all around the Bay Area, from kids' birthdays to bridal and baby showers and corporate events, and we'd love to have talented pros like you bringing them to life. How long have you been making parties special?",
     };
   }
   if (!p.motivations.length) {
@@ -104,8 +103,8 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       widget: "categories",
       fields: ["categories"],
       question: p.categories.length
-        ? "From what you've told me, I've picked these. Is there anything else you bring to a party?"
-        : "What do you bring to a party? Pick everything you offer, and I'll match you with requests that suit you.",
+        ? "From what you've told me, I've picked these. Is there any other area you're great at?"
+        : "Where does your expertise lie? Pick every area you work in, and next I'd love to hear what you've done in each.",
     };
   }
   const toAsk = p.categories.find((c) => SPECIALTIES[c] && !p.specialtiesConfirmed.includes(c));
@@ -117,8 +116,16 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       variant: toAsk,
       fields: ["specialties"],
       question: heard
-        ? `From what you've told me, I've ticked what I heard about your ${categoryLabel(toAsk).toLowerCase()}. Have you done any of the others too? I'll send you requests that match.`
-        : (SPECIALTY_QUESTIONS[toAsk] ?? `Tell me more about your ${categoryLabel(toAsk).toLowerCase()}. What have you done before?`),
+        ? `From what you've told me, I've ticked what I heard about your ${categoryLabel(toAsk).toLowerCase()} work. Have you done any of the others too, or is there something here you'd love to try?`
+        : (SPECIALTY_QUESTIONS[toAsk] ?? `Tell me more about your ${categoryLabel(toAsk).toLowerCase()} work. What have you done before?`),
+    };
+  }
+  if (p.eventsDone === null) {
+    return {
+      id: "1c",
+      widget: "events",
+      fields: ["events_done"],
+      question: "And which kinds of events have you done? We plan all sorts of parties across the Bay Area, so this helps me bring you the ones you'll enjoy.",
     };
   }
   if (!p.sourceChoice) {
@@ -211,17 +218,18 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       question: "A few return-gift questions: what's your minimum order, how many days' notice do you need, and can you deliver to the venue on party day?",
     };
   }
-  if (p.categories.includes("face_painting") && typeof ca.cosmetic_grade !== "boolean") {
+  if (doesWork(p, "activities", "face_painting") && typeof ca.cosmetic_grade !== "boolean") {
     return { id: "8b", widget: "category_ask", variant: "cosmetic_grade", fields: ["cosmetic_grade"], question: "One thing families often ask: are your face paints cosmetic-grade?" };
   }
-  if (p.categories.includes("slime_crafts") && typeof ca.borax_free !== "boolean") {
+  if (doesWork(p, "activities", "slime") && typeof ca.borax_free !== "boolean") {
     return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing families often ask: is your slime borax-free?" };
   }
   if (p.categories.includes("rentals")) {
-    if (typeof ca.rents_jumpers !== "boolean") {
+    const jumpers = rentsJumpers(p);
+    if (jumpers === undefined) {
       return { id: "8b", widget: "category_ask", variant: "jumpers", fields: ["rents_jumpers"], question: "Do you rent out jumpers or bounce houses?" };
     }
-    if (ca.rents_jumpers && !p.documents.some((d) => d.kind === "insurance")) {
+    if (jumpers && !p.documents.some((d) => d.kind === "insurance")) {
       return { id: "8b", widget: "category_ask", variant: "insurance", fields: [], question: "Please add a photo of your liability insurance certificate for jumpers." };
     }
   }
@@ -233,10 +241,11 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
 
 /** What a step still needs, in a few words, for the one reminder ("the next bit is …"). */
 export const STEP_NEEDS: Record<VendorStepId, string> = {
-  "0": "telling me a little about your parties",
+  "0": "how long you've been doing parties",
   "0b": "what would make MastiPop worth it for you",
-  "1": "picking what you bring to a party",
+  "1": "picking your areas of expertise",
   "1b": "a little more about what you've done",
+  "1c": "the kinds of events you've done",
   "2": "a link to your work, or a few details",
   "2b": "your name",
   "2c": "your city and ZIP",

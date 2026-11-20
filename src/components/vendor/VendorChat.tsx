@@ -26,7 +26,7 @@ import {
   verifyCode,
   type VendorView,
 } from "@/app/pro/actions";
-import { MOTIVATIONS, SPECIALTIES, VENDOR_CHIPS } from "@/vendor/categories";
+import { EVENT_TYPES, EXPERIENCE, MOTIVATIONS, SPECIALTIES, VENDOR_CHIPS } from "@/vendor/categories";
 
 type Run = (fn: () => Promise<VendorView>) => void;
 type Save = (answers: { field: string; value: unknown }[], label: string) => void;
@@ -137,7 +137,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
             <label htmlFor="vendor-text" className="sr-only">
               Message Mia
             </label>
-            <input id="vendor-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={view.step.id === "0" ? "Tell Mia about your parties…" : "Or type anything to Mia…"} autoComplete="off" maxLength={1000} />
+            <input id="vendor-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={view.step.id === "0" ? "Or tell Mia about your work…" : "Or type anything to Mia…"} autoComplete="off" maxLength={1000} />
             <button type="submit" disabled={pending || !text.trim()}>
               Send
             </button>
@@ -159,14 +159,16 @@ function Chip({ children, onClick, pressed, disabled }: { children: React.ReactN
 function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: number }) {
   const { view, busy, run, save } = props;
   switch (view.step.widget) {
-    case "story":
-      return <Story {...props} />;
+    case "experience":
+      return <Experience {...props} />;
     case "motivation":
       return <Motivation {...props} />;
     case "categories":
       return <Categories {...props} />;
     case "specialties":
       return <Specialties key={view.step.variant} {...props} />;
+    case "events":
+      return <Events {...props} />;
     case "source":
       return <Source {...props} />;
     case "name":
@@ -231,14 +233,15 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
   }
 }
 
-/** Step 0: their story goes in the message box. This only offers a way to skip it, without pressure. */
-function Story({ busy, save }: WidgetProps) {
+/** Step 0, the opening tap: how long they've been doing parties. Typing about their work is welcome too. */
+function Experience({ busy, save }: WidgetProps) {
   return (
-    <div className="stack">
-      <p className="fine">Type in the box below, in your own words. A line or two is plenty.</p>
-      <button type="button" className="linkish" disabled={busy} onClick={() => save([{ field: "story", value: "" }], "I'd rather get straight to it.")}>
-        I&apos;d rather get straight to it
-      </button>
+    <div className="chips">
+      {EXPERIENCE.map((e) => (
+        <Chip key={e.id} onClick={() => save([{ field: "experience", value: e.id }], e.id === "starting" ? "I'm just getting started." : `${e.label}.`)} disabled={busy}>
+          {e.label}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -278,7 +281,7 @@ function Categories({ view, busy, run }: WidgetProps) {
   const extra = view.profile.categories.filter((c) => !VENDOR_CHIPS.some((x) => x.id === c.id)).map((c) => c.id);
   return (
     <fieldset>
-      <legend>Everything you offer. You can change this later.</legend>
+      <legend>Every area you work in. You can change this later.</legend>
       <div className="chips">
         {VENDOR_CHIPS.map((c) => (
           <Chip key={c.id} pressed={picked.includes(c.id)} onClick={() => toggle(c.id)} disabled={busy}>
@@ -291,7 +294,7 @@ function Categories({ view, busy, run }: WidgetProps) {
         className="primary"
         disabled={busy || !(picked.length + extra.length)}
         onClick={() =>
-          run(() => confirmCategoriesAction([...picked, ...extra], `I do ${listed(VENDOR_CHIPS.filter((c) => picked.includes(c.id)).map((c) => c.label.toLowerCase())) || "that"}.`))
+          run(() => confirmCategoriesAction([...picked, ...extra], `I work in ${listed(VENDOR_CHIPS.filter((c) => picked.includes(c.id)).map((c) => c.label.toLowerCase())) || "that"}.`))
         }
       >
         Continue
@@ -300,20 +303,71 @@ function Categories({ view, busy, run }: WidgetProps) {
   );
 }
 
-/** Step 1b: for one kind of work, what they've done before, so requests can go to the right pros. */
+/** Step 1b, per area of expertise: what they've done, then (from the rest of the list) what they'd love to try. */
 function Specialties({ view, busy, run }: WidgetProps) {
   const chip = view.step.variant ?? "";
   const options = SPECIALTIES[chip] ?? [];
   // What Mia heard in their story starts ticked; they add or untick, then Continue.
-  const [picked, setPicked] = useState<string[]>(() => (view.profile.specialties[chip] ?? []).filter((x) => options.some((o) => o.id === x)));
+  const [done, setDone] = useState<string[]>(() => (view.profile.specialties[chip] ?? []).filter((x) => options.some((o) => o.id === x)));
+  const [tryOut, setTryOut] = useState<string[]>([]);
+  const flip = (set: typeof setDone, id: string) => set((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const rest = options.filter((o) => !done.includes(o.id));
+  const names = (ids: string[]) => listed(options.filter((o) => ids.includes(o.id)).map((o) => o.label.toLowerCase()));
+  const label = `I've done ${names(done)}.${tryOut.length ? ` I'd love to try ${names(tryOut)}.` : ""}`;
+  return (
+    <div className="stack">
+      <fieldset>
+        <legend>What you&apos;ve done</legend>
+        <div className="chips">
+          {options.map((o) => (
+            <Chip
+              key={o.id}
+              pressed={done.includes(o.id)}
+              onClick={() => {
+                flip(setDone, o.id);
+                setTryOut((t) => t.filter((x) => x !== o.id));
+              }}
+              disabled={busy}
+            >
+              {o.label}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      {done.length > 0 && rest.length > 0 && (
+        <fieldset>
+          <legend>Anything you&apos;d love to try? (optional)</legend>
+          <div className="chips">
+            {rest.map((o) => (
+              <Chip key={o.id} pressed={tryOut.includes(o.id)} onClick={() => flip(setTryOut, o.id)} disabled={busy}>
+                {o.label}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <p className="fine">Something else? Just type it below.</p>
+      <button type="button" className="primary" disabled={busy || !done.length} onClick={() => run(() => confirmSpecialtiesAction(chip, done, tryOut, label))}>
+        Continue
+      </button>
+      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => confirmSpecialtiesAction(chip, [], [], "I'm not sure yet."))}>
+        Not sure yet
+      </button>
+    </div>
+  );
+}
+
+/** Step 1c, once: the kinds of events they've done. */
+function Events({ busy, save }: WidgetProps) {
+  const [picked, setPicked] = useState<string[]>([]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
     <fieldset>
-      <legend>Pick all you&apos;ve done. Anything else? Just type it.</legend>
+      <legend>Pick all you&apos;ve done. Something else? Just type it.</legend>
       <div className="chips">
-        {options.map((o) => (
-          <Chip key={o.id} pressed={picked.includes(o.id)} onClick={() => toggle(o.id)} disabled={busy}>
-            {o.label}
+        {EVENT_TYPES.map((e) => (
+          <Chip key={e.id} pressed={picked.includes(e.id)} onClick={() => toggle(e.id)} disabled={busy}>
+            {e.label}
           </Chip>
         ))}
       </div>
@@ -321,12 +375,9 @@ function Specialties({ view, busy, run }: WidgetProps) {
         type="button"
         className="primary"
         disabled={busy || !picked.length}
-        onClick={() => run(() => confirmSpecialtiesAction(chip, picked, `I've done ${listed(options.filter((o) => picked.includes(o.id)).map((o) => o.label.toLowerCase()))}.`))}
+        onClick={() => save([{ field: "events_done", value: picked }], `I've done ${listed(EVENT_TYPES.filter((e) => picked.includes(e.id)).map((e) => e.label.replace(/, like .*/, "")))}.`)}
       >
         Continue
-      </button>
-      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => confirmSpecialtiesAction(chip, [], "I'm not sure yet."))}>
-        Not sure yet
       </button>
     </fieldset>
   );

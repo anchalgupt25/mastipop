@@ -27,7 +27,7 @@ function complete(categories: string[]): VendorProfile {
     ...emptyProfile("eval"),
     ...openingAnswered(categories),
     state: "PROFILE_DRAFT",
-    categories: categories.length ? categories : ["balloons"],
+    categories: categories.length ? categories : ["decor"],
     sourceChoice: "chat",
     contactName: "Sam Lee",
     displayName: "Sam L.",
@@ -36,7 +36,7 @@ function complete(categories: string[]): VendorProfile {
     phoneVerified: true,
     flags: { profile_ok: true, prices_done: true },
     photos: [1, 2, 3].map((i) => ({ id: `p${i}`, sha256: `s${i}`, setup: `setup ${i}` })),
-    packages: [{ id: "k", category: categories[0] ?? "balloons", name: "Basic", priceRule: "flat", baseCents: 10000, confirmed: true }],
+    packages: [{ id: "k", category: categories[0] ?? "decor", name: "Basic", priceRule: "flat", baseCents: 10000, confirmed: true }],
     travelFeeRule: { fee_outside_cents: 0 },
     serviceArea: { cities: ["Fremont"] },
     weekends: { sat: true, sun: true },
@@ -49,10 +49,11 @@ function complete(categories: string[]): VendorProfile {
 }
 
 const AT_STEP: Record<string, Partial<VendorProfile>> = {
-  "0": { story: null, categories: [] },
+  "0": { experience: null, story: null, categories: [] },
   "0b": { motivations: [], categories: [] },
   "1": { categories: [] },
   "1b": { specialties: {}, specialtiesConfirmed: [] },
+  "1c": { eventsDone: null },
   "2": { sourceChoice: null },
   "2b": { contactName: null },
   "2c": { city: null, homeZip: null },
@@ -116,11 +117,12 @@ export async function scoreVendorExtraction(cases: EvalCase[], provider: ModelPr
         const ok = expected.length === packages.length && expected.every((e) => packages.some((p) => covers(p, e)));
         if (ok) matched++;
         else failures.push(`${c.id}: packages ${JSON.stringify(packages)}`);
-      } else if (k === "motivations" || k === "specialties") {
+      } else if (k === "motivations" || k === "specialties" || k === "events_done") {
         // What matters to them, and what they've done: every expected id is there (their own extra words are fine).
-        const got = (k === "motivations" ? saved[k] : (saved[k] as { items?: string[] } | undefined)?.items) as string[] | undefined;
-        const want = (k === "motivations" ? v : (v as { items: string[] }).items) as string[];
-        const sameCategory = k === "motivations" || (saved[k] as { category?: string } | undefined)?.category === (v as { category: string }).category;
+        const flat = k !== "specialties";
+        const got = (flat ? saved[k] : (saved[k] as { items?: string[] } | undefined)?.items) as string[] | undefined;
+        const want = (flat ? v : (v as { items: string[] }).items) as string[];
+        const sameCategory = flat || (saved[k] as { category?: string } | undefined)?.category === (v as { category: string }).category;
         if (sameCategory && want.every((x) => got?.includes(x))) matched++;
         else failures.push(`${c.id}: ${k} = ${JSON.stringify(saved[k])}`);
       } else if (typeof v === "object" && v && !Array.isArray(v) ? covers((saved[k] ?? {}) as Record<string, unknown>, v as Record<string, unknown>) : same(saved[k], v)) matched++;

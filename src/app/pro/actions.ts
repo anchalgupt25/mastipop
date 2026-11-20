@@ -248,9 +248,10 @@ export async function confirmCategoriesAction(chips: string[], label: string): P
 }
 
 /** Step 1b: Continue (or Not sure yet) on what they've done for one kind of work. */
-export async function confirmSpecialtiesAction(chip: string, picked: string[], label: string): Promise<VendorView> {
+export async function confirmSpecialtiesAction(chip: string, picked: string[], wantToTry: string[], label: string): Promise<VendorView> {
   const id = await requireVendor();
-  return follow(id, await confirmSpecialties(deps(), id, String(chip), (picked ?? []).map(String).slice(0, 15)), String(label).slice(0, 300));
+  const clean = (xs: string[]) => (xs ?? []).map(String).slice(0, 15);
+  return follow(id, await confirmSpecialties(deps(), id, String(chip), clean(picked), clean(wantToTry)), String(label).slice(0, 300));
 }
 
 /** Step 4: the profile card, then "Looks good". */

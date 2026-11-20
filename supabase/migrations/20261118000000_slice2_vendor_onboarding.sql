@@ -15,7 +15,9 @@ alter table vendors
   add column home_zip text,
   add column bio text,
   add column story text,
+  add column experience text,
   add column motivations text[] not null default '{}',
+  add column events_done text[],
   add column categories text[] not null default '{}',
   -- {cities: text[]} or {miles: int}, or both
   add column service_area jsonb,
@@ -76,6 +78,7 @@ create table vendor_services (
   open_to_custom jsonb,
   return_gift jsonb,
   specialties text[],
+  want_to_try text[],
   status text not null default 'draft' check (status in ('draft', 'confirmed', 'new_needs_trial'))
 );
 create index vendor_services_vendor_idx on vendor_services (vendor_id);
