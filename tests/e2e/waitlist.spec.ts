@@ -33,15 +33,15 @@ test("a parent joins from a QR link; source and tags are saved", async ({ page }
 
 test("a vendor joins", async ({ page }) => {
   const email = unique("vendor");
-  await page.goto("/#vendor");
-  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await page.goto("/#pro");
+  const form = page.getByRole("tabpanel", { name: "I'm a party pro" });
   await form.getByLabel("Your name").fill("Meena");
   await form.getByLabel("Email").fill(email);
   await form.getByLabel("Phone").fill("(408) 555-0199");
   await form.getByText("Balloons & decor", { exact: true }).click();
   await form.getByRole("button", { name: "Register my interest" }).click();
   await expect(page.getByRole("heading", { name: "Thanks!" })).toBeVisible();
-  await expect(page.getByRole("status").getByText("We'll text you when vendor sign-up opens.")).toBeVisible();
+  await expect(page.getByRole("status").getByText("We'll text you when sign-up for MastiPop Pros opens.")).toBeVisible();
   const rows = await sql`select phone, vendor_categories from waitlist where email = ${email}`;
   expect(rows).toEqual([{ phone: "+14085550199", vendor_categories: ["Balloons & decor"] }]);
 });
@@ -58,9 +58,15 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
-test("a vendor's details stay filled in after an error", async ({ page }) => {
+test("old #vendor links still open the pro form", async ({ page }) => {
   await page.goto("/#vendor");
-  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await expect(page.getByRole("tab", { name: "I'm a party pro" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText(/vendor/i)).toHaveCount(0);
+});
+
+test("a vendor's details stay filled in after an error", async ({ page }) => {
+  await page.goto("/#pro");
+  const form = page.getByRole("tabpanel", { name: "I'm a party pro" });
   await form.getByLabel("Your name").fill("Meena");
   await form.getByLabel("Business name").fill("Petal & Pop");
   await form.getByLabel("Email").fill("meena@example.com");
@@ -147,7 +153,7 @@ test("page basics: title, description, share image, FAQ data, no emoji, no food"
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(/\p{Emoji_Presentation}/u);
   expect(text).not.toMatch(/pizza|chaat|catering/i);
-  await expect(page.getByText("You pay what vendors charge. No MastiPop fees for you.").first()).toBeVisible();
+  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.").first()).toBeVisible();
 });
 
 test("no cookies are set", async ({ page, context }) => {

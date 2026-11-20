@@ -13,7 +13,7 @@ const depositPct = config.host_payments.schedule[0].pct;
 const FAQ = [
   {
     q: "What is MastiPop?",
-    a: "Party planning for kids' birthdays and baby showers in the South Bay. Tell Mia, our planner, about the party, and she builds one package from vetted local vendors.",
+    a: "Party planning for kids' birthdays and baby showers in the South Bay. Tell Mia, our planner, about the party, and she builds one package from vetted local pros.",
   },
   { q: "What does it cost?", a: `${PROMISE} When you book, you pay a ${depositPct}% deposit.` },
   {
@@ -22,8 +22,8 @@ const FAQ = [
   },
   { q: "Where do you plan parties?", a: "Fremont, San Jose, Milpitas, Sunnyvale and nearby South Bay cities, to start." },
   {
-    q: "I'm a party vendor. How does it work?",
-    a: "MastiPop sends you fixed-price jobs near you, with the date, place and payout clear before you say yes. You only take the jobs you want. Register below and we'll text you when vendor sign-up opens.",
+    q: "I'm a party pro. How does it work?",
+    a: "MastiPop sends you fixed-price jobs near you, with the date, place and payout clear before you say yes. You only take the jobs you want. Register below and we'll text you when sign-up for MastiPop Pros opens.",
   },
 ];
 
@@ -59,18 +59,18 @@ export default function Home() {
             </h1>
             <p className="lede">
               Share your child&apos;s age, what they love, your date and budget. Mia builds a complete party package from trusted
-              local vendors.
+              local pros.
             </p>
             <div className="ctas">
               <a className="pill pill-pink" href="#host">
                 I&apos;m planning a party
               </a>
-              <a className="pill pill-ghost" href="#vendor">
-                I&apos;m a party vendor
+              <a className="pill pill-ghost" href="#pro">
+                I&apos;m a party pro
               </a>
             </div>
             <ul className="proof">
-              {["Birthdays and baby showers", "Vetted local vendors", "Updates on WhatsApp"].map((p) => (
+              {["Birthdays and baby showers", "Vetted local pros", "Updates on WhatsApp"].map((p) => (
                 <li key={p}>
                   <Tick />
                   {p}
@@ -85,7 +85,7 @@ export default function Home() {
           <div className="sec-head">
             <span className="kicker">How it works</span>
             <h2 id="how-title">One chat, not twenty phone calls.</h2>
-            <p>No chasing vendors. No adding up quotes.</p>
+            <p>No chasing pros. No adding up quotes.</p>
           </div>
           <ol className="how">
             <li className="card">
@@ -97,7 +97,7 @@ export default function Home() {
             <li className="card">
               <span className="num" aria-hidden="true">2</span>
               <h3>Get a complete package</h3>
-              <p>Vetted local vendors in one plan, every price up front.</p>
+              <p>Vetted local pros in one plan, every price up front.</p>
               <p className="eg">Decor, cake, activities, return gifts.</p>
             </li>
             <li className="card">
@@ -115,18 +115,18 @@ export default function Home() {
 
         <JoinSection timezone={config.timezone} />
 
-        <section className="wrap vendors-wrap" id="vendors" aria-labelledby="vendors-title">
+        <section className="wrap vendors-wrap" id="pros" aria-labelledby="vendors-title">
           <div className="vband">
             <div className="vband-in">
               <div className="vcopy">
-                <span className="kicker">For party vendors</span>
+                <span className="kicker">For MastiPop Pros</span>
                 <h2 id="vendors-title">More bookings. Less chasing.</h2>
                 <p>Fixed-price party jobs near you. No chasing leads, and you only take the jobs you want.</p>
-                <a className="pill pill-marigold" href="#vendor">
-                  Register as a vendor
+                <a className="pill pill-marigold" href="#pro">
+                  Join as a MastiPop Pro
                 </a>
               </div>
-              <div className="job" role="img" aria-label="Example job a vendor would receive: balloon arch and truck backdrop, Saturday December 12 in Fremont, payout $420">
+              <div className="job" role="img" aria-label="Example job a pro would receive: balloon arch and truck backdrop, Saturday December 12 in Fremont, payout $420">
                 <div className="job-top" aria-hidden="true">
                   <span className="job-new">New job for you</span>
                   <span style={{ fontSize: 12, color: "var(--ink-muted)", fontWeight: 600 }}>EXAMPLE</span>

@@ -13,7 +13,7 @@
 - Cake from a Class A baker is labelled "Home baker, vetted by MastiPop. Paid directly to your baker."
 - Add-on switches; each tap updates the total at once.
 - Budget bar: total vs the host's budget, and whether it was firm or flexible.
-- **Fee line:** "MastiPop fee: $0". Under the total, the promise: **"You pay what vendors charge. No MastiPop fees for you."**
+- **Fee line:** "MastiPop fee: $0". Under the total, the promise: **"You pay what pros charge. No MastiPop fees for you."**
 - "Want something different? Ask Mia": changes already on a vendor's price sheet update at once; anything else goes to the founder.
 - "Mia takes care of all of it" checklist.
 - Share for a thumbs-up (decision-maker gets a link).

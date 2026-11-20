@@ -1,6 +1,6 @@
 "use client";
 // Parent and vendor waitlist forms (docs/flows/01-waitlist-site.md § Forms).
-// Deep-linkable with #host and #vendor, so QR codes and the hero buttons open the right form.
+// Deep-linkable with #host and #pro (old #vendor links still work), so QR codes and the hero buttons open the right form.
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { joinWaitlist, type WaitlistState } from "@/app/actions";
 import { track } from "@/analytics/client";
@@ -12,11 +12,11 @@ type Kind = "host" | "vendor";
 
 const COPY = {
   host: { kicker: "Early access", title: "Be the first to plan with Mia.", text: "We're inviting a small group of families first. Join for a free early invite." },
-  vendor: { kicker: "For vendors", title: "Grow your party business.", text: "Register now and we'll text you when vendor sign-up opens." },
+  vendor: { kicker: "For MastiPop Pros", title: "Grow your party business.", text: "Register now and we'll text you when sign-up for MastiPop Pros opens." },
 };
 
 const PERKS = {
-  host: ["Free early access", "Packages built around your child and budget", "You pay what vendors charge. No MastiPop fees for you."],
+  host: ["Free early access", "Packages built around your child and budget", "You pay what pros charge. No MastiPop fees for you."],
   vendor: ["Families ready to book", "Profile set up from your Instagram or rate card", "Free to join"],
 };
 
@@ -28,15 +28,17 @@ export function JoinSection({ timezone }: { timezone: string }) {
     track("waitlist_view", { source: detectSource(readParams()) });
     const fromHash = () => {
       const h = window.location.hash.slice(1);
-      if (h === "host" || h === "vendor") {
-        setKind(h);
+      // #pro is the address on the page; #vendor is the old one, kept so shared links and QR codes still work.
+      const k = h === "host" ? "host" : h === "pro" || h === "vendor" ? "vendor" : null;
+      if (k) {
+        setKind(k);
         section.current?.scrollIntoView({ block: "start" });
       }
     };
-    // Hero and nav buttons are plain #host / #vendor links, so they work without JavaScript too.
+    // Hero and nav buttons are plain #host / #pro links, so they work without JavaScript too.
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href="#host"], a[href="#vendor"]');
-      if (a) track("waitlist_cta_click", { kind: a.getAttribute("href")!.slice(1) });
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href="#host"], a[href="#pro"]');
+      if (a) track("waitlist_cta_click", { kind: a.getAttribute("href") === "#host" ? "host" : "vendor" });
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -84,7 +86,7 @@ export function JoinSection({ timezone }: { timezone: string }) {
                   }
                 }}
               >
-                {k === "host" ? "I'm planning a party" : "I'm a vendor"}
+                {k === "host" ? "I'm planning a party" : "I'm a party pro"}
               </button>
             ))}
           </div>
@@ -206,10 +208,10 @@ function WaitlistForm({ kind, timezone }: { kind: Kind; timezone: string }) {
         <p>
           {kind === "host"
             ? "We'll send your invite to try MastiPop. Know a parent planning a party? Share this page."
-            : "We'll text you when vendor sign-up opens. Know another vendor? Share this page."}
+            : "We'll text you when sign-up for MastiPop Pros opens. Know another party pro? Share this page."}
         </p>
         <button className="linkbtn" type="button" onClick={() => setAgain((n) => n + 1)}>
-          {kind === "host" ? "Add another person" : "Add another vendor"}
+          {kind === "host" ? "Add another person" : "Add another pro"}
         </button>
       </div>
     );

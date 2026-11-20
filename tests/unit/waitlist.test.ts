@@ -147,7 +147,7 @@ describe("confirmation emails (docs/message-templates.md, docs/email-templates/)
     expect(m.html).toBe(docs("waitlist-host.html").replaceAll("{{first_name}}", "Priya"));
     expect(m.body).toContain("Hi Priya, you're in!");
     expect(m.body).toContain("Party coming up? Just reply with the date.");
-    expect(m.body).toContain("You pay what vendors charge. No MastiPop fees for you.");
+    expect(m.body).toContain("You pay what pros charge. No MastiPop fees for you.");
   });
 
   it("vendor: subject, HTML from the founder's template, matching plain text", () => {

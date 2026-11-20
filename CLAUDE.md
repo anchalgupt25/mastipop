@@ -79,7 +79,7 @@ Layout: `src/app` (pages), `src/config`, `src/money`, `src/time`, `src/state` (m
 8. **Rules live in config.** Fees, windows and timers come from `config/business-rules.json`. Never hard-code them.
 9. **Nothing real leaves a dev or test build.** WhatsApp, SMS and email go to a sandbox or the log unless `SEND_MODE=live`.
 10. **No AI mockups shown as real.** Package photos are real vendor portfolio photos. An edited image made from a vendor's comments is labelled as an illustration.
-11. **The price promise stays true.** Hosts are told "You pay what vendors charge. No MastiPop fees for you." A host line price always equals the vendor's quote, a quote may never exceed the vendor's public price, and the planning fee stays off unless config turns it on.
+11. **The price promise stays true.** Hosts are told "You pay what pros charge. No MastiPop fees for you." A host line price always equals the vendor's quote, a quote may never exceed the vendor's public price, and the planning fee stays off unless config turns it on.
 
 ## How to work in this repo
 
