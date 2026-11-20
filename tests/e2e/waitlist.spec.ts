@@ -67,6 +67,12 @@ test("pros have their own page; the home page has only the parents' form", async
   await expect(page.getByRole("form", { name: "Join the waitlist" })).toHaveCount(0);
   await expect(page.getByText(/vendor/i)).toHaveCount(0);
   await expect(page.getByText(/\$\d+ /)).toHaveCount(0); // the only dollar figure is the labelled example job
+  for (const kind of ["Kids' birthdays", "Bridal showers", "Baby showers", "Corporate events"]) await expect(page.getByText(kind, { exact: true })).toBeVisible();
+  // A fresh load: after a link click, Next keeps the previous page hidden in the DOM.
+  await page.goto("/pros");
+  await expect(page.locator("body")).not.toContainText("South Bay");
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /bridal and baby showers, corporate events/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/pros\/opengraph-image/);
 });
 
 for (const old of ["/#vendor", "/#pro"]) {
