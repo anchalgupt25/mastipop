@@ -71,6 +71,10 @@ test("pros have their own page; the home page has only the parents' form", async
   // A fresh load: after a link click, Next keeps the previous page hidden in the DOM.
   await page.goto("/pros");
   await expect(page.locator("body")).not.toContainText("South Bay");
+  // The fee isn't the headline: the banner leads with what pros don't pay; the % is in the FAQ, from config.
+  await expect(page.locator(".promise")).toHaveText("Free to join. No lead fees, no subscriptions. Every offer shows exactly what you take home.");
+  await page.getByText("What does it cost to join?").click();
+  await expect(page.getByText(/a 10% service fee on the jobs you take/)).toBeVisible();
   // Parties include bridal showers and corporate events: pros read "clients", not parents or families.
   await expect(page.locator("main")).not.toContainText(/\bparents?\b|\bfamilies\b/i);
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /bridal and baby showers, corporate events/);

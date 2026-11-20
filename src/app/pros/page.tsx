@@ -29,7 +29,10 @@ const pay = config.vendor_payouts;
 const listCategories = VENDOR_CATEGORIES.join(", ").toLowerCase();
 
 const FAQ = [
-  { q: "What does it cost to join?", a: `Nothing. MastiPop keeps ${pct}% of each job you take, and every job offer shows exactly what you receive.` },
+  {
+    q: "What does it cost to join?",
+    a: `Nothing, and there are no lead fees or subscriptions. MastiPop only earns when you do: a ${pct}% service fee on the jobs you take. Every offer shows exactly what you take home before you say yes.`,
+  },
   { q: "Do I have to take every job?", a: "No. You see the date, place and payout first, and only take the jobs that suit you." },
   { q: "Who sets the prices?", a: "You do. Clients pay what you charge, and MastiPop adds no fee on top for them." },
   {
@@ -140,7 +143,7 @@ export default function Pros() {
           </ol>
           <p className="promise">
             <Tick size={20} />
-            Free to join. MastiPop keeps {pct}% of each job, and every offer shows what you receive.
+            Free to join. No lead fees, no subscriptions. Every offer shows exactly what you take home.
           </p>
         </section>
 
