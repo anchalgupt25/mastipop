@@ -10,3 +10,7 @@
 {"id":"VN10","note":"a link is enough work proof once photos are skipped","profile":{"categories":["balloons"],"sourceChoice":"link","hasLink":true,"contactName":"Meena","city":"Fremont","homeZip":"94538","phoneVerified":true,"flags":{"profile_ok":true,"photos_skipped":true}},"expect":"6"}
 {"id":"VN11","note":"outside the launch area","profile":{"categories":["cakes"],"waitlisted":true},"expect":"waitlisted"}
 {"id":"VN12","note":"submitted: nothing more to ask","profile":{"categories":["cakes"],"state":"IN_REVIEW","submitted":true},"expect":"11"}
+{"id":"VN13","note":"a new pro is asked about their parties first","profile":{"story":null,"motivations":[]},"expect":"0"}
+{"id":"VN14","note":"then what would make it worth it for them","profile":{"motivations":[]},"expect":"0b"}
+{"id":"VN15","note":"kinds Mia picked from their story wait for their tap","profile":{"categories":["decor"],"categoriesConfirmed":false},"expect":"1"}
+{"id":"VN16","note":"then what they've done, one kind of work at a time","profile":{"categories":["decor","balloons"],"specialtiesConfirmed":["decor"]},"expect":"1b","variant":"balloons"}

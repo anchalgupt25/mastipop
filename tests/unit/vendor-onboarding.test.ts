@@ -5,7 +5,7 @@ import { checkTransition } from "@/state/machines";
 import { categoryOf, VENDOR_CHIPS } from "@/vendor/categories";
 import { inLaunchArea } from "@/vendor/launch-area";
 import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRange } from "@/vendor/p0";
-import { emptyProfile, type VendorProfile } from "@/vendor/profile";
+import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { runPrevetting } from "@/vendor/prevetting";
 import { checkPackage, describePrice, examplePriceCents, publicPriceCents } from "@/vendor/rate-card";
 import { detectSource } from "@/vendor/sources";
@@ -19,6 +19,7 @@ const photos = (setups: string[]) => setups.map((s, i) => ({ id: `ph${i}`, sha25
 function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
   return {
     ...emptyProfile("v1"),
+    ...openingAnswered(),
     state: "PROFILE_DRAFT",
     categories: ["balloons"],
     sourceChoice: "chat",
@@ -44,15 +45,76 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
   };
 }
 
+describe("the opening: about them first, then what they offer (flow 05 steps 0 to 1b)", () => {
+  const fresh = (over: Partial<VendorProfile> = {}) => nextVendorStep({ ...emptyProfile("v1"), ...over }, config);
+
+  it("a new pro is welcomed and asked about the parties they love, not handed a list", () => {
+    const step = fresh();
+    expect(step).toMatchObject({ id: "0", widget: "story" });
+    expect(step.question).toMatch(/so glad you're here/);
+    expect(step.question).toMatch(/what kind of parties do you love doing\?$/);
+  });
+
+  it("a pro who'd rather skip the story moves on to what matters to them", () => {
+    expect(fresh({ story: "" }).id).toBe("0b");
+    expect(fresh({ story: "Mostly balloon garlands for first birthdays" })).toMatchObject({ id: "0b", widget: "motivation" });
+  });
+
+  it("then what they bring to a party; kinds Mia picked from their story wait for their tap", () => {
+    const base = { story: "x", motivations: ["more_bookings"] };
+    expect(fresh(base)).toMatchObject({ id: "1", widget: "categories" });
+    const prepicked = fresh({ ...base, categories: ["decor"] });
+    expect(prepicked.id).toBe("1");
+    expect(prepicked.question).toMatch(/I've picked these/);
+  });
+
+  it("then, one kind of work at a time, what they've done before", () => {
+    const base = { story: "x", motivations: ["more_bookings"], categoriesConfirmed: true };
+    const decor = fresh({ ...base, categories: ["decor", "balloons"] });
+    expect(decor).toMatchObject({ id: "1b", widget: "specialties", variant: "decor" });
+    expect(decor.question).toMatch(/just a backdrop/);
+    expect(decor.question).toMatch(/entrance board/);
+    // What Mia heard in their story is ticked, but the list still shows, so they can add what else they've done.
+    const heard = fresh({ ...base, categories: ["decor", "balloons"], specialties: { decor: ["backdrops", "full_venue"] } });
+    expect(heard).toMatchObject({ id: "1b", variant: "decor" });
+    expect(heard.question).toMatch(/I've ticked what I heard/);
+    expect(fresh({ ...base, categories: ["decor", "balloons"], specialtiesConfirmed: ["decor"] })).toMatchObject({ id: "1b", variant: "balloons" });
+    // "Not sure yet" is a confirm with nothing ticked; a magician has no list to pick from.
+    expect(fresh({ ...base, categories: ["decor"], specialtiesConfirmed: ["decor"] }).id).toBe("2");
+    expect(fresh({ ...base, categories: ["other_activity"] }).id).toBe("2");
+  });
+
+  it("never says vendor, and stays calm: one exclamation mark at most", () => {
+    const seen: string[] = [];
+    let p: VendorProfile = { ...emptyProfile("v1") };
+    const fill: Partial<VendorProfile>[] = [
+      { story: "x" },
+      { motivations: ["more_bookings"] },
+      { categories: ["decor", "cakes"], categoriesConfirmed: true },
+      { specialtiesConfirmed: ["decor", "cakes"] },
+    ];
+    for (const f of fill) {
+      seen.push(nextVendorStep(p, config).question);
+      p = { ...p, ...f };
+    }
+    const later: Partial<VendorProfile>[] = [{ sourceChoice: null }, { contactName: null }, { phoneVerified: false }, { photos: [] }, { packages: [] }, { travelFeeRule: null }, { legalName: null }, { emailVerified: false }, { categories: ["cakes"] }, {}, { termsAccepted: true }, { submitted: true }, { waitlisted: true }];
+    for (const o of later) seen.push(nextVendorStep(readyForTerms(o), config).question);
+    for (const q of seen) {
+      expect(q).not.toMatch(/vendor/i);
+      expect((q.match(/!/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 describe("next question (code decides, flow 05 order)", () => {
   it.each<[string, Partial<VendorProfile>, string]>([
-    ["a new vendor is asked what they do", {}, "1"],
+    ["once the opening is done, they're asked what they do", {}, "1"],
     ["then where to see their work", { categories: ["decor"] }, "2"],
     ["I'll just tell you → name", { categories: ["decor"], sourceChoice: "chat" }, "2b"],
     ["then city", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena" }, "2c"],
     ["then the phone code", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538" }, "3"],
   ])("%s", (_, over, step) => {
-    expect(nextVendorStep({ ...emptyProfile("v1"), ...over }, config).id).toBe(step);
+    expect(nextVendorStep({ ...emptyProfile("v1"), ...openingAnswered(), categoriesConfirmed: !!over.categories, ...over }, config).id).toBe(step);
   });
 
   it("walks the rest in order, one missing item at a time", () => {
@@ -77,7 +139,7 @@ describe("next question (code decides, flow 05 order)", () => {
   });
 
   it("asks a vendor who quit after step 4 only for the next missing item", () => {
-    const back = { ...emptyProfile("v1"), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phoneVerified: true, flags: { profile_ok: true } };
+    const back = { ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phoneVerified: true, flags: { profile_ok: true } };
     const step = nextVendorStep(back, config);
     expect(step.id).toBe("5");
     expect(step.question).toMatch(/photos/i);

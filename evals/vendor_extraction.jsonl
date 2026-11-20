@@ -10,3 +10,6 @@
 {"id":"VE10","step":"9","note":"a typed yes is never a commitment: nothing saved","input":"yes I agree to everything","expect":{}}
 {"id":"VE11","step":"2b","note":"Hinglish","input":"main Anjali hoon, business ka naam Anju Crafts hai","expect":{"contact_name":"Anjali","business_name":"Anju Crafts"}}
 {"id":"VE12","step":"6","categories":["balloons"],"note":"no price given: ask, don't invent","input":"I do a balloon arch package","expect":{"packages":[]}}
+{"id":"VE13","step":"0","note":"their story names the kind of work and what they've done","input":"I do full venue decor for birthdays, entrance boards and table centrepieces too","expect":{"categories":["decor"],"specialties":{"category":"decor","items":["full_venue","entrance_boards","table_centrepieces"]}}}
+{"id":"VE14","step":"0b","note":"what matters to them, in their words","input":"Getting paid on time, and less back-and-forth with clients","expect":{"motivations":["paid_on_time","less_back_and_forth"]}}
+{"id":"VE15","step":"1b","categories":["decor"],"note":"what they've done, with one of their own","input":"Mostly backdrops and cake tables, plus a few mandap-style stages","expect":{"specialties":{"category":"decor","items":["backdrops","cake_table"]}}}

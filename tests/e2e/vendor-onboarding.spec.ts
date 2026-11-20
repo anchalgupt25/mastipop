@@ -15,6 +15,18 @@ const widget = (page: Page) => page.getByRole("region", { name: "Your answer" })
 const uniquePhone = () => `555${String(Date.now()).slice(-7)}`;
 const jpeg = (seed: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Array.from({ length: 200 }, (_, i) => (seed * 17 + i) % 256)]);
 
+/** Steps 0 to 1b: a line about their parties, what matters to them, then what they offer and have done. */
+async function throughOpening(page: Page, chip = "Balloons", specialty = "Garlands and arches") {
+  await page.getByLabel("Message Mia").fill("Balloon garlands for first birthdays, mostly in Fremont.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await widget(page).getByRole("button", { name: "More bookings" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: chip, exact: true }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: specialty }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+}
+
 async function latestCode(to: string) {
   for (let i = 0; i < 20; i++) {
     const [row] = await sql`select body, subject from messages where to_address = ${to} and template = 'signin_code' order by created_at desc limit 1`;
@@ -29,9 +41,10 @@ async function noSeriousA11y(page: Page) {
   expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 }
 
-test("the first screen is one question and a composer, never a checklist", async ({ page }) => {
+test("the first screen is a warm welcome and one question, never a checklist", async ({ page }) => {
   await page.goto("/pro");
-  await expect(page.locator(".bubble.mia").getByText("What do you do?")).toBeVisible();
+  await expect(page.locator(".bubble.mia").getByText("what kind of parties do you love doing?", { exact: false })).toBeVisible();
+  await expect(widget(page).getByRole("button")).toHaveText(["I'd rather get straight to it"]);
   await expect(page.getByLabel("Message Mia")).toBeVisible();
   await expect(page.getByText(/step 1 of/i)).toHaveCount(0);
   await expect(page.getByText("Almost ready for jobs").first()).toBeVisible();
@@ -41,17 +54,35 @@ test("the first screen is one question and a composer, never a checklist", async
 test("old /vendor links land on /pro, and the page never says vendor", async ({ page }) => {
   await page.goto("/vendor");
   await expect(page).toHaveURL(/\/pro$/);
-  await expect(page.locator(".bubble.mia").getByText("I bring party jobs to pros near you", { exact: false })).toBeVisible();
+  await expect(page.locator(".bubble.mia").getByText("talented pros like you", { exact: false })).toBeVisible();
   await expect(page.getByText(/vendor/i)).toHaveCount(0);
   expect(await page.title()).toBe("MastiPop Pros");
   await page.goto("/vendor/signin");
   await expect(page).toHaveURL(/\/pro\/signin$/);
 });
 
+test("the opening: story, what matters, what they offer, then what they've done", async ({ page }) => {
+  await page.goto("/pro");
+  await page.getByLabel("Message Mia").fill("I do full venue decor for birthdays.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(widget(page).getByRole("button", { name: "Filling quieter weeks" })).toBeVisible();
+  await widget(page).getByRole("button", { name: "Bigger, more creative parties" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Decor", exact: true }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator(".bubble.mia").last()).toContainText("just a backdrop");
+  await widget(page).getByRole("button", { name: "Full venue decor" }).click();
+  await widget(page).getByRole("button", { name: "Entrance and welcome boards" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
+  const [v] = await sql`select v.story, v.bio, v.motivations, s.specialties from vendors v join vendor_services s on s.vendor_id = v.id order by v.created_at desc limit 1`;
+  expect(v).toEqual({ story: "I do full venue decor for birthdays.", bio: "I do full venue decor for birthdays.", motivations: ["creative_parties"], specialties: ["full_venue", "entrance_boards"] });
+  await noSeriousA11y(page);
+});
+
 test("@petalandpop typed at step 2 is saved as an Instagram link", async ({ page }) => {
   await page.goto("/pro");
-  await widget(page).getByRole("button", { name: "Balloons" }).click();
-  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await throughOpening(page);
   await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
   await page.getByLabel("Message Mia").fill("@petalandpop");
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -67,8 +98,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   const email = `vendor${Date.now()}@example.com`;
   await page.goto("/pro");
 
-  await widget(page).getByRole("button", { name: "Balloons" }).click();
-  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await throughOpening(page);
   await widget(page).getByRole("button", { name: "I'll just tell you" }).click();
 
   await widget(page).getByLabel("Your name").fill("Meena Rao");
@@ -142,7 +172,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await expect(widget(page).getByLabel("How parents see you")).toBeVisible();
   await expect(widget(page).getByText("$320 flat")).toBeVisible();
   await widget(page).getByRole("button", { name: "Submit for review" }).click();
-  await expect(widget(page).getByText(/reviewing your profile/)).toBeVisible();
+  await expect(widget(page).getByText(/looking at your profile now/)).toBeVisible();
 
   const [v] = await sql`select onboarding_state, display_name, travel_fee_rule from vendors where phone = ${phone}`;
   expect(v).toMatchObject({ onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
@@ -161,6 +191,6 @@ test("a returning vendor signs in with a code; unknown numbers see the same scre
 test("works at 360 px wide with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/pro");
-  await expect(page.locator(".bubble.mia").getByText("What do you do?")).toBeVisible();
+  await expect(page.locator(".bubble.mia").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

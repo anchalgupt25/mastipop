@@ -10,7 +10,7 @@ import { scheduleJob } from "@/jobs";
 import type { ModelLog, ModelProvider } from "@/mia";
 import { transition } from "@/state/transition";
 import type { Clock } from "@/time";
-import { categoryOf } from "./categories";
+import { categoryOf, SPECIALTIES } from "./categories";
 import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
 import { inLaunchArea } from "./launch-area";
 import { loadProfile } from "./load";
@@ -103,6 +103,8 @@ const COLUMNS: Partial<Record<VendorField, keyof typeof vendors.$inferInsert>> =
   city: "city",
   home_zip: "homeZip",
   bio: "bio",
+  story: "story",
+  motivations: "motivations",
   service_area: "serviceArea",
   travel_fee_rule: "travelFeeRule",
   weekends: "weekends",
@@ -120,7 +122,18 @@ export async function saveVendorField(deps: OnboardingDeps, vendorId: string, fi
   const v = check.value;
   const now = deps.clock.now();
 
-  if (CATEGORY_ANSWER_FIELDS.has(f)) {
+  if (f === "specialties") {
+    const { category: chip, items } = v as { category: string; items: string[] };
+    const p = await loadProfile(deps.db, vendorId);
+    if (!p.categories.includes(chip)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that kind of work first, then tell me more about it." });
+    const { category, subtype } = categoryOf(chip);
+    // Mia's additions add up; the pro's tap on Continue (confirmSpecialties) sets the list as they left it.
+    const known = new Set([...(p.specialties[chip] ?? []), ...items]);
+    await deps.db
+      .update(vendorServices)
+      .set({ specialties: [...known], updatedAt: now })
+      .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
+  } else if (CATEGORY_ANSWER_FIELDS.has(f)) {
     await deps.db
       .update(vendors)
       .set({ categoryAnswers: sql`${vendors.categoryAnswers} || ${JSON.stringify({ [f]: v })}::jsonb` })
@@ -131,6 +144,11 @@ export async function saveVendorField(deps: OnboardingDeps, vendorId: string, fi
     if (f === "contact_name") {
       const [cur] = await deps.db.select({ displayName: vendors.displayName }).from(vendors).where(eq(vendors.id, vendorId));
       if (!cur?.displayName) set.displayName = suggestDisplayName(v as string);
+    }
+    // Their story starts their bio, in their own words; they can change it on the profile card.
+    if (f === "story" && v) {
+      const [cur] = await deps.db.select({ bio: vendors.bio }).from(vendors).where(eq(vendors.id, vendorId));
+      if (!cur?.bio) set.bio = (v as string).slice(0, 400);
     }
     if (f === "home_zip") set.waitlistedAt = inLaunchArea(v as string, deps.config) ? null : now;
     await deps.db.update(vendors).set(set).where(eq(vendors.id, vendorId));
@@ -159,6 +177,28 @@ async function syncServices(deps: OnboardingDeps, vendorId: string, chips: strin
     const unused = drop.filter((id) => !used.some((u) => u.id === id));
     if (unused.length) await deps.db.delete(vendorServices).where(inArray(vendorServices.id, unused));
   }
+}
+
+/** Step 1b: the pro taps Continue (or Not sure yet) on one kind of work. Their own typed words stay. */
+export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string, chip: string, picked: string[]): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const p = await loadProfile(deps.db, vendorId);
+  const options = SPECIALTIES[chip];
+  if (!options || !p.categories.includes(chip)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that kind of work first, then tell me more about it." });
+  const ids = new Set(options.map((o) => o.id));
+  const theirWords = (p.specialties[chip] ?? []).filter((x) => !ids.has(x));
+  const items = [...new Set([...picked.filter((x) => ids.has(x)), ...theirWords])];
+  const { category, subtype } = categoryOf(chip);
+  await deps.db
+    .update(vendorServices)
+    .set({ specialties: items, updatedAt: deps.clock.now() })
+    .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
+  await deps.db
+    .update(vendors)
+    .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ [`specialties_ok:${chip}`]: true })}::jsonb` })
+    .where(eq(vendors.id, vendorId));
+  return after(deps, vendorId, before);
 }
 
 export type SourceChoice = "link" | "ratecard" | "photos" | "chat";
@@ -194,7 +234,7 @@ export async function chooseSource(
 }
 
 /** A step with no field of its own is done (profile_ok, prices_done, photos_skipped). */
-export async function setFlag(deps: OnboardingDeps, vendorId: string, flag: "profile_ok" | "prices_done" | "photos_skipped", on = true): Promise<SaveResult> {
+export async function setFlag(deps: OnboardingDeps, vendorId: string, flag: "profile_ok" | "prices_done" | "photos_skipped" | "categories_ok", on = true): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (flag === "photos_skipped") {
     const p = await loadProfile(deps.db, vendorId);

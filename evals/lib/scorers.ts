@@ -1,7 +1,7 @@
 // Scorers per suite. Code-checked suites run on every `pnpm eval` at no cost. Live suites call the real
 // Mia and run only with `pnpm eval --live` (needs ANTHROPIC_API_KEY); without it they report "skipped".
 import { config } from "@/config";
-import { emptyProfile, type VendorProfile } from "@/vendor/profile";
+import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { detectSource } from "@/vendor/sources";
 import { nextVendorStep } from "@/vendor/steps";
 import type { EvalCase } from "./index";
@@ -50,7 +50,9 @@ export const CODE_SCORERS: Record<string, (cases: EvalCase[]) => Score> = {
   vendor_next_step: (cases) =>
     score(
       cases.map((c) => {
-        const p: VendorProfile = { ...emptyProfile("eval"), ...(c.profile as Partial<VendorProfile>) };
+        // Cases start with the opening answered unless they set those fields themselves (e.g. "story": null).
+        const over = c.profile as Partial<VendorProfile>;
+        const p: VendorProfile = { ...emptyProfile("eval"), ...openingAnswered(), categoriesConfirmed: !!over.categories?.length, ...over };
         const step = nextVendorStep(p, config);
         const ok = step.id === c.expect && (c.variant === undefined || step.variant === c.variant);
         return { id: c.id, ok, why: `got ${step.id}${step.variant ? `/${step.variant}` : ""}` };

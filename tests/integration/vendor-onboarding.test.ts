@@ -10,12 +10,14 @@ import { FakeModelProvider, MemoryModelLog } from "@/mia";
 import { transition, InvalidTransitionError } from "@/state/transition";
 import { FakeClock } from "@/time";
 import { MemoryMediaStore } from "@/vendor/media";
+import { SPECIALTIES } from "@/vendor/categories";
 import {
   addDocument,
   addPhoto,
   agreeTerms,
   chooseSource,
   confirmPackage,
+  confirmSpecialties,
   confirmTicks,
   createVendor,
   getOnboarding,
@@ -43,10 +45,19 @@ function setup(setups: string[] = ["balloon arch", "backdrop", "table styling", 
   return { deps, clock };
 }
 
+/** Steps 0 to 1b: their story, what matters to them, what they offer (tapped), and what they've done. */
+async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categories: string[]) {
+  await saveVendorField(deps, id, "story", "Balloon garlands and backdrops for first birthdays, mostly in Fremont.");
+  await saveVendorField(deps, id, "motivations", ["more_bookings", "less_back_and_forth"]);
+  await saveVendorField(deps, id, "categories", categories);
+  await setFlag(deps, id, "categories_ok");
+  for (const c of categories) if (SPECIALTIES[c]) await confirmSpecialties(deps, id, c, []);
+}
+
 /** A decorator like the first pilot vendor, all by chat: four flat packages, free inside Fremont, $20 outside. */
 async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { categories?: string[]; photos?: number } = {}) {
   const id = await createVendor(deps);
-  await saveVendorField(deps, id, "categories", opts.categories ?? ["balloons", "decor"]);
+  await opening(deps, id, opts.categories ?? ["balloons", "decor"]);
   await chooseSource(deps, id, { choice: "chat" });
   await saveVendorField(deps, id, "contact_name", "Meena Rao");
   await saveVendorField(deps, id, "business_name", "Example Balloons");
@@ -73,6 +84,32 @@ async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) 
   await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
   await confirmTicks(deps, id, { age: true, whatsapp: true });
 }
+
+describe("the opening (steps 0 to 1b)", () => {
+  it("their story starts their bio; what they've done is kept per kind of work, and new kinds need a tap", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    expect((await getOnboarding(deps, id)).step.id).toBe("0");
+    await saveVendorField(deps, id, "story", "I do full venue decor with entrance boards.");
+    await saveVendorField(deps, id, "motivations", ["creative_parties", "Working with other South Asian families"]);
+    // Mia picked decor from the story; it waits for their tap.
+    await saveVendorField(deps, id, "categories", ["decor"]);
+    expect((await getOnboarding(deps, id)).step.id).toBe("1");
+    expect((await saveVendorField(deps, id, "specialties", { category: "cakes", items: ["eggless"] })).ok).toBe(false);
+    await setFlag(deps, id, "categories_ok");
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "1b", variant: "decor" });
+    // Mia heard these in the story; the list still shows, ticked, until the pro taps Continue.
+    await saveVendorField(deps, id, "specialties", { category: "decor", items: ["full_venue", "Mandap-style stage"] });
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "1b", variant: "decor" });
+    await confirmSpecialties(deps, id, "decor", ["full_venue", "entrance_boards"]);
+    const s = await getOnboarding(deps, id);
+    expect(s.step.id).toBe("2");
+    expect(s.profile.bio).toBe("I do full venue decor with entrance boards.");
+    expect(s.profile.motivations).toEqual(["creative_parties", "Working with other South Asian families"]);
+    expect(s.profile.specialties).toEqual({ decor: ["full_venue", "entrance_boards", "Mandap-style stage"] });
+    expect(s.profile.specialtiesConfirmed).toEqual(["decor"]);
+  });
+});
 
 describe("the I'll just tell you path", () => {
   it("completes P0 by conversation alone, then terms, Submit and review", async () => {
@@ -144,7 +181,7 @@ describe("the I'll just tell you path", () => {
   it("a vendor who quits after step 4 is asked only for the next missing item on return", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
-    await saveVendorField(deps, id, "categories", ["face_painting"]);
+    await opening(deps, id, ["face_painting"]);
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Asha");
     await saveVendorField(deps, id, "city", "San Jose");
@@ -169,7 +206,7 @@ describe("the I'll just tell you path", () => {
   it("a vendor outside the launch area is saved and waitlisted", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
-    await saveVendorField(deps, id, "categories", ["cakes"]);
+    await opening(deps, id, ["cakes"]);
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Rita");
     await saveVendorField(deps, id, "city", "San Francisco");
@@ -181,7 +218,7 @@ describe("the I'll just tell you path", () => {
   it("@petalandpop is saved as an Instagram source, queued for reading", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
-    await saveVendorField(deps, id, "categories", ["balloons"]);
+    await opening(deps, id, ["balloons"]);
     const s = await chooseSource(deps, id, { choice: "link", link: "@petalandpop" });
     expect(s.ok).toBe(true);
     expect(s.profile.hasLink).toBe(true);
@@ -250,7 +287,7 @@ describe("the one reminder (fake clock)", () => {
   it("is sent once after a quiet day, about the next missing item only", async () => {
     const { deps, clock } = setup();
     const id = await createVendor(deps);
-    await saveVendorField(deps, id, "categories", ["balloons"]);
+    await opening(deps, id, ["balloons"]);
     await chooseSource(deps, id, { choice: "chat" });
     await saveVendorField(deps, id, "contact_name", "Meena Rao");
     await saveVendorField(deps, id, "city", "Fremont");
@@ -267,7 +304,7 @@ describe("the one reminder (fake clock)", () => {
     const mine = outbox.items.filter((m) => m.to === num);
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ channel: "sms", template: "vendor_onboarding_reminder" });
-    expect(mine[0].body).toContain("Next I just need a quick check of your profile.");
+    expect(mine[0].body).toContain("the next bit is a quick check of your profile.");
 
     clock.advanceMinutes(config.vendor_onboarding.reminder_after_hours * 60 * 3);
     await db.insert(scheduledJobs).values({ kind: REMINDER_JOB, entity: "vendor", entityId: id, runAt: clock.now() });

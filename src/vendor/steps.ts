@@ -1,14 +1,17 @@
 // Code decides the next onboarding question (flow 05 order); Mia only phrases it.
 // One question at a time, never a checklist.
 import type { Config } from "@/config";
-import { categoryOf } from "./categories";
+import { categoryLabel, categoryOf, SPECIALTIES } from "./categories";
 import { permitDone, photosShowRange, returnGiftDone } from "./p0";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "1" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
+  | "story"
+  | "motivation"
   | "categories"
+  | "specialties"
   | "source"
   | "name"
   | "city"
@@ -50,9 +53,22 @@ function rangeHint(p: VendorProfile): string {
 
 const isActivity = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "activity");
 
+/** Step 1b, one kind of work at a time, asked the way one party person asks another. */
+const SPECIALTY_QUESTIONS: Record<string, string> = {
+  decor:
+    "Tell me more about your decor. Some families want just a backdrop, others want the whole venue done, from the entrance board to the table centrepieces. What have you done before? I'll send you requests that match.",
+  balloons: "I'd love to hear more about your balloon work. Which of these have you done? I'll send you requests that match.",
+  slime_crafts: "What do kids get to make with you? Pick everything you run, and I'll send you requests that match.",
+  face_painting: "What do you offer at parties? Pick everything you do.",
+  photography: "What do you love capturing at parties? Pick everything you cover.",
+  cakes: "What do you love baking for parties? Pick everything you make.",
+  return_gifts: "What kind of return gifts do you make? Pick everything that fits.",
+  rentals: "What do you rent out for parties? Pick everything you have.",
+};
+
 export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (p.waitlisted) {
-    return { id: "waitlisted", widget: "waitlisted", fields: [], question: "We're starting in the South Bay. I'll save your profile and message you when we open near you." };
+    return { id: "waitlisted", widget: "waitlisted", fields: [], question: "We're starting in the South Bay, so we're not near you just yet. I'll save your profile and message you as soon as we open in your area." };
   }
   if (p.submitted || ["PRE_VETTED", "IN_REVIEW", "NEEDS_INFO", "APPROVED", "ACTIVE", "DECLINED"].includes(p.state)) {
     return {
@@ -61,16 +77,48 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       fields: [],
       question:
         p.state === "APPROVED" || p.state === "ACTIVE"
-          ? "You're live. I'll message you when a party fits."
-          : "Thanks. The MastiPop team is reviewing your profile. I'll message you as soon as it's approved.",
+          ? "You're live, and we're so happy to have you. I'll message you when a party fits."
+          : "Thank you, this looks wonderful. The MastiPop team is looking at your profile now, and I'll message you as soon as it's approved.",
     };
   }
-  if (!p.categories.length) {
+  if (p.story === null) {
+    return {
+      id: "0",
+      widget: "story",
+      fields: ["categories", "specialties"],
+      question:
+        "Hi, I'm Mia from MastiPop. I'm so glad you're here. We plan kids' birthdays and baby showers for South Bay families, and we're looking for talented pros like you to bring them to life. To start, tell me a little about you: what kind of parties do you love doing?",
+    };
+  }
+  if (!p.motivations.length) {
+    return {
+      id: "0b",
+      widget: "motivation",
+      fields: ["motivations"],
+      question: "What would make partnering with MastiPop worth it for you? Pick anything that matters, so I know what to look out for.",
+    };
+  }
+  if (!p.categories.length || !p.categoriesConfirmed) {
     return {
       id: "1",
       widget: "categories",
       fields: ["categories"],
-      question: "Hi! I'm Mia from MastiPop. I bring party jobs to pros near you, and you only take the ones you want. Joining is free. What do you do?",
+      question: p.categories.length
+        ? "From what you've told me, I've picked these. Is there anything else you bring to a party?"
+        : "What do you bring to a party? Pick everything you offer, and I'll match you with requests that suit you.",
+    };
+  }
+  const toAsk = p.categories.find((c) => SPECIALTIES[c] && !p.specialtiesConfirmed.includes(c));
+  if (toAsk) {
+    const heard = (p.specialties[toAsk] ?? []).length > 0;
+    return {
+      id: "1b",
+      widget: "specialties",
+      variant: toAsk,
+      fields: ["specialties"],
+      question: heard
+        ? `From what you've told me, I've ticked what I heard about your ${categoryLabel(toAsk).toLowerCase()}. Have you done any of the others too? I'll send you requests that match.`
+        : (SPECIALTY_QUESTIONS[toAsk] ?? `Tell me more about your ${categoryLabel(toAsk).toLowerCase()}. What have you done before?`),
     };
   }
   if (!p.sourceChoice) {
@@ -78,65 +126,65 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       id: "2",
       widget: "source",
       fields: ["source_link"],
-      question: "Lovely. Where can I see your work? Any one is enough: your Instagram, Facebook page or website. Paste it below, or pick one of these.",
+      question: "I'd love to see your work. Where can I find it? Your Instagram, Facebook page or website is perfect. Paste it below, or pick one of these.",
     };
   }
   if (!p.contactName) {
-    return { id: "2b", widget: "name", fields: ["contact_name", "business_name"], question: "What's your name, and your business name if you have one?" };
+    return { id: "2b", widget: "name", fields: ["contact_name", "business_name"], question: "And what should I call you? Your business name too, if you have one." };
   }
   if (!p.city || !p.homeZip) {
-    return { id: "2c", widget: "city", fields: ["city", "home_zip"], question: "Which city do you work from? Your home ZIP helps me find parties near you." };
+    return { id: "2c", widget: "city", fields: ["city", "home_zip"], question: "Which city are you based in? Your ZIP helps me find parties close to you." };
   }
   if (!p.phoneVerified) {
-    return { id: "3", widget: "phone", fields: [], question: "What's your mobile number? I'll text a code to confirm it's you." };
+    return { id: "3", widget: "phone", fields: [], question: "What's the best mobile number for you? I'll text a quick code to make sure it's really you." };
   }
   if (!p.flags.profile_ok) {
     return {
       id: "4",
       widget: "profile",
       fields: ["display_name", "business_name", "bio"],
-      question: "Here's your profile so far. Everything is editable, and nothing goes live until you say so.",
+      question: "Here's how your profile is shaping up. Change anything you like. Nothing goes live until you're happy with it.",
     };
   }
   const photosDone = photosShowRange(p.photos, cfg) || (p.hasLink && p.flags.photos_skipped === true);
   if (!photosDone) {
     const enough = new Set(p.photos.map((ph) => ph.sha256)).size >= cfg.vendor_p0.min_work_photos_alpha;
     return enough
-      ? { id: "5", widget: "photos", variant: "more_photos", fields: [], question: `These look quite alike. Could you add a few more that show your range, like ${rangeHint(p)}?` }
+      ? { id: "5", widget: "photos", variant: "more_photos", fields: [], question: `These are lovely. They look quite alike, though. Do you have a few that show your range, like ${rangeHint(p)}?` }
       : {
           id: "5",
           widget: "photos",
           fields: [],
-          question: `Add at least ${cfg.vendor_p0.min_work_photos_alpha} photos of your own past work. A mix of setups helps parents see your range.`,
+          question: `Now the fun part: your work. Add at least ${cfg.vendor_p0.min_work_photos_alpha} photos of parties you've done. A mix of setups helps families see everything you can do.`,
         };
   }
   const confirmed = p.packages.some((k) => k.confirmed);
   if (!confirmed || !p.flags.prices_done) {
     const question = p.packages.length
-      ? "Check each package and tap Confirm when the price is right. Add any others you offer."
+      ? "Here's what I noted. Tap Confirm on each one when the price looks right, and add any others you offer."
       : isActivity(p)
-        ? "Now your prices. What do you usually charge for a 2-hour kids' party? A rough price is fine for now."
-        : "Now your prices. Tell me each package you offer and what it costs. A rough price is fine for now.";
+        ? "Let's talk prices, on your terms. What do you usually charge for a 2-hour kids' party? A rough number is fine for now."
+        : "Let's talk prices, on your terms. Tell me the packages you offer and what each one costs. A rough number is fine for now.";
     return { id: "6", widget: "rate_card", fields: ["package"], question };
   }
   if (!p.travelFeeRule) {
-    return { id: "6b", widget: "travel_fee", fields: ["travel_fee_rule"], question: "Do you charge for travel? For example, free inside your city and a flat fee outside." };
+    return { id: "6b", widget: "travel_fee", fields: ["travel_fee_rule"], question: "Do you charge for travel? Some pros are free inside their city and add a flat fee further out." };
   }
   if (!(p.serviceArea?.cities?.length || p.serviceArea?.miles) || !p.weekends) {
-    return { id: "7", widget: "area", fields: ["service_area", "weekends"], question: "Where will you travel for parties, and are you open on weekends?" };
+    return { id: "7", widget: "area", fields: ["service_area", "weekends"], question: "Where are you happy to travel for parties, and do you work weekends?" };
   }
   if (!p.legalName) {
-    return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private. Parents only see your display name." };
+    return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private, just for our records. Families only see your display name." };
   }
   if (!p.emailVerified) {
-    return { id: "8e", widget: "email", fields: [], question: "What's your email? I'll send a code there too, as a backup way to sign in." };
+    return { id: "8e", widget: "email", fields: [], question: "And your email? I'll send a code there too, so you always have a backup way to sign in." };
   }
   if (!p.ageConfirmed || p.whatsappOptIn !== true) {
     return {
       id: "8c",
       widget: "checkboxes",
       fields: [],
-      question: "Two quick ones: please confirm you're 18 or older, and say OK to job alerts on WhatsApp, so I can reach you when a party fits.",
+      question: "Two quick ones: please confirm you're 18 or older, and say OK to job alerts on WhatsApp, so I can reach you the moment a party fits.",
     };
   }
   if (isBaker(p) && !permitDone(p)) {
@@ -151,7 +199,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
               ? "Please add a photo of your permit. In the pilot, families pay you directly for cake, and you confirm in the app when it arrives."
               : "Please add a photo of your permit.",
         }
-      : { id: "8a", widget: "permit", fields: ["baker_permit"], question: "Which permit do you have?" };
+      : { id: "8a", widget: "permit", fields: ["baker_permit"], question: "Which baking permit do you have? It helps me send you the right cake requests." };
   }
   const ca = p.categoryAnswers;
   if (p.categories.includes("return_gifts") && !returnGiftDone(p)) {
@@ -164,32 +212,35 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     };
   }
   if (p.categories.includes("face_painting") && typeof ca.cosmetic_grade !== "boolean") {
-    return { id: "8b", widget: "category_ask", variant: "cosmetic_grade", fields: ["cosmetic_grade"], question: "Are your face paints cosmetic-grade?" };
+    return { id: "8b", widget: "category_ask", variant: "cosmetic_grade", fields: ["cosmetic_grade"], question: "One thing families often ask: are your face paints cosmetic-grade?" };
   }
   if (p.categories.includes("slime_crafts") && typeof ca.borax_free !== "boolean") {
-    return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "Is your slime borax-free?" };
+    return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing families often ask: is your slime borax-free?" };
   }
   if (p.categories.includes("rentals")) {
     if (typeof ca.rents_jumpers !== "boolean") {
-      return { id: "8b", widget: "category_ask", variant: "jumpers", fields: ["rents_jumpers"], question: "Do you rent jumpers or bounce houses?" };
+      return { id: "8b", widget: "category_ask", variant: "jumpers", fields: ["rents_jumpers"], question: "Do you rent out jumpers or bounce houses?" };
     }
     if (ca.rents_jumpers && !p.documents.some((d) => d.kind === "insurance")) {
       return { id: "8b", widget: "category_ask", variant: "insurance", fields: [], question: "Please add a photo of your liability insurance certificate for jumpers." };
     }
   }
   if (!p.termsAccepted) {
-    return { id: "9", widget: "terms", fields: [], question: "Almost there. Here's how working with MastiPop works, in plain words." };
+    return { id: "9", widget: "terms", fields: [], question: "You're nearly there. Here's how working together works, in plain words." };
   }
-  return { id: "10", widget: "preview", fields: [], question: "Here's how parents see you. Tap Submit for review when you're happy." };
+  return { id: "10", widget: "preview", fields: [], question: "Here's how families will see you. Tap Submit for review when you're happy with it." };
 }
 
-/** What a step still needs, in a few words, for the one reminder ("Next I just need …"). */
+/** What a step still needs, in a few words, for the one reminder ("the next bit is …"). */
 export const STEP_NEEDS: Record<VendorStepId, string> = {
-  "1": "to know what you do",
+  "0": "telling me a little about your parties",
+  "0b": "what would make MastiPop worth it for you",
+  "1": "picking what you bring to a party",
+  "1b": "a little more about what you've done",
   "2": "a link to your work, or a few details",
   "2b": "your name",
   "2c": "your city and ZIP",
-  "3": "a code to confirm your mobile number",
+  "3": "a quick code to confirm your mobile number",
   "4": "a quick check of your profile",
   "5": "a few photos of your work",
   "6": "your prices",
@@ -200,8 +251,8 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "8c": "two quick ticks",
   "8a": "your baker permit",
   "8b": "a couple of questions about your service",
-  "9": "your OK to the partner terms",
-  "10": "a tap on Submit",
+  "9": "a look at how working together works",
+  "10": "one tap to send your profile for review",
   "11": "nothing more",
   waitlisted: "nothing more",
 };

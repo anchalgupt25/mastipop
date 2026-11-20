@@ -19,6 +19,7 @@ import {
   agreeTerms,
   chooseSource,
   confirmPackage,
+  confirmSpecialties,
   confirmTicks,
   createVendor,
   getOnboarding,
@@ -53,6 +54,7 @@ export interface VendorView {
   profile: {
     state: string;
     categories: { id: string; label: string }[];
+    specialties: Record<string, string[]>;
     contactName: string | null;
     businessName: string | null;
     displayName: string | null;
@@ -128,6 +130,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
     profile: {
       state: p.state,
       categories: p.categories.map((id) => ({ id, label: categoryLabel(id) })),
+      specialties: p.specialties,
       contactName: p.contactName,
       businessName: p.businessName,
       displayName: p.displayName,
@@ -234,6 +237,20 @@ export async function saveAnswers(answers: { field: string; value: unknown }[], 
   }
   if (!last) return view(id);
   return follow(id, last, String(label).slice(0, 300));
+}
+
+/** Step 1: they tap Continue on what they bring to a party (Mia may have pre-picked some from their story). */
+export async function confirmCategoriesAction(chips: string[], label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await saveVendorField(deps(), id, "categories", (chips ?? []).map(String).slice(0, 8));
+  if (!r.ok) return view(id, r, { error: r.reason });
+  return follow(id, await setFlag(deps(), id, "categories_ok"), String(label).slice(0, 300));
+}
+
+/** Step 1b: Continue (or Not sure yet) on what they've done for one kind of work. */
+export async function confirmSpecialtiesAction(chip: string, picked: string[], label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  return follow(id, await confirmSpecialties(deps(), id, String(chip), (picked ?? []).map(String).slice(0, 15)), String(label).slice(0, 300));
 }
 
 /** Step 4: the profile card, then "Looks good". */

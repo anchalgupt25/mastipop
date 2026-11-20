@@ -36,6 +36,8 @@ export const vendors = pgTable("vendors", {
   city: text("city"),
   homeZip: text("home_zip"),
   bio: text("bio"),
+  story: text("story"),
+  motivations: text("motivations").array().notNull().default([]),
   categories: text("categories").array().notNull().default([]),
   serviceArea: jsonb("service_area").$type<{ cities?: string[]; miles?: number }>(),
   travelFeeRule: jsonb("travel_fee_rule").$type<{ free_cities?: string[]; free_miles?: number; fee_outside_cents?: number; note?: string }>(),
@@ -317,6 +319,7 @@ export const vendorServices = pgTable("vendor_services", {
   themeable: boolean("themeable"),
   openToCustom: jsonb("open_to_custom"),
   returnGift: jsonb("return_gift"),
+  specialties: text("specialties").array(),
   status: text("status", { enum: ["draft", "confirmed", "new_needs_trial"] }).notNull().default("draft"),
 });
 

@@ -41,7 +41,17 @@ export interface VendorProfile {
   id: string;
   state: string;
   version: number;
+  /** Step 0: what parties they love doing, in their words. "" means they'd rather skip it. */
+  story: string | null;
+  /** Step 0b: what would make MastiPop worth it for them (MOTIVATIONS ids or their own words). */
+  motivations: string[];
   categories: string[];
+  /** Step 1: they tapped Continue on their kinds of work (Mia may pre-pick from their story). */
+  categoriesConfirmed: boolean;
+  /** Step 1b: per kind of work, what they've done before (SPECIALTIES ids or their own words). [] = not sure yet. */
+  specialties: Record<string, string[]>;
+  /** Kinds of work whose specialties they've tapped Continue (or Not sure yet) on. */
+  specialtiesConfirmed: string[];
   sourceChoice: string | null;
   hasLink: boolean;
   contactName: string | null;
@@ -76,7 +86,12 @@ export function emptyProfile(id: string): VendorProfile {
     id,
     state: "STARTED",
     version: 0,
+    story: null,
+    motivations: [],
     categories: [],
+    categoriesConfirmed: false,
+    specialties: {},
+    specialtiesConfirmed: [],
     sourceChoice: null,
     hasLink: false,
     contactName: null,
@@ -104,6 +119,17 @@ export function emptyProfile(id: string): VendorProfile {
     photos: [],
     waitlisted: false,
     submitted: false,
+  };
+}
+
+/** For tests and evals: the opening (story, motivation, kinds of work, specialties) already answered. */
+export function openingAnswered(categories: string[] = []): Partial<VendorProfile> {
+  return {
+    story: "I love doing kids' parties.",
+    motivations: ["more_bookings"],
+    categoriesConfirmed: true,
+    specialties: {},
+    specialtiesConfirmed: [...categories, "decor", "balloons", "slime_crafts", "face_painting", "photography", "cakes", "return_gifts", "rentals", "other_activity"],
   };
 }
 

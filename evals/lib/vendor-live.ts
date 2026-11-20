@@ -4,7 +4,7 @@ import { MemoryModelLog, type ModelProvider } from "@/mia";
 import { runVendorTurn, type VendorToolHandlers } from "@/mia/vendor/turn";
 import { checkVendorField } from "@/vendor/fields";
 import { checkPackage } from "@/vendor/rate-card";
-import { emptyProfile, type VendorProfile } from "@/vendor/profile";
+import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { nextVendorStep, type VendorStep } from "@/vendor/steps";
 import { config } from "@/config";
 import type { EvalCase } from "./index";
@@ -25,6 +25,7 @@ const covers = (got: Record<string, unknown>, want: Record<string, unknown>) => 
 function complete(categories: string[]): VendorProfile {
   return {
     ...emptyProfile("eval"),
+    ...openingAnswered(categories),
     state: "PROFILE_DRAFT",
     categories: categories.length ? categories : ["balloons"],
     sourceChoice: "chat",
@@ -48,7 +49,10 @@ function complete(categories: string[]): VendorProfile {
 }
 
 const AT_STEP: Record<string, Partial<VendorProfile>> = {
+  "0": { story: null, categories: [] },
+  "0b": { motivations: [], categories: [] },
   "1": { categories: [] },
+  "1b": { specialties: {}, specialtiesConfirmed: [] },
   "2": { sourceChoice: null },
   "2b": { contactName: null },
   "2c": { city: null, homeZip: null },
@@ -77,7 +81,12 @@ export async function scoreVendorExtraction(cases: EvalCase[], provider: ModelPr
     const tools: VendorToolHandlers = {
       save_vendor_field: async ({ field, value }) => {
         const r = checkVendorField(field, value);
-        if (r.ok) saved[field] = r.value;
+        if (r.ok && field === "specialties") {
+          // Mia may save a kind of work's specialties in more than one call; they add up, as in the app.
+          const v = r.value as { category: string; items: string[] };
+          const prev = (saved.specialties as { items: string[] } | undefined)?.items ?? [];
+          saved.specialties = { category: v.category, items: [...prev, ...v.items] };
+        } else if (r.ok) saved[field] = r.value;
         return r.ok ? { ok: true, next_step: { id: "next", question: "(eval) carry on" } } : { ok: false, reason: r.reason };
       },
       propose_rate_card: async ({ packages: list }) => {
@@ -107,6 +116,13 @@ export async function scoreVendorExtraction(cases: EvalCase[], provider: ModelPr
         const ok = expected.length === packages.length && expected.every((e) => packages.some((p) => covers(p, e)));
         if (ok) matched++;
         else failures.push(`${c.id}: packages ${JSON.stringify(packages)}`);
+      } else if (k === "motivations" || k === "specialties") {
+        // What matters to them, and what they've done: every expected id is there (their own extra words are fine).
+        const got = (k === "motivations" ? saved[k] : (saved[k] as { items?: string[] } | undefined)?.items) as string[] | undefined;
+        const want = (k === "motivations" ? v : (v as { items: string[] }).items) as string[];
+        const sameCategory = k === "motivations" || (saved[k] as { category?: string } | undefined)?.category === (v as { category: string }).category;
+        if (sameCategory && want.every((x) => got?.includes(x))) matched++;
+        else failures.push(`${c.id}: ${k} = ${JSON.stringify(saved[k])}`);
       } else if (typeof v === "object" && v && !Array.isArray(v) ? covers((saved[k] ?? {}) as Record<string, unknown>, v as Record<string, unknown>) : same(saved[k], v)) matched++;
       else failures.push(`${c.id}: ${k} = ${JSON.stringify(saved[k])}`);
     }

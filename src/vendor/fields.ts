@@ -8,7 +8,11 @@ const shortText = (max: number, msg = "Please type a short answer.") => z.string
 const cents = z.number({ error: "Please give the amount in whole cents." }).int("Please give the amount in whole cents.").min(0).max(1_000_000);
 
 export const vendorFieldSchemas = {
+  story: z.string().trim().max(800, "Please keep it under 800 characters."),
+  motivations: z.array(shortText(80)).min(1, "Pick anything that matters to you.").max(10),
   categories: z.array(z.enum(VENDOR_CATEGORY_IDS)).min(1, "Please pick at least one.").max(8),
+  /** One kind of work at a time: what they've done before (SPECIALTIES ids, or their own words). */
+  specialties: z.object({ category: z.enum(VENDOR_CATEGORY_IDS), items: z.array(shortText(60)).max(15) }).strict(),
   contact_name: shortText(80, "What's your name?"),
   business_name: z.string().trim().max(120).nullable(),
   display_name: shortText(40, "What name should parents see?"),
