@@ -11,6 +11,7 @@ import { transition, InvalidTransitionError } from "@/state/transition";
 import { FakeClock } from "@/time";
 import { MemoryMediaStore } from "@/vendor/media";
 import { SPECIALTIES } from "@/vendor/categories";
+import { runPrevetting } from "@/vendor/prevetting";
 import {
   addDocument,
   addPhoto,
@@ -87,6 +88,27 @@ async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) 
   await confirmTicks(deps, id, { age: true, whatsapp: true });
 }
 
+describe("the page they share (step 2) and the founder's check", () => {
+  it("a shared Instagram goes to the top of the review report, with the name to compare, until the founder confirms it", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    await chooseSource(deps, id, { choice: "link", link: "@example.balloons" });
+    await saveVendorField(deps, id, "contact_name", "Meena Rao");
+    await saveVendorField(deps, id, "business_name", "Example Balloons");
+    let p = (await getOnboarding(deps, id)).profile;
+    let first = runPrevetting(p, config).checks[0];
+    expect(first).toMatchObject({ name: "page_owner", result: "flag" });
+    expect(first.evidence).toMatch(/Open https:\/\/www\.instagram\.com\/example\.balloons/);
+    expect(first.evidence).toMatch(/looks like the name they gave/);
+    // Slice 3's /ops screen records this; here the column is set directly.
+    await db.update(vendorSources).set({ ownerCheckedAt: new Date(), ownerCheckedBy: "founder" }).where(eq(vendorSources.vendorId, id));
+    p = (await getOnboarding(deps, id)).profile;
+    first = runPrevetting(p, config).checks[0];
+    expect(first).toMatchObject({ name: "page_owner", result: "pass" });
+  });
+});
+
 describe("the opening (steps 0 to 1b)", () => {
   it("their story starts their bio; what they've done is kept per kind of work, and new kinds need a tap", async () => {
     const { deps } = setup();
@@ -161,6 +183,8 @@ describe("the I'll just tell you path", () => {
     ]);
     const [report] = await db.select().from(prevettingReports).where(eq(prevettingReports.vendorId, id));
     expect(report.checks.every((c) => ["pass", "flag", "fail"].includes(c.result) && c.evidence)).toBe(true);
+    // The founder's first check: no page was shared on this path, so the report says to check the person.
+    expect(report.checks[0]).toMatchObject({ name: "page_owner", result: "flag", evidence: expect.stringMatching(/No Instagram, Facebook page or website.*Meena Rao, Example Balloons/) });
     expect(await db.select().from(opsFlags).where(and(eq(opsFlags.entityId, id), eq(opsFlags.kind, "vendor_review")))).toHaveLength(1);
     const events = await db.select({ e: funnelEvents.event }).from(funnelEvents).where(eq(funnelEvents.sessionId, id));
     expect(events.map((e) => e.e)).toEqual(expect.arrayContaining(["vonb_start", "vonb_source", "vonb_step", "vonb_submit"]));

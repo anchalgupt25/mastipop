@@ -7,6 +7,7 @@ import { inLaunchArea } from "./launch-area";
 import { photosShowRange } from "./p0";
 import type { VendorProfile } from "./profile";
 import { quoteAbovePublic } from "./rate-card";
+import { handleLooksLike } from "./sources";
 
 export type CheckResult = "pass" | "flag" | "fail";
 export interface PrevettingCheck {
@@ -22,6 +23,19 @@ export interface PrevettingReport {
 export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
   const checks: PrevettingCheck[] = [];
   const add = (name: string, result: CheckResult, evidence: string) => checks.push({ name, result, evidence });
+
+  // First: is the page they shared really theirs? The founder opens it and compares (manual vetting in the alpha).
+  const said = [p.contactName, p.businessName].filter(Boolean).join(", ") || "no name yet";
+  if (!p.links.length) {
+    add("page_owner", "flag", `No Instagram, Facebook page or website shared: their own photos are the evidence. Check they are who they say (${said}).`);
+  } else if (p.links.every((l) => l.ownerChecked)) {
+    add("page_owner", "pass", `Founder confirmed ${p.links.map((l) => l.url).join(", ")} belongs to ${said}`);
+  } else {
+    const notes = p.links
+      .filter((l) => !l.ownerChecked)
+      .map((l) => `Open ${l.url} and check it's theirs: they said ${said}. ${handleLooksLike(l.url, [p.contactName, p.businessName, p.displayName]) ? "The handle looks like the name they gave." : "The handle doesn't look like the name they gave, so ask them about it."}`);
+    add("page_owner", "flag", notes.join(" "));
+  }
 
   const priced = p.packages.filter((k) => k.confirmed);
   add("priced_service", priced.length ? "pass" : "fail", priced.length ? `${priced.length} confirmed package(s)` : "No confirmed package with a price");

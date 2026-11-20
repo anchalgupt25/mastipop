@@ -31,7 +31,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     .orderBy(asc(portfolioItems.createdAt));
   const docs = await db.select({ kind: vendorDocuments.kind }).from(vendorDocuments).where(eq(vendorDocuments.vendorId, vendorId));
   const links = await db
-    .select({ kind: vendorSources.kind })
+    .select({ kind: vendorSources.kind, url: vendorSources.urlOrFile, ownerCheckedAt: vendorSources.ownerCheckedAt })
     .from(vendorSources)
     .where(eq(vendorSources.vendorId, vendorId));
 
@@ -69,6 +69,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     specialties: Object.fromEntries(services.filter((s) => s.specialties !== null).map((s) => [chipFor(s.category, s.subtype), s.specialties!])),
     sourceChoice: v.sourceChoice,
     hasLink: links.some((l) => ["instagram", "facebook", "website"].includes(l.kind)),
+    links: links.filter((l) => ["instagram", "facebook", "website"].includes(l.kind) && l.url).map((l) => ({ kind: l.kind, url: l.url!, ownerChecked: !!l.ownerCheckedAt })),
     contactName: v.contactName,
     businessName: v.businessName,
     displayName: v.displayName,

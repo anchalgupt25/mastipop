@@ -56,6 +56,9 @@ create table vendor_sources (
   url_or_file text,
   read_at timestamptz,
   extracted_json jsonb,
+  -- The founder opened the page and confirmed it's theirs (first review check, before ID).
+  owner_checked_at timestamptz,
+  owner_checked_by text,
   -- queued: saved, to be read in slice 3
   status text not null default 'queued' check (status in ('queued', 'read', 'failed', 'not_needed'))
 );

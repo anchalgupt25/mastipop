@@ -302,6 +302,8 @@ export const vendorSources = pgTable("vendor_sources", {
   kind: text("kind", { enum: ["instagram", "facebook", "website", "ratecard", "photos", "chat"] }).notNull(),
   urlOrFile: text("url_or_file"),
   readAt: timestamp("read_at", { withTimezone: true }),
+  ownerCheckedAt: timestamp("owner_checked_at", { withTimezone: true }),
+  ownerCheckedBy: text("owner_checked_by"),
   extractedJson: jsonb("extracted_json"),
   status: text("status", { enum: ["queued", "read", "failed", "not_needed"] }).notNull().default("queued"),
 });

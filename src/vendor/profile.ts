@@ -60,6 +60,8 @@ export interface VendorProfile {
   eventsDone: string[] | null;
   sourceChoice: string | null;
   hasLink: boolean;
+  /** Instagram, Facebook or website links they shared, and whether the founder confirmed each is theirs. */
+  links: { kind: string; url: string; ownerChecked: boolean }[];
   contactName: string | null;
   businessName: string | null;
   displayName: string | null;
@@ -103,6 +105,7 @@ export function emptyProfile(id: string): VendorProfile {
     eventsDone: null,
     sourceChoice: null,
     hasLink: false,
+    links: [],
     contactName: null,
     businessName: null,
     displayName: null,

@@ -55,7 +55,8 @@ Safety asks follow what they've done at step 1b: face painting → cosmetic-grad
 - Given a return-gift maker, then minimum order, lead time and venue delivery are asked before Submit; a maker who can't deliver to the venue can finish the profile but is offered only parties where the host chose pickup (none in the alpha).
 - Given a baker with no permit, then they can finish the profile but are never offered a cake job.
 - Given 3 photos of the same setup, then Mia asks for more before Submit.
-- The founder's ID check is recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
+- The founder's first check is that the page they shared is theirs: the pre-vetting report lists `page_owner` first, with the link, the name they gave and whether the handle looks like it. The founder records it in `/ops` (`vendor_sources.owner_checked_at`). Mia never says a page is verified.
+- The founder's ID check comes second, recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
 
 ## Edge cases
 - Instagram is private or can't be read: Mia asks for 3 screenshots instead.

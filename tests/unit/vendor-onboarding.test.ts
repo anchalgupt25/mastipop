@@ -8,7 +8,7 @@ import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRa
 import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { runPrevetting } from "@/vendor/prevetting";
 import { checkPackage, describePrice, examplePriceCents, publicPriceCents } from "@/vendor/rate-card";
-import { detectSource } from "@/vendor/sources";
+import { detectSource, handleLooksLike } from "@/vendor/sources";
 import { nextVendorStep } from "@/vendor/steps";
 import { termsSummary } from "@/vendor/terms";
 
@@ -347,6 +347,34 @@ describe("pre-vetting (business-rules §9): pass · flag · fail with evidence; 
     expect(r.checks.find((c) => c.name === "launch_area")?.result).toBe("pass");
     expect(r.checks.find((c) => c.name === "quality")?.result).toBe("flag");
   });
+  it("the founder's first check is that the page they shared is theirs; the report says what to compare", () => {
+    const link = (url: string) => [{ kind: "instagram", url, ownerChecked: false }];
+    const first = (over: Partial<VendorProfile>) => runPrevetting(readyForTerms({ termsAccepted: true, ...over }), config).checks[0];
+    // Handle looks like their business name.
+    expect(first({ links: link("https://www.instagram.com/example.balloons") })).toMatchObject({
+      name: "page_owner",
+      result: "flag",
+      evidence: expect.stringMatching(/Open https:\/\/www\.instagram\.com\/example\.balloons.*Meena Rao, Example Balloons.*looks like the name they gave/),
+    });
+    // Handle that doesn't look like them: ask about it.
+    expect(first({ links: link("https://www.instagram.com/partyqueen_sf") }).evidence).toMatch(/doesn't look like the name they gave/);
+    // Confirmed by the founder.
+    expect(first({ links: [{ kind: "instagram", url: "https://www.instagram.com/example.balloons", ownerChecked: true }] })).toMatchObject({ result: "pass" });
+    // No page at all: their photos are the evidence, and the founder checks the person.
+    expect(first({ links: [] })).toMatchObject({ result: "flag", evidence: expect.stringMatching(/No Instagram, Facebook page or website/) });
+  });
+
+  it.each([
+    ["https://www.instagram.com/example.balloons", ["Meena Rao", "Example Balloons"], true],
+    ["https://www.instagram.com/meenarao.events", ["Meena Rao", null], true],
+    ["https://www.facebook.com/PetalAndPopDecor", ["Meena Rao", "Petal & Pop"], true],
+    ["https://petalandpop.com", ["Meena", "Petal and Pop"], true],
+    ["https://www.instagram.com/partyqueen_sf", ["Meena Rao", "Example Balloons"], false],
+    ["https://www.instagram.com/ra", ["Ra", null], false],
+  ])("handle %s vs %j looks like theirs: %s", (url, names, match) => {
+    expect(handleLooksLike(url, names)).toBe(match);
+  });
+
   it("no priced service fails", () => {
     expect(runPrevetting(readyForTerms({ termsAccepted: true, packages: [] }), config).overall).toBe("not_yet");
   });

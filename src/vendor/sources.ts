@@ -24,3 +24,34 @@ export function detectSource(text: string): { kind: SourceKind; url: string } | 
   }
   return { kind: "website", url: `https://${host}${path.replace(/\/+$/, "")}` };
 }
+
+const compact = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+
+/** The handle, page name or website name in a link: "instagram.com/example.balloons" → "exampleballoons". */
+export function handleOf(url: string): string {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    const first = u.pathname.split("/").filter(Boolean)[0] ?? "";
+    if (/(^|\.)instagram\.com$|(^|\.)facebook\.com$|^fb\.com$/.test(host)) return compact(first);
+    return compact(host.split(".").slice(0, -1).join(""));
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * A hint for the founder's review, never a verdict: does the handle look like the name they gave?
+ * True when the handle contains their business name, or any word of their names of 4+ letters.
+ */
+export function handleLooksLike(url: string, names: (string | null | undefined)[]): boolean {
+  const h = handleOf(url);
+  if (h.length < 4) return false;
+  for (const n of names) {
+    if (!n) continue;
+    const whole = compact(n);
+    if (whole.length >= 4 && (h.includes(whole) || whole.includes(h))) return true;
+    if (n.split(/[\s&]+/).some((w) => compact(w).length >= 4 && h.includes(compact(w)))) return true;
+  }
+  return false;
+}
