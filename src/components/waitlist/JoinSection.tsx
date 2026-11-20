@@ -16,7 +16,7 @@ const COPY = {
 
 const PERKS = {
   host: ["Free early access", "Packages built around your child and budget", "You pay what pros charge. No MastiPop fees for you."],
-  vendor: ["Families ready to book", "Profile set up from your Instagram or rate card", "Free to join"],
+  vendor: ["Clients ready to book", "Profile set up from your Instagram or rate card", "Free to join"],
 };
 
 /**

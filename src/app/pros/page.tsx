@@ -31,7 +31,7 @@ const listCategories = VENDOR_CATEGORIES.join(", ").toLowerCase();
 const FAQ = [
   { q: "What does it cost to join?", a: `Nothing. MastiPop keeps ${pct}% of each job you take, and every job offer shows exactly what you receive.` },
   { q: "Do I have to take every job?", a: "No. You see the date, place and payout first, and only take the jobs that suit you." },
-  { q: "Who sets the prices?", a: "You do. Parents pay what you charge, and MastiPop adds no fee on top for them." },
+  { q: "Who sets the prices?", a: "You do. Clients pay what you charge, and MastiPop adds no fee on top for them." },
   {
     q: "How do I get paid?",
     a: `MastiPop pays you, so there are no invoices to chase: ${pay.first_pct}% within ${pay.first_due_hours_after_booked} hours of the party being booked, and the other ${pay.final_pct}% after the party.`,

@@ -71,6 +71,8 @@ test("pros have their own page; the home page has only the parents' form", async
   // A fresh load: after a link click, Next keeps the previous page hidden in the DOM.
   await page.goto("/pros");
   await expect(page.locator("body")).not.toContainText("South Bay");
+  // Parties include bridal showers and corporate events: pros read "clients", not parents or families.
+  await expect(page.locator("main")).not.toContainText(/\bparents?\b|\bfamilies\b/i);
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /bridal and baby showers, corporate events/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/pros\/opengraph-image/);
 });
