@@ -21,7 +21,7 @@ The alpha proves the loop with real parties: **a host chats, sees one package, h
 - Intake chat with Mia, one question at a time, venue first, using preset chips plus free text (`flows/02-host-intake.md`).
 - Venue suggestions from a curated list of South Bay venues (with booking steps or phone); the host books the venue.
 - Inspiration photos from vendor portfolios. The host can pick photos, or upload one.
-- One package, priced in code, with add-ons, activity and return-gift choices, a budget bar, a "MastiPop fee: $0" line and the promise "You pay what vendors charge. No MastiPop fees for you."
+- One package, priced in code, with add-ons, activity and return-gift choices, a budget bar, a "MastiPop fee: $0" line and the promise "You pay what pros charge. No MastiPop fees for you."
 - Save package by email. The host signs in by email code.
 - **Hold my date** (a tap in the alpha; no payment), then the founder approves, then vendors are asked.
 - **Book**: in the alpha, the host pays by Zelle (20% at booking, 50% at T−3, 30% on party day) and the founder records each payment. No card capture. Class A cake is paid to the baker directly.
