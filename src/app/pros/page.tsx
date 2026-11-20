@@ -8,19 +8,24 @@ import { ExampleJob } from "@/components/waitlist/ExampleJob";
 import { JoinSection } from "@/components/waitlist/JoinSection";
 import { Tick } from "@/components/waitlist/Icons";
 import { CONTACT_EMAIL } from "@/site";
-import { HOST_CITIES, VENDOR_CATEGORIES } from "@/waitlist/options";
+import { VENDOR_CATEGORIES } from "@/waitlist/options";
 import "../waitlist.css";
 
 export const metadata: Metadata = {
-  title: "MastiPop Pros · Party jobs near you in the South Bay",
-  description: "Fixed-price jobs for kids' birthdays and baby showers near you, at your own prices. Free to join. You only take the jobs you want.",
+  title: "MastiPop Pros · Party jobs near you across the Bay Area",
+  description: "Fixed-price party jobs across the Bay Area: kids' birthdays, bridal and baby showers, corporate events and more. At your own prices, free to join, and you only take the jobs you want.",
   alternates: { canonical: "/pros" },
+  openGraph: {
+    title: "MastiPop Pros: party jobs that come to you, at your prices.",
+    description: "Kids' birthdays, bridal and baby showers, corporate events and more, across the Bay Area. Free to join.",
+    url: "/pros",
+    siteName: "MastiPop",
+    type: "website",
+  },
 };
 
 const pct = config.commission.vendor_pct;
 const pay = config.vendor_payouts;
-const cities = HOST_CITIES.filter((c) => c !== "Other");
-const listCities = `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
 const listCategories = VENDOR_CATEGORIES.join(", ").toLowerCase();
 
 const FAQ = [
@@ -32,7 +37,8 @@ const FAQ = [
     a: `MastiPop pays you, so there are no invoices to chase: ${pay.first_pct}% within ${pay.first_due_hours_after_booked} hours of the party being booked, and the other ${pay.final_pct}% after the party.`,
   },
   { q: "What kind of pros are you looking for?", a: `Anyone who makes kids' parties happen: ${listCategories}.` },
-  { q: "Where are the parties?", a: `${listCities}, and nearby South Bay cities to start.` },
+  { q: "What kinds of parties?", a: "Kids' birthdays, bridal showers, baby showers, corporate events and more. Each job offer tells you what the party is, so you can say yes to the ones you'll enjoy." },
+  { q: "Where are the parties?", a: "All around the Bay Area: San Jose, Fremont, Oakland, San Francisco, the Peninsula and beyond. You choose how far you'll travel." },
   { q: "When does it start?", a: "We're starting with a small group of pros. Join now and we'll text you when your profile can go live." },
 ];
 
@@ -61,14 +67,14 @@ export default function Pros() {
           <div className="hero-copy">
             <span className="soon">
               <i />
-              South Bay pilot · Free to join
+              Bay Area · Free to join
             </span>
             <h1 id="hero-title" className="hero-title">
               Party jobs that come to you. <span className="hl">At your prices.</span>
             </h1>
             <p className="lede">
-              MastiPop plans kids&apos; birthdays and baby showers for South Bay families and books local pros to make them happen. You get
-              fixed-price jobs near you, with the date, place and payout clear before you say yes.
+              MastiPop plans parties all around the Bay Area, from kids&apos; birthdays to bridal and baby showers and corporate events, and
+              books local pros to make them happen. You get fixed-price jobs near you, with the date, place and payout clear before you say yes.
             </p>
             <div className="ctas">
               <a className="pill pill-marigold" href="#join">
@@ -88,6 +94,22 @@ export default function Pros() {
             </ul>
           </div>
           <ExampleJob />
+        </section>
+
+        <section className="wrap block" id="parties" aria-labelledby="parties-title">
+          <div className="sec-head">
+            <span className="kicker">Parties we plan</span>
+            <h2 id="parties-title">More than birthdays.</h2>
+            <p>New kinds of parties for your calendar, all around the Bay Area.</p>
+          </div>
+          <ul className="proof">
+            {["Kids' birthdays", "Bridal showers", "Baby showers", "Corporate events", "Family celebrations"].map((p) => (
+              <li key={p}>
+                <Tick />
+                {p}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="wrap block" id="how" aria-labelledby="how-title">

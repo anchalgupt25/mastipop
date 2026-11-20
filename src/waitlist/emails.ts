@@ -43,7 +43,7 @@ export function waitlistEmail(to: { kind: "host" | "vendor"; name: string }) {
     body: [
       `Hi ${first}, welcome aboard! 🙌`,
       "",
-      "You're first in line when our South Bay pilot goes live. We'll reach out to get you set up.",
+      "You're first in line for party jobs across the Bay Area. We'll reach out to get you set up.",
       "",
       "What you get: jobs with the theme, photos and date already worked out · less back-and-forth · confirmed bookings on your calendar.",
       "",

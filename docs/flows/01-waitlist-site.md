@@ -13,6 +13,7 @@
 **Nov 19 change: two pages.** Parents and pros each get their own page, so nobody has to work out which form is theirs.
 - `mastipop.com` is for parents only: the parents' form, with no pro tab. The "I'm a party pro" button, the pros band and a footer link go to `/pros`. Old `#pro` and `#vendor` links forward to `/pros`.
 - `mastipop.com/pros` is for pros: hero "Party jobs that come to you. At your prices.", the example job card, How it works (set up your profile, get job offers, do the party and get paid), the commission and payout timing read from config, the pro form, and an FAQ. Send pros this link.
+- Nov 20: the pros page talks about parties all around the Bay Area (kids' birthdays, bridal and baby showers, corporate events and more), so pros see new work, not more of the inquiries they already get. It has its own link preview. The parents' page stays on kids' birthdays and baby showers.
 
 **Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.
 
