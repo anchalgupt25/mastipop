@@ -149,16 +149,16 @@ test("a decorator completes the profile by chat alone and submits for review", a
     .locator("#photo-files")
     .setInputFiles([1, 2, 3].map((i) => ({ name: `work${i}.jpg`, mimeType: "image/jpeg", buffer: jpeg(i) })));
 
-  // Prices: two flat packages, confirmed by tap.
+  // Prices: two decor setups at one price each, confirmed by tap.
   for (const [name, price] of [["Classic garland", "320"], ["Garden arch", "380"]]) {
-    await widget(page).getByLabel("Package name").fill(name);
+    await widget(page).getByLabel("What the setup is").fill(name);
     await widget(page).getByLabel("Price ($)").fill(price);
-    await widget(page).getByRole("button", { name: "Add package" }).click();
+    await widget(page).getByRole("button", { name: "Add setup" }).click();
     await expect(widget(page).getByText(`$${price} flat`)).toBeVisible();
     await widget(page).getByRole("button", { name: `Confirm ${name}` }).click();
   }
   await expect(widget(page).getByText("Confirmed")).toHaveCount(2);
-  await widget(page).getByRole("button", { name: "That's all my packages" }).click();
+  await widget(page).getByRole("button", { name: "That's all my prices" }).click();
 
   // Travel fee: free inside Fremont, $20 outside.
   await widget(page).getByRole("button", { name: "Free in some cities, a fee outside" }).click();

@@ -27,6 +27,7 @@ import {
   type VendorView,
 } from "@/app/pro/actions";
 import { EVENT_TYPES, EXPERIENCE, MOTIVATIONS, SPECIALTIES, VENDOR_CHIPS } from "@/vendor/categories";
+import { pricingFor } from "@/vendor/pricing";
 
 type Run = (fn: () => Promise<VendorView>) => void;
 type Save = (answers: { field: string; value: unknown }[], label: string) => void;
@@ -184,7 +185,7 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
     case "photos":
       return <Photos {...props} />;
     case "rate_card":
-      return <RateCard {...props} />;
+      return <RateCard key={view.step.variant} {...props} />;
     case "travel_fee":
       return <TravelFee {...props} />;
     case "area":
@@ -679,14 +680,13 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
   );
 }
 
-const RULE_LABELS: Record<string, string> = { flat: "One price", tiered: "Base price, then per extra kid", per_head: "Price per kid", hourly: "Per hour" };
-
 function RateCard({ view, busy, run }: WidgetProps) {
   const cats = view.profile.categories;
-  const [category, setCategory] = useState(cats[0]?.id ?? "");
+  const [area, setArea] = useState(view.step.variant && cats.some((c) => c.id === view.step.variant) ? view.step.variant : (cats[0]?.id ?? ""));
+  const how = pricingFor(area);
   const [name, setName] = useState("");
   const [includes, setIncludes] = useState("");
-  const [rule, setRule] = useState("flat");
+  const [rule, setRule] = useState<string>(how.rules[0]);
   const [price, setPrice] = useState("");
   const [cap, setCap] = useState("");
   const [extra, setExtra] = useState("");
@@ -699,15 +699,20 @@ function RateCard({ view, busy, run }: WidgetProps) {
     setExtra("");
     setMinHours("");
   };
+  const pickArea = (a: string) => {
+    setArea(a);
+    setRule(pricingFor(a).rules[0]);
+  };
+  const showCap = rule === "tiered" || (rule === "flat" && how.kidsCap);
   const add = () => {
     const money = toCents(price);
     const pkg = {
-      category,
+      category: area,
       name: name.trim(),
       includes: includes.trim() || null,
       priceRule: rule,
       ...(rule === "flat" || rule === "tiered" ? { baseCents: money } : { rateCents: money }),
-      ...(cap ? { capKids: toInt(cap) } : {}),
+      ...(showCap && cap ? { capKids: toInt(cap) } : {}),
       ...(rule === "tiered" ? { extraPerKidCents: toCents(extra) ?? (extra.trim() === "0" ? 0 : null) } : {}),
       ...(rule === "hourly" ? { minHours: Number(minHours) || null } : {}),
     };
@@ -718,10 +723,12 @@ function RateCard({ view, busy, run }: WidgetProps) {
     });
   };
   const anyConfirmed = view.packages.some((k) => k.confirmed);
+  const inArea = view.packages.some((k) => k.category === area);
+  const priceLabel = rule === "tiered" ? "Price for the group ($)" : rule === "flat" ? "Price ($)" : `${how.ruleLabels[rule as keyof typeof how.ruleLabels] ?? "Price"} ($)`;
   return (
     <div className="stack">
       {view.packages.length > 0 && (
-        <ul className="venue-list" aria-label="Your packages">
+        <ul className="venue-list" aria-label="Your prices">
           {view.packages.map((k) => (
             <li key={k.id} className="pkg">
               <div className="pkg-head">
@@ -729,6 +736,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
                 <span className={k.confirmed ? "badge ok" : "badge draft"}>{k.confirmed ? "Confirmed" : "Draft"}</span>
               </div>
               <p className="pkg-price">{k.price}</p>
+              {cats.length > 1 && <p className="venue-meta">{k.categoryLabel}</p>}
               {k.includes && <p className="venue-meta">{k.includes}</p>}
               <div className="chips">
                 {!k.confirmed && (
@@ -745,11 +753,11 @@ function RateCard({ view, busy, run }: WidgetProps) {
         </ul>
       )}
       <fieldset className="stack">
-        <legend>{view.packages.length ? "Add another package" : "Add a package"}</legend>
+        <legend>{inArea ? `Add another ${how.noun}` : `Add ${how.withArticle}`}</legend>
         {cats.length > 1 && (
           <label>
-            For
-            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            Which area
+            <select value={area} onChange={(e) => pickArea(e.target.value)}>
               {cats.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -758,26 +766,30 @@ function RateCard({ view, busy, run }: WidgetProps) {
             </select>
           </label>
         )}
-        <label htmlFor="pk-name">Package name</label>
-        <input id="pk-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Balloon garland and name sign" />
+        <label htmlFor="pk-name">{how.nameLabel}</label>
+        <input id="pk-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={how.namePlaceholder} />
         <label htmlFor="pk-inc">
           What&apos;s included <span className="opt">(optional)</span>
         </label>
-        <input id="pk-inc" value={includes} onChange={(e) => setIncludes(e.target.value)} />
-        <label htmlFor="pk-rule">How you charge</label>
-        <select id="pk-rule" value={rule} onChange={(e) => setRule(e.target.value)}>
-          {Object.entries(RULE_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
+        <input id="pk-inc" value={includes} onChange={(e) => setIncludes(e.target.value)} placeholder={how.includesPlaceholder} />
+        {how.rules.length > 1 && (
+          <>
+            <label htmlFor="pk-rule">How you charge</label>
+            <select id="pk-rule" value={rule} onChange={(e) => setRule(e.target.value)}>
+              {how.rules.map((r) => (
+                <option key={r} value={r}>
+                  {how.ruleLabels[r]}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <div className="grid2">
           <label>
-            {rule === "per_head" ? "Price per kid ($)" : rule === "hourly" ? "Price per hour ($)" : "Price ($)"}
+            {priceLabel}
             <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
           </label>
-          {(rule === "flat" || rule === "tiered") && (
+          {showCap && (
             <label>
               Up to how many kids{rule === "flat" ? " (optional)" : ""}
               <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
@@ -797,11 +809,11 @@ function RateCard({ view, busy, run }: WidgetProps) {
           )}
         </div>
         <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim()} onClick={add}>
-          Add package
+          {`Add ${how.noun}`}
         </button>
       </fieldset>
-      <button type="button" className="linkish" disabled={busy || !anyConfirmed} onClick={() => run(() => markDone("prices_done", "That's all my packages for now."))}>
-        That&apos;s all my packages
+      <button type="button" className="linkish" disabled={busy || !anyConfirmed} onClick={() => run(() => markDone("prices_done", "That's all my prices for now."))}>
+        That&apos;s all my prices
       </button>
     </div>
   );

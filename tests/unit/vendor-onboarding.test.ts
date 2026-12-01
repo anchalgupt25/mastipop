@@ -7,6 +7,7 @@ import { inLaunchArea } from "@/vendor/launch-area";
 import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRange } from "@/vendor/p0";
 import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { runPrevetting } from "@/vendor/prevetting";
+import { AREA_PRICING, pricingFor } from "@/vendor/pricing";
 import { checkPackage, describePrice, examplePriceCents, publicPriceCents } from "@/vendor/rate-card";
 import { detectSource, handleLooksLike } from "@/vendor/sources";
 import { nextVendorStep } from "@/vendor/steps";
@@ -147,6 +148,49 @@ describe("next question (code decides, flow 05 order)", () => {
       [{ termsAccepted: true, state: "IN_REVIEW", submitted: true }, "11"],
     ];
     for (const [over, step] of order) expect(nextVendorStep({ ...full, ...over }, config).id, JSON.stringify(over)).toBe(step);
+  });
+
+  describe("prices are asked in each area's own words", () => {
+    const at6 = (over: Partial<VendorProfile>) => nextVendorStep(readyForTerms({ packages: [], flags: { profile_ok: true }, ...over }), config);
+    it.each([
+      ["decor", /setups/, ["flat"]],
+      ["activities", /per kid.*price for a group.*by the hour/, ["tiered", "per_head", "hourly", "flat"]],
+      ["photography", /by the hour or for the event/, ["hourly", "flat"]],
+      ["cakes", /cake/, ["flat"]],
+      ["return_gifts", /per gift/, ["per_head", "flat"]],
+      ["rentals", /bounce house/, ["flat", "hourly"]],
+    ])("%s", (area, words, rules) => {
+      const step = at6({ categories: [area] });
+      expect(step.id).toBe("6");
+      expect(step.variant).toBe(area);
+      expect(step.question).toMatch(words);
+      expect(pricingFor(area).rules).toEqual(rules);
+    });
+
+    it("an activity host is never asked about packages", () => {
+      const step = at6({ categories: ["activities"] });
+      expect(step.question).not.toMatch(/package/i);
+      expect(pricingFor("activities").noun).toBe("activity");
+    });
+
+    it("walks to the next area once one is priced", () => {
+      const step = at6({ categories: ["decor", "activities"], packages: [confirmedPackage] });
+      expect(step.variant).toBe("activities");
+      expect(step.question).toMatch(/^That's a great start\. Now for your activities and games\. How do you charge/);
+    });
+
+    it("asks to confirm drafts first", () => {
+      const step = at6({ packages: [{ ...confirmedPackage, confirmed: false }] });
+      expect(step.question).toMatch(/Tap Confirm/);
+    });
+
+    it("once every area is priced, asks if that's everything", () => {
+      expect(at6({ packages: [confirmedPackage] }).question).toMatch(/everything for now/);
+    });
+
+    it("works for any area MastiPop has", () => {
+      for (const c of VENDOR_CHIPS) expect(AREA_PRICING[c.id], c.id).toBeDefined();
+    });
   });
 
   it("asks a vendor who quit after step 4 only for the next missing item", () => {

@@ -3,6 +3,7 @@
 import type { Config } from "@/config";
 import { categoryLabel, categoryOf, doesWork, SPECIALTIES } from "./categories";
 import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
+import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
 export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
@@ -51,8 +52,6 @@ function rangeHint(p: VendorProfile): string {
   if (p.categories.includes("photography")) return "an indoor and an outdoor shoot";
   return "a different setup";
 }
-
-const isActivity = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "activity");
 
 /** Step 1b, one kind of work at a time, asked the way one party person asks another. */
 const SPECIALTY_QUESTIONS: Record<string, string> = {
@@ -167,12 +166,16 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   }
   const confirmed = p.packages.some((k) => k.confirmed);
   if (!confirmed || !p.flags.prices_done) {
-    const question = p.packages.length
-      ? "Here's what I noted. Tap Confirm on each one when the price looks right, and add any others you offer."
-      : isActivity(p)
-        ? "Let's talk prices, on your terms. What do you usually charge for a 2-hour kids' party? A rough number is fine for now."
-        : "Let's talk prices, on your terms. Tell me the packages you offer and what each one costs. A rough number is fine for now.";
-    return { id: "6", widget: "rate_card", fields: ["package"], question };
+    const area = nextUnpricedArea(p.categories, p.packages.filter((k) => k.confirmed).map((k) => k.category));
+    const drafts = p.packages.some((k) => !k.confirmed);
+    const question = drafts
+      ? "Here's what I noted. Tap Confirm on each one when the price looks right, and add anything else you offer."
+      : area && confirmed
+        ? `That's a great start. Now for your ${categoryLabel(area).toLowerCase()}. ${pricingFor(area).question.replace("Let's talk prices, on your terms. ", "")}`
+        : area
+          ? pricingFor(area).question
+          : "Is there anything else you'd like to add, or is that everything for now?";
+    return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question };
   }
   if (!p.travelFeeRule) {
     return { id: "6b", widget: "travel_fee", fields: ["travel_fee_rule"], question: "Do you charge for travel? Some pros are free inside their city and add a flat fee further out." };
