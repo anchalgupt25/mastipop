@@ -64,7 +64,7 @@ Both waitlist emails send as **HTML with a plain-text fallback**. HTML lives in 
 > Hi {{first_name}}, you're in! 🎉
 > You'll be first to hear when our pilot goes live, with a free invite to plan your party.
 > How it works: tell Mia about your party → get one package from vetted local vendors → enjoy the party.
-> You pay what vendors charge. No MastiPop fees for you.
+> You pay what pros charge. No MastiPop fees for you.
 > Party coming up? Just reply with the date.
 > Know a parent planning a party? Share mastipop.com with them.
 > Talk soon, Mia, from MastiPop
@@ -78,4 +78,4 @@ Both waitlist emails send as **HTML with a plain-text fallback**. HTML lives in 
 
 Never say vendor jobs are "pre-paid".
 
-Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include the promise "You pay what vendors charge. No MastiPop fees for you."
+Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include the promise "You pay what pros charge. No MastiPop fees for you."

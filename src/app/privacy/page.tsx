@@ -24,14 +24,14 @@ export default function Privacy() {
           <h2 className="font-display text-2xl font-bold text-ink">What we collect</h2>
           <p className="mt-2">
             When you join the waitlist we keep what you type in the form: your name, email and city, and if you give them, your party
-            month and whether you want updates. For vendors: your name, business name, email, phone, what you do, and your Instagram or
+            month and whether you want updates. For MastiPop Pros: your name, business name, email, phone, what you do, and your Instagram or
             website. We also note which link brought you here (for example a QR code at a talk).
           </p>
         </section>
         <section>
           <h2 className="font-display text-2xl font-bold text-ink">Why</h2>
           <p className="mt-2">
-            To send your early invite or tell you when vendor sign-up opens, and to understand which talks and links bring people to us.
+            To send your early invite or tell you when sign-up for MastiPop Pros opens, and to understand which talks and links bring people to us.
             We only contact you about MastiPop. We never sell your details.
           </p>
         </section>

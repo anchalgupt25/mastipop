@@ -9,7 +9,7 @@ Every number here is mirrored in `config/business-rules.json`. Code reads the co
 ### 1.1 Commission (flat)
 - MastiPop takes a **flat 10% commission from the vendor's price**. There is no tier.
 - **Host's line price = the vendor's quote** (rounded up to the whole dollar). **Vendor is offered = quote − 10%.**
-- The promise to hosts, shown on the waitlist, the package screen and the Explore view, and said by Mia when asked: **"You pay what vendors charge. No MastiPop fees for you."**
+- The promise to hosts, shown on the waitlist, the package screen and the Explore view, and said by Mia when asked: **"You pay what pros charge. No MastiPop fees for you."**
 - **Quote guard (keeps the promise true):** a vendor's MastiPop quote may not be above their recorded public price. If it is, the package is not used in any package until the vendor confirms or lowers the quote, or the founder overrides with a reason (`ops_flag: quote_above_public`).
 - Vendors see the commission in their agreement and in each offer. They never see the host's line price breakdown beyond their own job; hosts never see the vendor's rate or the commission.
 - Add-ons follow the same rule.

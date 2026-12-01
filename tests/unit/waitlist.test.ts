@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseWaitlistForm, detectSource } from "@/waitlist/schema";
+import { parseWaitlistForm, detectSource, VENDOR_CATEGORIES } from "@/waitlist/schema";
 import { waitlistEmail } from "@/waitlist/emails";
 import { analyticsAllowed } from "@/analytics/policy";
 
@@ -80,6 +80,11 @@ describe("parent form", () => {
 
 describe("vendor form", () => {
   const ok = { kind: "vendor", name: "Meena", email: "meena@example.com", phone: "(408) 555-0199", categories: ["Balloons & decor", "Rentals"] };
+  it("offers cake, activities, games, crafts and return gifts to vendors", () => {
+    for (const c of ["Cakes & desserts", "Kids' activities", "Party games", "Crafts & workshops", "Return gifts"]) {
+      expect(VENDOR_CATEGORIES).toContain(c);
+    }
+  });
 
   it("accepts the required fields and stores the phone as +1…", () => {
     const r = parseWaitlistForm(form(ok));
@@ -142,7 +147,7 @@ describe("confirmation emails (docs/message-templates.md, docs/email-templates/)
     expect(m.html).toBe(docs("waitlist-host.html").replaceAll("{{first_name}}", "Priya"));
     expect(m.body).toContain("Hi Priya, you're in!");
     expect(m.body).toContain("Party coming up? Just reply with the date.");
-    expect(m.body).toContain("You pay what vendors charge. No MastiPop fees for you.");
+    expect(m.body).toContain("You pay what pros charge. No MastiPop fees for you.");
   });
 
   it("vendor: subject, HTML from the founder's template, matching plain text", () => {
