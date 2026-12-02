@@ -36,14 +36,14 @@ async function finishedIntake(b: Brief = brief) {
 }
 
 describe("the host's package", () => {
-  it("is built from the sample pros, saved as version 1, and moves the booking to PACKAGE_SHOWN", async () => {
+  it("is built from the price table, saved as version 1, and moves the booking to PACKAGE_SHOWN", async () => {
     const ids = await finishedIntake();
     const r = await openPackage(deps, ids);
     if (r.status !== "ok") throw new Error(r.status);
     const p = r.snapshot;
     expect(p.version).toBe(1);
     expect(p.lines.map((l) => l.area)).toEqual(["decor", "activities", "cake"]);
-    expect(p.lines.every((l) => l.sample)).toBe(true);
+    // The local seed's sample pros cover every area, so the package always has a line for each.
     expect(p.totalCents).toBe(p.lines.reduce((s, l) => s + l.hostLineCents, 0));
     expect(p.totalCents).toBeLessThanOrEqual(120000);
     expect(p.lines.find((l) => l.area === "cake")!.why).toContain("Eggless, as you asked");

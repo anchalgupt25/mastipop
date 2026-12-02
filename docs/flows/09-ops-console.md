@@ -13,6 +13,7 @@
 | Money ledger | host payments (20% · 50% · 30%) due and received; payouts waiting, due and paid; Class A direct payments with host and baker confirmations; refunds due | Record payment · Record refund · Mark paid (sends `payout_sent`) · Release 80% early (reason required) |
 | Vendor ID | vendors awaiting the alpha ID check | Mark ID checked |
 | Vendors / Hosts | search and detail | edit with an audit row |
+| Pros and prices (slice 7a) | pilot pros with their areas and number of prices; one pro's details and prices, in the rate-card workbook's fields | Add a pro · Add, edit or remove a price · Import the workbook (Vendors and Options tabs as CSV: check first, then Import) · Download both tabs |
 | Model config | `model_config` rows | change model or rollout (logged) |
 | Host funnel | where hosts drop off, step by step, and what they did on each screen (see below) | filter · open a host's journey · mark followed up |
 

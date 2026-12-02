@@ -24,7 +24,8 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     areaMiles: v.serviceArea?.miles ?? null,
     travelFeeRule: v.travelFeeRule ?? null,
     service: s.category,
-    specialties: s.specialties ?? [],
+    // What this option is (from the rate card) wins over the pro's general specialties.
+    specialties: p.specialties.length ? p.specialties : (s.specialties ?? []),
     maxKids: s.maxKids,
     leadTimeDays: s.leadTimeDays,
     pkg: {

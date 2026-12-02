@@ -41,7 +41,7 @@ export const vendors = pgTable("vendors", {
   motivations: text("motivations").array().notNull().default([]),
   eventsDone: text("events_done").array(),
   categories: text("categories").array().notNull().default([]),
-  serviceArea: jsonb("service_area").$type<{ cities?: string[]; miles?: number }>(),
+  serviceArea: jsonb("service_area").$type<{ cities?: string[]; miles?: number; note?: string }>(),
   travelFeeRule: jsonb("travel_fee_rule").$type<{ free_cities?: string[]; free_miles?: number; fee_outside_cents?: number; note?: string }>(),
   weekends: jsonb("weekends").$type<{ sat: boolean; sun: boolean }>(),
   ageConfirmedAt: timestamp("age_confirmed_at", { withTimezone: true }),
@@ -61,6 +61,10 @@ export const vendors = pgTable("vendors", {
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
   /** Local and test seed only: a made-up pro for demos. */
   sample: boolean("sample").notNull().default(false),
+  /** The rate-card workbook's Vendor ID, for pros added in /ops. */
+  sheetId: text("sheet_id"),
+  sheetCategory: text("sheet_category"),
+  openToCustom: boolean("open_to_custom"),
 });
 
 export const bookings = pgTable("bookings", {
@@ -351,6 +355,13 @@ export const vendorPackages = pgTable("vendor_packages", {
   lookDefining: boolean("look_defining").notNull().default(false),
   source: text("source", { enum: ["chat", "ratecard", "import", "ops"] }).notNull().default("chat"),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  specialties: text("specialties").array().notNull().default([]),
+  sheetCategory: text("sheet_category"),
+  agesText: text("ages_text"),
+  durationMin: integer("duration_min"),
+  photoLinks: text("photo_links").array().notNull().default([]),
+  photosOk: boolean("photos_ok").notNull().default(false),
+  notes: text("notes"),
 });
 
 export const portfolioItems = pgTable("portfolio_items", {
@@ -433,4 +444,14 @@ export const packageSnapshots = pgTable("package_snapshots", {
   feeCents: integer("fee_cents").notNull().default(0),
   budgetCents: integer("budget_cents"),
   budgetFirm: boolean("budget_firm"),
+});
+
+export const opsAudit = pgTable("ops_audit", {
+  id: id(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  entity: text("entity").notNull(),
+  entityId: uuid("entity_id"),
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
 });

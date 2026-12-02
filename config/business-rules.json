@@ -48,6 +48,7 @@
   "package": {
     "default_hours": 2,
     "other_options_per_line": 3,
+    "example_party_kids": 15,
     "_note": "Slice 7: hourly packages are priced for default_hours unless the host said otherwise; each package line offers up to other_options_per_line other choices from eligible pros."
   },
   "return_gifts": {
@@ -150,7 +151,8 @@
     "deeplink_token_ttl_hours": 24,
     "reverify_after_inactive_days": 30,
     "host_session_days": 30,
-    "host_invite_link_ttl_days": 7
+    "host_invite_link_ttl_days": 7,
+    "ops_session_hours": 12
   },
   "vendor_p0": {
     "min_work_photos_alpha": 3,
