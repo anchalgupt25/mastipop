@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-03 | Parents' planning (/plan and the pages after it) stays hidden on mastipop.com, sending visitors to the waitlist, until `HOST_PLANNING=open` is set in Vercel (production) and the site redeployed. Previews, tests and local builds always have it | founder: put pro sign-up live first; real pros' prices aren't loaded, and sample pros never show on the live site, so a parent would get an empty package |
 | 2026-12-02 | Timers in production: Supabase pg_cron runs `public.run_due_jobs()` every minute, which POSTs to `/api/jobs/run` with `CRON_SECRET` (constant-time check; no secret set means nothing runs). URL and secret live in Supabase Vault, not git; the function isn't callable through the public API | Vercel Hobby cron is daily only; pg_cron is free and already in Supabase (closes R12) |
 | 2026-12-02 | Plain SMS (the pro sign-up reminder) is held in the messages table, not sent, in live mode until US texting registration (A2P 10DLC) is done; sign-in codes still go by Twilio Verify. Reminders go by email first when the pro has confirmed one | free-form texts from an unregistered number get blocked by carriers |
 | 2026-11-18 | Slice 2 built on `slice-6-host-intake` (founder, Nov 18): reuses its email codes, Mia tool loop, output checker and funnel logging; rebase onto `main` after PR #10 merges | avoids duplicating slice 6 code |

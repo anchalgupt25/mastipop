@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import { serverDb } from "@/server/db";
 import { activityCardsFor, chatHistory, chatTurn, findVenuesFor, flagForOps, type ActivityCard, openingLine, recentVenues, recordMessage, type ChatMessage } from "@/server/intake-chat";
 import { serverSenders } from "@/server/senders";
-import { SITE_URL } from "@/site";
+import { SITE_URL, hostPlanningOpen } from "@/site";
 import { systemClock } from "@/time";
 
 const INTAKE_COOKIE = "mp_intake";
@@ -76,12 +76,18 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
   };
 }
 
+/** Server actions can be called directly, so each one checks the switch too, not just the page. */
+function closedGuard() {
+  if (!hostPlanningOpen()) throw new Error("Planning isn't open yet.");
+}
+
 function device(ua: string | null): "phone" | "desktop" {
   return /mobile|iphone|android/i.test(ua ?? "") ? "phone" : "desktop";
 }
 
 /** Open (or resume) the intake. `params` carries ?src= and utm tags from the address. */
 export async function loadPlan(params: Record<string, string>): Promise<PlanView> {
+  closedGuard();
   const d = deps();
   const jar = await cookies();
   const hostId = await hostFromSession(d, jar.get(HOST_COOKIE)?.value);
@@ -108,6 +114,7 @@ async function current(): Promise<IntakeState> {
 }
 
 export async function sendMessage(text: string): Promise<PlanView> {
+  closedGuard();
   const clean = String(text ?? "").trim().slice(0, 1000);
   const state = await current();
   if (!clean) return view(state);
@@ -130,6 +137,7 @@ export interface AnswerInput {
 
 /** A widget choice: saved by code, then Mia acknowledges it and asks the next question. */
 export async function submitAnswers(answers: AnswerInput[], label: string): Promise<PlanView> {
+  closedGuard();
   const d = deps();
   const state = await current();
   for (const a of answers.slice(0, 8)) {
@@ -212,6 +220,7 @@ async function afterSave(label: string): Promise<PlanView> {
 }
 
 export async function pickVenue(venue: FoundVenue, booked: boolean): Promise<PlanView> {
+  closedGuard();
   const d = deps();
   const state = await current();
   const pick = { name: String(venue.name).slice(0, 200), source_url: String(venue.source_url) };
@@ -226,6 +235,7 @@ export async function pickVenue(venue: FoundVenue, booked: boolean): Promise<Pla
 }
 
 export async function clearField(field: string): Promise<PlanView> {
+  closedGuard();
   const state = await current();
   if (!(FIELDS as string[]).includes(field) || state.intakeCompleted) return view(state);
   await clearAnswer(deps(), state.sessionId, field as Field);
@@ -235,6 +245,7 @@ export async function clearField(field: string): Promise<PlanView> {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function earlySave(email: string | null): Promise<PlanView> {
+  closedGuard();
   const d = deps();
   const state = await current();
   if (email === null) {
@@ -261,6 +272,7 @@ export async function earlySave(email: string | null): Promise<PlanView> {
 // ---------- the email gate before the package ----------
 
 export async function startGate(): Promise<PlanView> {
+  closedGuard();
   const state = await current();
   if (state.hasEmail) return finishGate(state);
   await logFunnel(serverDb(), { sessionId: state.sessionId, bookingId: state.bookingId, event: "package_gate_shown", step: "13", props: {}, source: "server" });
@@ -269,6 +281,7 @@ export async function startGate(): Promise<PlanView> {
 }
 
 export async function sendGateCode(email: string): Promise<PlanView> {
+  closedGuard();
   const state = await current();
   const clean = String(email ?? "").trim().toLowerCase();
   if (!EMAIL.test(clean)) return view(state, { gate: "email", error: "Please check your email. It should look like name@example.com." });
@@ -286,6 +299,7 @@ export async function sendGateCode(email: string): Promise<PlanView> {
 }
 
 export async function verifyGateCode(email: string, code: string): Promise<PlanView> {
+  closedGuard();
   const d = deps();
   const state = await current();
   const r = await verifyEmailCode({ ...d, send: serverSenders(serverDb()) }, { email: String(email), code: String(code).slice(0, 10) });
