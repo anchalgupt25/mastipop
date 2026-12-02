@@ -4,9 +4,11 @@ import { config } from "@/config";
 import { createHostSession, redeemInviteLink } from "@/auth/host";
 import { logFunnel } from "@/intake/funnel";
 import { serverDb } from "@/server/db";
+import { hostPlanningOpen } from "@/site";
 import { systemClock } from "@/time";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {
+  if (!hostPlanningOpen()) return NextResponse.redirect(new URL("/", req.url));
   const { token } = await ctx.params;
   const deps = { db: serverDb(), clock: systemClock, config };
   const r = await redeemInviteLink(deps, { token });
