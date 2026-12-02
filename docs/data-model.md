@@ -43,7 +43,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 | `category_prefs` | booking, category, mode (included · fixed · skipped · host_handles), wish (must_have · nice_to_have · dont_want · dont_care), rating 1–5?, fixed_cents?, budget_firm bool, items_wanted[], items_not_wanted[], gift_style? (theme · generic · host_buys), per_gift_budget_cents? |
 | `inspiration_photos` | booking, source (picked · uploaded), portfolio_item?, storage_path, tags, host_note? |
 | `package_snapshots` | booking, version (unique per booking; a stale write fails), lines[] {area, vendor, package, name, includes, why[], travel_fee_cents, quote_cents, host_line_cents, vendor_offer_cents, paid_direct, must_have, sample}, alternatives {area: options[]} (other eligible choices the host can swap in), left_out[] {area, reason: budget · no_pro · host_buys · host_brings, add_back_cents?}, total_cents, collected_by_mastipop_cents, paid_direct_cents, fee_cents, budget_cents, budget_firm, created_at. Server only: the host view never carries vendor_offer_cents or a pro's name |
-| `jobs` | booking, category, vendor_package, add_ons[], brief_snapshot {theme, colours, notes, guests, ages}, photo_ids[], arrival_window, ready_by, host_line_cents, vendor_offer_cents, state, version |
+| `jobs` | booking, category, vendor (slice 8), vendor_package, name, host_line_cents, vendor_offer_cents, paid_direct, confirmed_at; add_ons[], brief_snapshot {theme, colours, notes, guests, ages}, photo_ids[], arrival_window, ready_by, host_line_cents, vendor_offer_cents, state, version |
 | `vendor_requests` | job, vendor, rank, template, sent_at, reply_by, last_call_at?, state, version |
 | `holds` | vendor, date, window, job, expires_at, released_at? |
 | `photo_checks` | job, inspiration_photo, vendor, state, vendor_answer (as_is · with_changes · not_this), vendor_comments {chips[], text}, illustration_path?, alternative_portfolio_item?, host_response?, agreed_points[], version |
@@ -55,7 +55,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Money (alpha: recorded by hand)
 | Table | Key fields |
 |---|---|
-| `payments` | booking, job? (set for direct payments), kind (hold · deposit · pre_party · party_day · refund), payee (mastipop · vendor_direct), amount_cents, due_at, method (zelle_manual · stripe), reference, status (due · received · refunded · failed), recorded_by, host_confirmed_at?, vendor_confirmed_at? (direct payments) |
+| `payments` | booking, job? (set for direct payments), kind (deposit · pre_party · party_day · direct · refund; slice 8 has no hold payment in the alpha), payee (mastipop · vendor_direct), amount_cents, due_at, method (zelle_manual · stripe), reference, status (due · received · refunded · failed), recorded_by, host_confirmed_at?, vendor_confirmed_at? (direct payments) |
 | `payouts` | job, vendor, kind (first_20 · final_80), amount_cents, due_at, release_conditions_met_at?, method (zelle_manual), status (waiting · due · paid · not_owed), paid_at, reference, override_reason? |
 
 ### Logs and ops

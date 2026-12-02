@@ -39,6 +39,8 @@ const schema = z.object({
     hold_amount_cents_launch: cents,
     hold_is_payment_in_alpha: z.boolean(),
     method_alpha: z.string(),
+    zelle_to: z.string(),
+    memo_prefix: z.string(),
     schedule: z
       .tuple([
         z.object({ kind: z.literal("deposit"), pct, due: z.literal("at_booking") }),

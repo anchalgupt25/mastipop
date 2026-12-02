@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { getPro, newSheetId, removePrice, saveOption, savePro, type OptionForm, type ProForm } from "@/app/ops/actions";
+import { getPro, newSheetId, removePrice, saveOption, savePro, setProZelle, type OptionForm, type ProForm } from "@/app/ops/actions";
 import type { RowProblem, SheetOption, SheetPro } from "@/ops/rate-card-sheet";
 
 const CATEGORIES = ["Balloons & decor", "Cakes & desserts", "Kids' activities", "Party games", "Crafts & workshops", "Entertainers", "Face painting & henna", "Photo & video", "Return gifts", "Rentals"];
@@ -67,7 +67,7 @@ function optionToForm(o: SheetOption): OptionForm {
 
 const blankOption = (sheetId: string, category: string): OptionForm => ({ ...optionToForm({ sheetId, sheetCategory: category, service: "decor", specialties: [], name: "", tier: null, includes: null, capKids: null, agesText: "", ages: null, durationMin: null, priceRule: "flat", publicCents: 0, extraPerKidCents: null, minHours: null, extras: null, themeable: null, leadTimeDays: null, photoLinks: [], photosOk: false, notes: null }), "Public price ($)": "" });
 
-type Loaded = { pro: ProForm; options: (OptionForm & { pkgId: string })[]; isNew: boolean; sample?: boolean };
+type Loaded = { pro: ProForm; options: (OptionForm & { pkgId: string })[]; isNew: boolean; sample?: boolean; zelle?: string | null };
 
 export function OpsPro() {
   const params = useParams<{ id: string }>();
@@ -83,7 +83,7 @@ export function OpsPro() {
           setData({ pro: { ...proToForm({ sheetId, businessName: "", contactName: null, phone: null, email: null, link: null, mainCategory: "Balloons & decor", areasText: "", cities: [], miles: null, travelText: "", travel: null, leadTimeDays: null, bakerPermit: null, openToCustom: null, rateCardLink: null, notes: null }) }, options: [], isNew: true });
         } else {
           const d = await getPro(id);
-          setData(d ? { pro: proToForm(d.pro), options: d.options.map((o) => ({ ...optionToForm(o), pkgId: o.pkgId })), isNew: false, sample: d.sample } : null);
+          setData(d ? { pro: proToForm(d.pro), options: d.options.map((o) => ({ ...optionToForm(o), pkgId: o.pkgId })), isNew: false, sample: d.sample, zelle: d.zelle } : null);
         }
       } catch {
         router.replace("/ops/signin");
@@ -120,6 +120,7 @@ export function OpsPro() {
           else load();
         }}
       />
+      {!data.isNew && <ZelleEditor sheetId={data.pro["Vendor ID"]} initial={data.zelle ?? ""} />}
       {!data.isNew && (
         <section className="plan-widget stack" aria-labelledby="prices-title">
           <h2 id="prices-title" className="ops-title">Price options ({data.options.length})</h2>
@@ -304,6 +305,31 @@ function OptionEditor({ initial, pkgId, busy, onSaved }: { initial: OptionForm; 
           Cancel
         </button>
       </div>
+    </form>
+  );
+}
+
+/** Payout Zelle. Kept out of the rate-card download; a host sees it only for a Class A baker, after booking. */
+function ZelleEditor({ sheetId, initial }: { sheetId: string; initial: string }) {
+  const [z, setZ] = useState(initial);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  return (
+    <form
+      className="plan-widget stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          await setProZelle(sheetId, z);
+          setSaved(true);
+        });
+      }}
+    >
+      <Field label="Zelle for payouts (email or phone)" value={z} onChange={(v) => { setSaved(false); setZ(v); }} hint="Hosts see it only for a Class A baker, on Pay your baker after booking." />
+      {saved && <p className="ops-ok" role="status">Saved.</p>}
+      <button type="submit" className="chip" disabled={pending}>
+        Save Zelle
+      </button>
     </form>
   );
 }

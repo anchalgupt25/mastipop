@@ -48,6 +48,7 @@ The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too l
 | `signin_code` | sign-in | Your MastiPop code: {{code}} |
 | `package_saved` | Save my package | Your party plan for {{child}} |
 | `package_checkin` | 48 h after save, no hold | {{child}}'s party plan, and invites when you're ready |
+| `package_held` | host taps Hold my date (to the founder, OPS_EMAILS) | Held: {{date}} in {{zip}}, {{total}} |
 | `booking_receipt` | booked | {{child}}'s party is booked (payment plan, Zelle instructions, cancellation rules) |
 | `payment_due` | T−4 and T−1 evening | {{amount}} due for {{child}}'s party on {{due_date}} |
 | `guest_invite` | host taps "Email it for me" | {{from_line}} invites you to {{child}}'s party |

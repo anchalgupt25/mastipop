@@ -65,6 +65,8 @@ export const vendors = pgTable("vendors", {
   sheetId: text("sheet_id"),
   sheetCategory: text("sheet_category"),
   openToCustom: boolean("open_to_custom"),
+  /** Payout Zelle. Host side: only a Class A baker's, only on Pay your baker after booking. */
+  zelle: text("zelle"),
 });
 
 export const bookings = pgTable("bookings", {
@@ -85,6 +87,13 @@ export const bookings = pgTable("bookings", {
   theme: text("theme"),
   brief: jsonb("brief").$type<Record<string, unknown>>().notNull().default({}),
   intakeCompletedAt: timestamp("intake_completed_at", { withTimezone: true }),
+  heldAt: timestamp("held_at", { withTimezone: true }),
+  heldVersion: integer("held_version"),
+  promisedAt: timestamp("promised_at", { withTimezone: true }),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  holdUntil: timestamp("hold_until", { withTimezone: true }),
+  bookedAt: timestamp("booked_at", { withTimezone: true }),
+  ref: text("ref"),
 });
 
 export const jobs = pgTable("jobs", {
@@ -95,6 +104,13 @@ export const jobs = pgTable("jobs", {
   category: text("category").notNull(),
   state: text("state").notNull().default("OPEN"),
   version: version(),
+  vendorId: uuid("vendor_id").references(() => vendors.id),
+  vendorPackageId: uuid("vendor_package_id"),
+  name: text("name"),
+  hostLineCents: integer("host_line_cents"),
+  vendorOfferCents: integer("vendor_offer_cents"),
+  paidDirect: boolean("paid_direct").notNull().default(false),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
 });
 
 export const vendorRequests = pgTable("vendor_requests", {
@@ -454,4 +470,23 @@ export const opsAudit = pgTable("ops_audit", {
   entity: text("entity").notNull(),
   entityId: uuid("entity_id"),
   detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+});
+
+export const payments = pgTable("payments", {
+  id: id(),
+  createdAt: createdAt(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+  jobId: uuid("job_id").references(() => jobs.id),
+  kind: text("kind", { enum: ["deposit", "pre_party", "party_day", "direct", "refund"] }).notNull(),
+  payee: text("payee", { enum: ["mastipop", "vendor_direct"] }).notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  method: text("method", { enum: ["zelle_manual", "stripe"] }).notNull().default("zelle_manual"),
+  status: text("status", { enum: ["due", "received", "refunded", "failed"] }).notNull().default("due"),
+  reference: text("reference"),
+  receivedAt: timestamp("received_at", { withTimezone: true }),
+  recordedBy: text("recorded_by"),
+  hostConfirmedAt: timestamp("host_confirmed_at", { withTimezone: true }),
+  vendorConfirmedAt: timestamp("vendor_confirmed_at", { withTimezone: true }),
+  note: text("note"),
 });

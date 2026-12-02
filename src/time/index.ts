@@ -18,6 +18,17 @@ export function formatLocal(at: Date, cfg: Config = defaultConfig): string {
   return format(new TZDate(at.getTime(), cfg.timezone), "yyyy-MM-dd HH:mm");
 }
 
+/** "Sat, Jan 6, 6:00 pm" in the business timezone, for people to read. */
+export function friendlyLocal(at: Date, cfg: Config = defaultConfig): string {
+  return format(new TZDate(at.getTime(), cfg.timezone), "EEE, MMM d, h:mm a").replace("AM", "am").replace("PM", "pm");
+}
+
+/** "Sat, Feb 20" for a YYYY-MM-DD date. */
+export function friendlyDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return format(new Date(y, m - 1, d), "EEE, MMM d");
+}
+
 /** "YYYY-MM-DD" of an instant in the business timezone. */
 export function localDate(at: Date, cfg: Config = defaultConfig): string {
   return format(new TZDate(at.getTime(), cfg.timezone), "yyyy-MM-dd");

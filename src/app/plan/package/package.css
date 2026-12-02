@@ -39,3 +39,35 @@
 .pkg-promise { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--money-soft); color: var(--money); font-weight: 700; }
 .pkg-empty { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
 .pkg-empty p { margin: 0; color: var(--ink-2); }
+
+/* After the package: waiting for pros, Hold my date and Book by */
+.pkg-waiting { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 8px; }
+.pkg-waiting p { margin: 0; }
+.pkg-waiting-kicker { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.pkg-waiting-time { font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+.pkg-waiting-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pkg-waiting-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.pkg-pill { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pkg-pill.confirmed { background: var(--pink-soft); color: var(--pink-deep); }
+.pkg-pill.asking { background: var(--marigold-soft); color: var(--marigold-ink); }
+.pkg-pill.next { background: var(--paper); color: var(--ink-muted); }
+.pkg-cta { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--paper) 75%, transparent); }
+.pkg-cta-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: 100%; min-height: 60px; text-align: left; text-decoration: none; padding: 10px 22px; border-radius: 20px; }
+.pkg-cta-main { font-size: 16.5px; font-weight: 700; }
+.pkg-cta-sub { font-size: 13px; font-weight: 600; }
+.pkg-cta-note { text-align: center; }
+.pkg-section-title { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+.pkg-big { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 800; color: var(--money); }
+.pkg-total p, .pkg-waiting p { margin: 0; }
+.pkg-input { font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; padding: 11px 14px; min-height: 48px; width: 100%; }
+.pkg-input:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
+.party-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.party-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.party-tile-big { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--ink); }
+.party-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+.party-steps li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; }
+.party-steps li div { display: grid; gap: 2px; }
+.party-when { font-size: 13px; font-weight: 700; color: var(--ink-muted); }
+.party-dot { width: 12px; height: 12px; border-radius: 999px; margin-top: 4px; border: 2px solid #D6CBBB; background: #fff; }
+.party-steps li.done .party-dot { background: var(--marigold); border-color: var(--marigold); }
+.party-steps li.next .party-dot { border: 3px solid var(--marigold); }

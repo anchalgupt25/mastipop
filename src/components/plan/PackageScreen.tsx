@@ -3,7 +3,9 @@
 // to swap in, the budget bar, the $0 fee line and the price promise. Every number comes from the
 // server's package snapshot.
 import { useEffect, useState, useTransition } from "react";
-import { loadPackage, pickOption, type HostLine, type HostOption, type PackageView } from "@/app/plan/package/actions";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { holdMyDate, loadPackage, pickOption, type HostLine, type HostOption, type PackageView } from "@/app/plan/package/actions";
 import { PartyFlags, useReportFlags } from "./PartyFlags";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -12,7 +14,12 @@ const diff = (c: number) => (c === 0 ? "Same price" : c > 0 ? `${money(c)} more`
 export function PackageScreen({ promise }: { promise: string }) {
   const [view, setView] = useState<PackageView | null>(null);
   const [pending, start] = useTransition();
+  const router = useRouter();
   useReportFlags(view?.flags);
+  // Once booked, the party page takes over.
+  useEffect(() => {
+    if (view?.kind === "ok" && view.stage === "booked") router.replace("/plan/party");
+  }, [view, router]);
 
   useEffect(() => {
     start(async () => setView(await loadPackage()));
@@ -80,14 +87,46 @@ export function PackageScreen({ promise }: { promise: string }) {
   }
 
   const choose = (area: string, pkgId: string) => start(async () => setView(await pickOption(area, pkgId, view.version)));
+  const stage = view.stage;
+  const status =
+    stage === "draft"
+      ? "Your draft package. Change anything you like, then hold your date."
+      : stage === "held"
+        ? "Your date is held. I'm checking with each pro now."
+        : stage === "ready"
+          ? `Your pros are holding ${view.partyDateText ?? "your date"} until ${view.holdUntilText}.`
+          : stage === "expired"
+            ? "The hold on your date has ended. Ask Mia and she'll check your pros again."
+            : "Booked.";
+  const done = view.confirmed.filter((c) => c.status === "confirmed").length;
 
   return (
     <div className="stack pkg">
       <PartyFlags flags={view.flags} />
       <div>
         <h1 className="pkg-title">{view.title}</h1>
-        <p className="pkg-status">Your draft package. Change anything you like.</p>
+        <p className="pkg-status">{status}</p>
       </div>
+      {stage === "held" && (
+        <section className="pkg-waiting" aria-labelledby="waiting-title">
+          <p className="pkg-waiting-kicker">I&apos;ll confirm your pros by</p>
+          <p id="waiting-title" className="pkg-waiting-time">
+            {view.promiseText}
+          </p>
+          <p className="fine">
+            {done} of {view.confirmed.length} pros confirmed
+          </p>
+          <ul className="pkg-waiting-list">
+            {view.confirmed.map((c) => (
+              <li key={c.label}>
+                <span>{c.label}</span>
+                <span className={`pkg-pill ${c.status}`}>{c.status === "confirmed" ? "Confirmed" : c.status === "asking" ? "Asking" : "Up next"}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="fine">Each pro gets your brief and the photos you picked. No pro sees your contact details.</p>
+        </section>
+      )}
       {view.anySample && (
         <p className="pkg-sample" role="note">
           Demo: these are sample pros with made-up prices, shown so you can try the package.
@@ -101,7 +140,7 @@ export function PackageScreen({ promise }: { promise: string }) {
 
       <ul className="pkg-lines" aria-busy={pending}>
         {view.lines.map((l) => (
-          <Line key={l.area} line={l} options={view.options[l.area] ?? []} busy={pending} onChoose={(id) => choose(l.area, id)} />
+          <Line key={l.area} line={l} options={stage === "draft" ? (view.options[l.area] ?? []) : []} busy={pending} onChoose={(id) => choose(l.area, id)} />
         ))}
       </ul>
 
@@ -147,6 +186,27 @@ export function PackageScreen({ promise }: { promise: string }) {
         {view.budgetCents !== null && <BudgetBar total={view.totalCents} budget={view.budgetCents} firm={view.budgetFirm} />}
         <p className="pkg-promise">{promise}</p>
       </section>
+
+      {stage === "draft" && (
+        <div className="pkg-cta stack">
+          <button type="button" className="primary pkg-cta-btn" disabled={pending} onClick={() => start(async () => setView(await holdMyDate()))}>
+            <span className="pkg-cta-main">Hold my date</span>
+            <span className="pkg-cta-sub">Free, nothing to pay yet</span>
+          </button>
+          <p className="fine pkg-cta-note">I&apos;ll confirm your pros by {view.promiseText}.</p>
+        </div>
+      )}
+      {stage === "ready" && (
+        <div className="pkg-cta stack">
+          <Link className="primary pkg-cta-btn as-button" href="/plan/book">
+            <span className="pkg-cta-main">Book by {view.holdUntilText}</span>
+            <span className="pkg-cta-sub">
+              {money(view.depositCents)} today by Zelle · {money(view.totalCents)} total
+            </span>
+          </Link>
+          <p className="fine pkg-cta-note">Full refund if you cancel within {view.refundHours} hours of booking</p>
+        </div>
+      )}
     </div>
   );
 }

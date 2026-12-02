@@ -24,3 +24,5 @@
 .ops details.plan-widget summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .ops .plan-widget input[type="file"] { min-height: 44px; padding: 8px; }
 .ops .ops-field select { max-width: none; }
+.ops-nav { display: flex; gap: 14px; flex-wrap: wrap; } .ops-nav a { color: var(--ink-2); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; } .ops-nav a[aria-current="page"] { color: var(--pink-deep); text-decoration: underline; text-underline-offset: 4px; }
+.ops-inline { font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--paper); } .ops-amount { width: 110px; }

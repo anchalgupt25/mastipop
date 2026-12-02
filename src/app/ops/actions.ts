@@ -10,6 +10,11 @@ import { applyImport, listPros, nextSheetId, planImport, proDetail, removeOption
 import { OPTION_COLUMNS, VENDOR_COLUMNS, readOptionsCsv, readVendorsCsv, type RowProblem, type SheetOption, type SheetPro } from "@/ops/rate-card-sheet";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { bookings, hosts, opsAudit, vendors } from "@/db/schema";
+import { latestSnapshot } from "@/package/store";
+import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
+import { friendlyLocal } from "@/time";
 import { systemClock } from "@/time";
 
 const OPS_COOKIE = "mp_ops";
@@ -125,7 +130,7 @@ export async function runImport(vendorsText: string, optionsText: string): Promi
 export type ProForm = Record<(typeof VENDOR_COLUMNS)[number], string>;
 export type OptionForm = Record<(typeof OPTION_COLUMNS)[number], string>;
 
-export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[]; sample: boolean } | null> {
+export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[]; sample: boolean; zelle: string | null } | null> {
   await requireOps();
   return proDetail(serverDb(), String(sheetId ?? "").slice(0, 20));
 }
@@ -168,4 +173,95 @@ export async function saveOption(form: OptionForm, replacingPkgId?: string): Pro
 export async function removePrice(pkgId: string): Promise<void> {
   const actor = await requireOps();
   await removeOption(serverDb(), String(pkgId ?? "").slice(0, 64), actor);
+}
+
+// ---------- bookings: approve, pros' yes, money (slice 8) ----------
+
+export interface OpsBooking {
+  id: string;
+  ref: string | null;
+  state: string;
+  partyDate: string | null;
+  zip: string | null;
+  kids: number | null;
+  hostEmail: string | null;
+  promisedText: string | null;
+  holdUntilText: string | null;
+  totalCents: number;
+  collectedCents: number;
+  lines: { jobId: string | null; area: string; name: string | null; vendor: string | null; sample: boolean; hostLineCents: number; vendorOfferCents: number; paidDirect: boolean; state: string }[];
+  payments: { id: string; kind: string; payee: string; amountCents: number; dueText: string; status: string; reference: string | null; hostConfirmed: boolean }[];
+}
+
+const OPEN_STATES = ["HELD", "APPROVED", "SOURCING", "NEEDS_ATTENTION", "CONFIRMED", "BOOKED", "EXPIRED"];
+
+export async function bookingsList(): Promise<OpsBooking[] | null> {
+  if (!(await me())) return null;
+  const db = serverDb();
+  const rows = await db
+    .select({ b: bookings, email: hosts.email })
+    .from(bookings)
+    .leftJoin(hosts, eq(hosts.id, bookings.hostId))
+    // Every booking past the package was held by a host; anything else is test or broken data.
+    .where(and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt)))
+    .orderBy(desc(bookings.heldAt))
+    .limit(100);
+  const pays = await bookingPayments(db, rows.map((r) => r.b.id));
+  const out: OpsBooking[] = [];
+  for (const { b, email } of rows) {
+    const snap = await latestSnapshot(db, b.id);
+    const js = await bookingJobs(db, b.id);
+    const lines = js.length
+      ? js.map((j) => ({ jobId: j.jobId, area: j.area, name: j.name, vendor: j.vendor, sample: j.sample, hostLineCents: j.hostLineCents ?? 0, vendorOfferCents: j.vendorOfferCents ?? 0, paidDirect: j.paidDirect, state: j.state }))
+      : (snap?.lines ?? []).map((l) => ({ jobId: null, area: l.area, name: l.name, vendor: l.displayName, sample: l.sample, hostLineCents: l.hostLineCents, vendorOfferCents: l.vendorOfferCents, paidDirect: l.paidDirect, state: "not asked" }));
+    out.push({
+      id: b.id,
+      ref: b.ref,
+      state: b.state,
+      partyDate: b.partyDate ? String(b.partyDate) : null,
+      zip: b.zip,
+      kids: b.kids,
+      hostEmail: email,
+      promisedText: b.promisedAt ? friendlyLocal(b.promisedAt, config) : null,
+      holdUntilText: b.holdUntil ? friendlyLocal(b.holdUntil, config) : null,
+      totalCents: snap?.totalCents ?? 0,
+      collectedCents: snap?.collectedCents ?? 0,
+      lines,
+      payments: pays
+        .filter((p) => p.bookingId === b.id)
+        .map((p) => ({ id: p.id, kind: p.kind, payee: p.payee, amountCents: p.amountCents, dueText: friendlyLocal(p.dueAt, config), status: p.status, reference: p.reference, hostConfirmed: !!p.hostConfirmedAt })),
+    });
+  }
+  return out;
+}
+
+const bookingDeps = () => ({ ...deps(), send: serverSenders(serverDb()) });
+
+export async function approveBooking(bookingId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await approvePackage(bookingDeps(), String(bookingId).slice(0, 64), actor);
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function proSaidYes(jobId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await confirmPro(bookingDeps(), String(jobId).slice(0, 64), actor);
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function recordHostPayment(paymentId: string, reference: string, dollars: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const cents = Math.round(Number(String(dollars).replace(/[$,\s]/g, "")) * 100);
+  if (!Number.isFinite(cents)) return { ok: false, error: "Add the amount in dollars." };
+  const r = await recordPayment(bookingDeps(), { paymentId: String(paymentId).slice(0, 64), reference: String(reference ?? ""), amountCents: cents, actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function setProZelle(sheetId: string, zelle: string): Promise<void> {
+  const actor = await requireOps();
+  const db = serverDb();
+  const [v] = await db.select({ id: vendors.id }).from(vendors).where(eq(vendors.sheetId, String(sheetId).slice(0, 20)));
+  if (!v) return;
+  await db.update(vendors).set({ zelle: String(zelle ?? "").trim().slice(0, 120) || null }).where(eq(vendors.id, v.id));
+  await db.insert(opsAudit).values({ actor, action: "pro_zelle_set", entity: "vendor", entityId: v.id, detail: {} });
 }
