@@ -59,6 +59,7 @@ export function OpsPros() {
       {sample.length > 0 && (
         <details className="plan-widget">
           <summary>Sample pros for demos ({sample.length}, local only)</summary>
+          <p className="fine">Made-up pros so the package can be tried. Tap one to change it. They never go into a download or onto the live site.</p>
           <ProTable pros={sample} />
         </details>
       )}
@@ -75,7 +76,7 @@ function ProTable({ pros }: { pros: ProRow[] }) {
             <th scope="col">Pro</th>
             <th scope="col">Category</th>
             <th scope="col">Areas</th>
-            <th scope="col">Prices</th>
+            <th scope="col">Price options</th>
           </tr>
         </thead>
         <tbody>

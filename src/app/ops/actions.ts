@@ -125,7 +125,7 @@ export async function runImport(vendorsText: string, optionsText: string): Promi
 export type ProForm = Record<(typeof VENDOR_COLUMNS)[number], string>;
 export type OptionForm = Record<(typeof OPTION_COLUMNS)[number], string>;
 
-export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[] } | null> {
+export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[]; sample: boolean } | null> {
   await requireOps();
   return proDetail(serverDb(), String(sheetId ?? "").slice(0, 20));
 }

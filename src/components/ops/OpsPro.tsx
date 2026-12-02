@@ -67,7 +67,7 @@ function optionToForm(o: SheetOption): OptionForm {
 
 const blankOption = (sheetId: string, category: string): OptionForm => ({ ...optionToForm({ sheetId, sheetCategory: category, service: "decor", specialties: [], name: "", tier: null, includes: null, capKids: null, agesText: "", ages: null, durationMin: null, priceRule: "flat", publicCents: 0, extraPerKidCents: null, minHours: null, extras: null, themeable: null, leadTimeDays: null, photoLinks: [], photosOk: false, notes: null }), "Public price ($)": "" });
 
-type Loaded = { pro: ProForm; options: (OptionForm & { pkgId: string })[]; isNew: boolean };
+type Loaded = { pro: ProForm; options: (OptionForm & { pkgId: string })[]; isNew: boolean; sample?: boolean };
 
 export function OpsPro() {
   const params = useParams<{ id: string }>();
@@ -83,7 +83,7 @@ export function OpsPro() {
           setData({ pro: { ...proToForm({ sheetId, businessName: "", contactName: null, phone: null, email: null, link: null, mainCategory: "Balloons & decor", areasText: "", cities: [], miles: null, travelText: "", travel: null, leadTimeDays: null, bakerPermit: null, openToCustom: null, rateCardLink: null, notes: null }) }, options: [], isNew: true });
         } else {
           const d = await getPro(id);
-          setData(d ? { pro: proToForm(d.pro), options: d.options.map((o) => ({ ...optionToForm(o), pkgId: o.pkgId })), isNew: false } : null);
+          setData(d ? { pro: proToForm(d.pro), options: d.options.map((o) => ({ ...optionToForm(o), pkgId: o.pkgId })), isNew: false, sample: d.sample } : null);
         }
       } catch {
         router.replace("/ops/signin");
@@ -106,6 +106,11 @@ export function OpsPro() {
       <Link className="linkish" href="/ops">
         ← All pros
       </Link>
+      {data.sample && (
+        <p className="ops-devcode" role="note">
+          Sample pro: made up for demos, local only. Changes show in the demo package straight away.
+        </p>
+      )}
       <ProEditor
         initial={data.pro}
         isNew={data.isNew}
@@ -117,7 +122,7 @@ export function OpsPro() {
       />
       {!data.isNew && (
         <section className="plan-widget stack" aria-labelledby="prices-title">
-          <h2 id="prices-title" className="ops-title">Prices ({data.options.length})</h2>
+          <h2 id="prices-title" className="ops-title">Price options ({data.options.length})</h2>
           <p className="fine">Always the pro&apos;s public price. Hosts pay exactly this.</p>
           {data.options.map((o) => (
             <OptionEditor key={o.pkgId} initial={o} pkgId={o.pkgId} busy={pending} onSaved={load} />

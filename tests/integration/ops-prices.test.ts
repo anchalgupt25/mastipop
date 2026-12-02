@@ -11,7 +11,7 @@ import { buildPackage } from "@/package/build";
 import { loadOffers } from "@/package/store";
 import { toCsv } from "@/ops/csv";
 import { OPTION_COLUMNS, VENDOR_COLUMNS, readOptionsCsv, readVendorsCsv, writeOptionsCsv, writeVendorsCsv } from "@/ops/rate-card-sheet";
-import { applyImport, planImport, sheetRows } from "@/ops/price-table";
+import { applyImport, planImport, proDetail, sheetRows } from "@/ops/price-table";
 import { FakeClock } from "@/time";
 import { testDb } from "./db";
 
@@ -128,6 +128,26 @@ describe("the price table", () => {
     const { plan, result } = await importBoth(vendorsCsv([]), optionsCsv([{ "Vendor ID": "NOPE1", Category: "Rentals", "Option name": "Tent", "Price rule": "Flat", "Public price ($)": "300" }]));
     expect(plan.problems[0].message).toMatch(/isn't on the Vendors tab/);
     expect(result).toBeNull();
+  });
+});
+
+describe("sample pros", () => {
+  it("can be opened and changed like any pro, stay sample, and never go into a download", async () => {
+    const d = await proDetail(db, "S01");
+    expect(d?.sample).toBe(true);
+    expect(d!.options.length).toBeGreaterThan(0);
+    const original = d!.options[0];
+    const changed = { ...original, publicCents: original.publicCents + 100 };
+    const plan = await planImport(db, [], [changed]);
+    expect(plan.options.update).toHaveLength(1);
+    await applyImport(db, plan, "ops@example.com", "ops");
+    const after = await proDetail(db, "S01");
+    expect(after!.options.find((o) => o.name === original.name)!.publicCents).toBe(original.publicCents + 100);
+    const [v] = await db.select({ sample: vendors.sample }).from(vendors).where(eq(vendors.sheetId, "S01"));
+    expect(v.sample).toBe(true);
+    // Put it back, and check the download leaves sample pros out.
+    await applyImport(db, await planImport(db, [], [original]), "ops@example.com", "ops");
+    expect((await sheetRows(db)).pros.some((p) => p.sheetId.startsWith("S"))).toBe(false);
   });
 });
 

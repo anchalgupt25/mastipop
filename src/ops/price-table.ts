@@ -15,6 +15,12 @@ const agesOf = (t: string | null) => {
   return m ? { min: Number(m[1]), max: Number(m[2]) } : null;
 };
 
+/** "return_gifts" (a pro-app chip) → "Return gifts" (the workbook's words). */
+const labelForChip = (chip: string | undefined) => {
+  const c = VENDOR_CHIPS.find((x) => x.id === chip || x.subtype === chip);
+  return c ? SHEET_LABEL_FOR[c.category] : (chip ?? "");
+};
+
 const subtypeFor = (service: ServiceCategory) => VENDOR_CHIPS.find((c) => c.category === service)!.subtype;
 
 export interface ProRow {
@@ -50,7 +56,7 @@ export async function listPros(db: Database): Promise<ProRow[]> {
     id: r.id,
     sheetId: r.sheetId,
     name: r.name,
-    category: r.sheetCategory ?? r.categories[0] ?? "",
+    category: r.sheetCategory ?? labelForChip(r.categories[0]),
     cities: r.area?.cities ?? [],
     miles: r.area?.miles ?? null,
     state: r.state,
@@ -61,9 +67,16 @@ export async function listPros(db: Database): Promise<ProRow[]> {
 
 // ---------- the price table as workbook rows ----------
 
-/** Pros added in /ops (they have a Vendor ID) and their options, as workbook rows. Sample pros are left out. */
-export async function sheetRows(db: Database): Promise<{ pros: SheetPro[]; options: SheetOption[]; permits: Record<string, { name: string; bakerPermit: BakerPermit | null }> }> {
-  const vs = await db.select().from(vendors).where(and(sql`${vendors.sheetId} is not null`, eq(vendors.sample, false))).orderBy(asc(vendors.sheetId));
+/** Pros added in /ops (they have a Vendor ID) and their options, as workbook rows. Sample pros only when asked (never in a download). */
+export async function sheetRows(
+  db: Database,
+  opts: { includeSample?: boolean } = {},
+): Promise<{ pros: SheetPro[]; options: SheetOption[]; permits: Record<string, { name: string; bakerPermit: BakerPermit | null }> }> {
+  const vs = await db
+    .select()
+    .from(vendors)
+    .where(and(sql`${vendors.sheetId} is not null`, ...(opts.includeSample ? [] : [eq(vendors.sample, false)])))
+    .orderBy(asc(vendors.sheetId));
   if (!vs.length) return { pros: [], options: [], permits: {} };
   const ids = vs.map((v) => v.id);
   const sources = await db.select().from(vendorSources).where(inArray(vendorSources.vendorId, ids));
@@ -136,7 +149,7 @@ const optKey = (sheetId: string, service: string, name: string) => `${sheetId}|$
 
 /** What an import would change, without changing anything. */
 export async function planImport(db: Database, pros: SheetPro[], options: SheetOption[], problems: RowProblem[] = []): Promise<ImportPlan> {
-  const existing = await sheetRows(db);
+  const existing = await sheetRows(db, { includeSample: true });
   const known = new Set(existing.pros.map((p) => p.sheetId));
   const inFile = new Set(pros.map((p) => p.sheetId));
   const existingOpts = new Set(existing.options.map((o) => optKey(o.sheetId, o.service, o.name)));
@@ -305,10 +318,10 @@ export async function nextSheetId(db: Database): Promise<string> {
 
 /** One pro with their prices, for the edit screen. */
 export async function proDetail(db: Database, sheetId: string) {
-  const all = await sheetRows(db);
+  const all = await sheetRows(db, { includeSample: true });
   const pro = all.pros.find((p) => p.sheetId === sheetId);
   if (!pro) return null;
-  const [v] = await db.select({ id: vendors.id }).from(vendors).where(eq(vendors.sheetId, sheetId));
+  const [v] = await db.select({ id: vendors.id, sample: vendors.sample }).from(vendors).where(eq(vendors.sheetId, sheetId));
   const pkgs = await db
     .select({ id: vendorPackages.id, name: vendorPackages.name, service: vendorServices.category })
     .from(vendorPackages)
@@ -317,5 +330,5 @@ export async function proDetail(db: Database, sheetId: string) {
   const options = all.options
     .filter((o) => o.sheetId === sheetId)
     .map((o) => ({ ...o, pkgId: pkgs.find((k) => k.service === o.service && k.name.toLowerCase() === o.name.toLowerCase())?.id ?? "" }));
-  return { pro, options };
+  return { pro, options, sample: v.sample };
 }

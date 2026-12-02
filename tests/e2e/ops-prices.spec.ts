@@ -61,7 +61,7 @@ test("the founder adds a pro and a price by hand, and both show in the list and 
   await page.getByLabel("Areas served (cities or ZIPs)").fill("Fremont, Milpitas");
   await page.getByLabel("Travel or delivery fee").fill("Free in Fremont, $20 outside");
   await page.getByRole("button", { name: "Add pro" }).click();
-  await expect(page.getByRole("heading", { name: "Prices (0)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Price options (0)" })).toBeVisible();
 
   // A price that breaks a rule is explained, not saved.
   await page.getByRole("button", { name: "Add a price" }).click();
@@ -72,7 +72,7 @@ test("the founder adds a pro and a price by hand, and both show in the list and 
   await expect(page.locator(".ops-problems")).toContainText(/how many kids/i);
   await page.getByLabel("Price rule").selectOption("Flat");
   await page.getByRole("button", { name: "Add price" }).click();
-  await expect(page.getByRole("heading", { name: "Prices (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Price options (1)" })).toBeVisible();
   await expect(page.getByText("Balloons & decor · Flat · $300")).toBeVisible();
 
   const a11y = await new AxeBuilder({ page }).analyze();
