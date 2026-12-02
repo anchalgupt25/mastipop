@@ -120,7 +120,13 @@ export async function verifyEmailCode(deps: AuthDeps, input: { email: string; co
     return { status: "invalid" };
   }
 
-  await deps.db.update(emailCodes).set({ consumedAt: now }).where(eq(emailCodes.id, row.id));
+  // Single use: only one request can consume it.
+  const claimed = await deps.db
+    .update(emailCodes)
+    .set({ consumedAt: now })
+    .where(and(eq(emailCodes.id, row.id), isNull(emailCodes.consumedAt)))
+    .returning({ id: emailCodes.id });
+  if (!claimed.length) return { status: "invalid" };
   return { status: "verified", hostId: await upsertVerifiedHost(deps.db, email, now) };
 }
 

@@ -4,6 +4,8 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-02 | Timers in production: Supabase pg_cron runs `public.run_due_jobs()` every minute, which POSTs to `/api/jobs/run` with `CRON_SECRET` (constant-time check; no secret set means nothing runs). URL and secret live in Supabase Vault, not git; the function isn't callable through the public API | Vercel Hobby cron is daily only; pg_cron is free and already in Supabase (closes R12) |
+| 2026-12-02 | Plain SMS (the pro sign-up reminder) is held in the messages table, not sent, in live mode until US texting registration (A2P 10DLC) is done; sign-in codes still go by Twilio Verify. Reminders go by email first when the pro has confirmed one | free-form texts from an unregistered number get blocked by carriers |
 | 2026-11-18 | Slice 2 built on `slice-6-host-intake` (founder, Nov 18): reuses its email codes, Mia tool loop, output checker and funnel logging; rebase onto `main` after PR #10 merges | avoids duplicating slice 6 code |
 | 2026-11-18 | Slice 2 covers vendor sign-in and the "I'll just tell you" path, with the rate card entered by chat in all four price rules. Reading links, Instagram and rate-card photos, and the `/ops` approval screen, stay in slice 3; a submitted vendor waits at IN_REVIEW | founder, Nov 18: keep to the build plan |
 | 2026-11-18 | Travel fee shape: `vendors.travel_fee_rule = {free_cities?, free_miles?, fee_outside_cents?, note?}` (e.g. free inside Fremont, $20 outside = `{free_cities:["Fremont"], fee_outside_cents:2000}`) | data model named the field without a shape; founder agreed to the default |

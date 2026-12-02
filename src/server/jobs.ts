@@ -1,0 +1,28 @@
+// The once-a-minute "process due jobs" step (R12): pg_cron + pg_net POST to /api/jobs/run with the
+// CRON_SECRET; this checks the secret and runs every due timer. Tests call runDueJobs with a fake clock.
+import { timingSafeEqual } from "node:crypto";
+import type { Senders } from "@/adapters";
+import type { Config } from "@/config";
+import type { Database } from "@/db";
+import { processDueJobs, type JobHandler } from "@/jobs";
+import type { Clock } from "@/time";
+import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
+
+export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders };
+
+/** Every timer kind the app runs, and who handles it. */
+export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
+  return { [REMINDER_JOB]: reminderHandler(deps) };
+}
+
+/** True only for "Bearer <CRON_SECRET>", compared in constant time. No secret set: nobody gets in. */
+export function cronAuthorized(header: string | null, secret: string | undefined): boolean {
+  if (!secret || secret.length < 32 || !header) return false;
+  const want = Buffer.from(`Bearer ${secret}`);
+  const got = Buffer.from(header);
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export function runDueJobs(deps: JobDeps) {
+  return processDueJobs(deps.db, { clock: deps.clock, handlers: dueJobHandlers(deps) });
+}
