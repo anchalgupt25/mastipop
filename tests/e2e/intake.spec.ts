@@ -1,5 +1,5 @@
 // Host intake end to end (flow 02 + flow 06 email gate), with the scripted Mia (MIA_PROVIDER=scripted):
-// venue not booked → venues found → tentative pick → … → summary → email code → "being prepared".
+// venue not booked → venues found → tentative pick → … → summary → email code → package.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -124,7 +124,29 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
   await widget(page).getByLabel("Code").fill(await latestCode(email));
   await widget(page).getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Your package is being prepared" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your package is ready" })).toBeVisible();
+
+  // The package: one line per area from the sample pros, reasons from the brief, $0 fee and the promise.
+  await page.getByRole("link", { name: "See my package" }).click();
+  await expect(page.getByRole("heading", { name: "Made for Myra" })).toBeVisible();
+  await expect(page.getByText("Demo: these are sample pros")).toBeVisible();
+  await expect(page.getByText("Eggless, as you asked")).toBeVisible();
+  await expect(page.locator(".pkg-row", { hasText: "MastiPop fee" })).toContainText("$0");
+  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your party so far" }).getByRole("listitem").first()).toContainText("Plan");
+  const total = await page.locator(".pkg-sum dd").textContent();
+  const decor = page.locator(".pkg-line", { hasText: "Decor" });
+  await decor.getByRole("button", { name: /other choice/ }).click();
+  await decor.getByRole("button", { name: /^Choose / }).first().click();
+  await expect(page.locator(".pkg-sum dd")).not.toHaveText(total ?? "");
+  // The host never sees a pro's name (hard rule 5).
+  await expect(page.locator("main")).not.toContainText(/Balloon Bloom|Marigold|Sweet Crumbs|Cake Story|Slime Lab|Gift Garden|Magic Max/);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/plan");
 
   // "Plan another party" starts a fresh plan in the same browser.
   await page.getByRole("link", { name: "Plan another party" }).click();
@@ -146,6 +168,19 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   for (const ev of ["intake_start", "intake_step", "venue_help_shown", "venue_tentative", "intake_early_save", "theme_ideas_shown", "activity_ideas_shown", "package_gate_shown", "package_gate_verified", "intake_complete"]) {
     expect(names, ev).toContain(ev);
   }
+});
+
+test("the package page without a finished plan sends the host to Mia", async ({ page }) => {
+  await page.goto("/plan/package");
+  await expect(page.getByRole("heading", { name: "Let's plan your party first" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Plan with Mia" })).toHaveAttribute("href", "/plan");
+});
+
+test("the chat opens with the party flags", async ({ page }) => {
+  await page.goto("/plan");
+  const flags = page.getByRole("region", { name: "Your party so far" });
+  await expect(flags.getByRole("listitem")).toHaveText([/Plan.*1 of 13/, /Package/, /Pros/, /Book.*Pay 20%/]);
+  await expect(flags.getByRole("listitem").first()).toHaveAttribute("aria-current", "step");
 });
 
 test("the chat page has no serious accessibility problems", async ({ page }) => {

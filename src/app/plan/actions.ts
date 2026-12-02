@@ -10,6 +10,9 @@ import { answer, attachToHost, clearAnswer, completeIntake, getIntake, markEarly
 import type { Step } from "@/intake/steps";
 import { suggestThemes } from "@/intake/themes";
 import type { FoundVenue } from "@/intake/venues";
+import { partyProgress, type Flag } from "@/package/progress";
+import { bookings } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { serverDb } from "@/server/db";
 import { activityCardsFor, chatHistory, chatTurn, findVenuesFor, flagForOps, type ActivityCard, openingLine, recentVenues, recordMessage, type ChatMessage } from "@/server/intake-chat";
 import { serverSenders } from "@/server/senders";
@@ -32,6 +35,8 @@ export interface PlanView {
   /** Local test builds only (never live): the code, shown on the page so testing doesn't need an inbox. */
   devCode?: string;
   error?: string;
+  /** The party's progress flags (bunting). */
+  flags: Flag[];
 }
 
 const deps = () => ({ db: serverDb(), clock: systemClock, config });
@@ -52,7 +57,13 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
   }
   let activities = extra.activities ?? [];
   if (!activities.length && state.step.id === "6c") activities = await activityCardsFor(db, state);
+  const [bk] = await db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, state.bookingId));
+  const flags = partyProgress(
+    { started: Object.keys(b).length > 0, stepNumber: parseInt(state.step.id, 10) || 1, intakeCompleted: state.intakeCompleted, bookingState: bk?.state ?? "INTAKE" },
+    config,
+  );
   return {
+    flags,
     messages: await chatHistory(db, state.sessionId),
     step: state.step,
     brief: b,
@@ -304,6 +315,6 @@ export async function verifyGateCode(email: string, code: string): Promise<PlanV
 
 async function finishGate(state: IntakeState): Promise<PlanView> {
   await completeIntake(deps(), state.sessionId);
-  await recordMessage(serverDb(), state.sessionId, "mia", "Thank you. Your package is being prepared from real price lists from our pros. I'll email you as soon as it's ready.");
+  await recordMessage(serverDb(), state.sessionId, "mia", "Thank you. Your package is ready, built from real price lists from our pros. Have a look, and change anything you like.");
   return view(await getIntake(deps(), state.sessionId), { gate: "done" });
 }

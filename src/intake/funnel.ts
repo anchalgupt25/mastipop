@@ -20,6 +20,9 @@ export const FUNNEL_EVENTS = [
   "package_gate_verified",
   "package_gate_abandoned",
   "host_invite_link_open",
+  // flow 03 (package)
+  "package_view",
+  "addon_toggle",
   // flow 05 (vendor onboarding) and flow 06 (vendor sign-in); session_id is the vendor id
   "vonb_start",
   "vonb_source",
