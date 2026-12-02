@@ -16,6 +16,7 @@ import {
   type PlanView,
 } from "@/app/plan/actions";
 import { COUNTRIES, intlNumber } from "@/intake/phone";
+import { PartyFlags, useReportFlags } from "./PartyFlags";
 import type { FoundVenue } from "@/intake/venues";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -32,6 +33,7 @@ export function PlanChat({ minNoticeDays, codeTtlMinutes }: { minNoticeDays: num
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  useReportFlags(view?.flags);
 
   useEffect(() => {
     const params = Object.fromEntries(new URLSearchParams(window.location.search));
@@ -67,6 +69,7 @@ export function PlanChat({ minNoticeDays, codeTtlMinutes }: { minNoticeDays: num
 
   return (
     <div className="plan">
+      <PartyFlags flags={view.flags} />
       <ol className="plan-log" aria-live="polite" aria-label="Conversation with Mia">
         {view.messages.map((m, i) => (
           <li key={i} className={m.from === "mia" ? "bubble mia" : "bubble me"}>
@@ -1013,9 +1016,12 @@ function Gate({ view, busy, run, codeTtlMinutes }: { view: PlanView; busy: boole
 
 function Done() {
   return (
-    <div className="done-card" role="status">
-      <h2>Your package is being prepared</h2>
-      <p>Mia is putting together one package from real price lists from our pros. We&apos;ll email you as soon as it&apos;s ready.</p>
+    <div className="done-card stack" role="status">
+      <h2>Your package is ready</h2>
+      <p>One package for your party, built from real price lists from our pros. You can change anything you like.</p>
+      <a className="primary as-button" href="/plan/package">
+        See my package
+      </a>
       <p>
         <a className="linkish" href="/plan?new=1">
           Plan another party

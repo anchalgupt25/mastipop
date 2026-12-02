@@ -45,6 +45,11 @@
     "use_past_parties_after_completed": 10,
     "return_gift_ranges_count": 3
   },
+  "package": {
+    "default_hours": 2,
+    "other_options_per_line": 3,
+    "_note": "Slice 7: hourly packages are priced for default_hours unless the host said otherwise; each package line offers up to other_options_per_line other choices from eligible pros."
+  },
   "return_gifts": {
     "alternatives_shown": {
       "cheaper": 1,

@@ -1,0 +1,41 @@
+/* Host package (flow 03). Tokens from globals.css; host side is pink-led, money green. */
+.pkg-title { margin: 0; font-family: var(--font-display); font-size: 28px; line-height: 1.1; letter-spacing: -0.5px; }
+.pkg-status { margin: 4px 0 0; color: var(--ink-2); }
+.pkg-sample { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--marigold-soft); color: var(--marigold-ink); font-size: 14px; font-weight: 600; }
+.pkg-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pkg-line { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 6px; }
+.pkg-line-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pkg-area { font-size: 13px; font-weight: 700; color: var(--pink-deep); text-transform: uppercase; letter-spacing: .04em; }
+.pkg-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--marigold-soft); color: var(--marigold-ink); font-size: 12px; font-weight: 700; }
+.pkg-name { margin: 0; font-size: 18px; font-weight: 700; }
+.pkg-includes { margin: 0; color: var(--ink-2); font-size: 14px; }
+.pkg-who { margin: 0; color: var(--ink-muted); font-size: 13px; }
+.pkg-why { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pkg-why li { padding: 4px 10px; border-radius: 999px; background: var(--pink-soft); color: var(--pink-deep); font-size: 13px; font-weight: 600; }
+.pkg-price { margin: 4px 0 0; font-size: 20px; font-weight: 800; color: var(--money); font-variant-numeric: tabular-nums; }
+.pkg-travel { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.pkg-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pkg-option { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 14px; }
+.pkg-option p { margin: 0; }
+.pkg-option-name { font-weight: 700; }
+.pkg-option-price { font-weight: 700; color: var(--money); }
+.pkg-option-price span { font-weight: 500; color: var(--ink-muted); }
+.pkg-left { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px; }
+.pkg-left h2 { margin: 0 0 6px; font-size: 16px; }
+.pkg-left ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink-2); }
+.pkg-total { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 12px; }
+.pkg-total dl { margin: 0; display: grid; gap: 2px; }
+.pkg-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-variant-numeric: tabular-nums; }
+.pkg-row dt { color: var(--ink-2); }
+.pkg-row dd { margin: 0; font-weight: 600; }
+.pkg-sum { border-top: 1px solid var(--line-strong); padding-top: 10px; font-size: 20px; }
+.pkg-sum dt, .pkg-sum dd { font-weight: 800; color: var(--ink); }
+.pkg-note { font-size: 14px; }
+.pkg-budget-track { height: 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.pkg-budget-track span { display: block; height: 100%; background: var(--money); border-radius: 999px; }
+.pkg-budget.over .pkg-budget-track span { background: var(--pink); }
+.pkg-budget p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
+.pkg-budget.over p { color: var(--pink-deep); font-weight: 600; }
+.pkg-promise { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--money-soft); color: var(--money); font-weight: 700; }
+.pkg-empty { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.pkg-empty p { margin: 0; color: var(--ink-2); }

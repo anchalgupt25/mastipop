@@ -59,6 +59,8 @@ export const vendors = pgTable("vendors", {
   idCheckedBy: text("id_checked_by"),
   notes: text("notes"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Local and test seed only: a made-up pro for demos. */
+  sample: boolean("sample").notNull().default(false),
 });
 
 export const bookings = pgTable("bookings", {
@@ -415,4 +417,20 @@ export const authDevices = pgTable("auth_devices", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+export const packageSnapshots = pgTable("package_snapshots", {
+  id: id(),
+  createdAt: createdAt(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+  version: integer("version").notNull(),
+  lines: jsonb("lines").$type<unknown[]>().notNull(),
+  alternatives: jsonb("alternatives").$type<Record<string, unknown>>().notNull().default({}),
+  leftOut: jsonb("left_out").$type<unknown[]>().notNull().default([]),
+  totalCents: integer("total_cents").notNull(),
+  collectedByMastipopCents: integer("collected_by_mastipop_cents").notNull(),
+  paidDirectCents: integer("paid_direct_cents").notNull().default(0),
+  feeCents: integer("fee_cents").notNull().default(0),
+  budgetCents: integer("budget_cents"),
+  budgetFirm: boolean("budget_firm"),
 });

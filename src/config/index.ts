@@ -29,6 +29,7 @@ const schema = z.object({
     use_past_parties_after_completed: z.number().int(),
     return_gift_ranges_count: z.number().int(),
   }),
+  package: z.object({ default_hours: z.number().positive(), other_options_per_line: z.number().int().min(0) }),
   return_gifts: z.object({ alternatives_shown: z.object({ cheaper: z.number().int(), more_special: z.number().int() }) }),
   cake: z.object({
     through_mastipop_permits: z.array(z.string()),
