@@ -342,6 +342,7 @@ When you're ready, tell Claude. The review needs a working screen recording of t
 | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID` | Twilio | 2 |
 | `ANTHROPIC_API_KEY` | Anthropic | 2 |
 | `CRON_SECRET` (also in Supabase Vault as `cron_secret`) | — | 2 |
+| `OPS_EMAILS` (who can sign in to `/ops`, comma-separated; set it in `.env.local` and in Vercel, never in git) | — | 7a |
 | `TWILIO_WHATSAPP_FROM` | Twilio | 4 |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
 | `META_APP_ID`, `META_APP_SECRET` | Meta | after 3 |

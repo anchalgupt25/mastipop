@@ -1,0 +1,26 @@
+/* Ops console: the founder's screens. Plain and dense; tokens from globals.css. */
+.ops-main { max-width: 960px; }
+.ops-title { margin: 0; font-family: var(--font-display); font-size: 22px; }
+.ops-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ops-small { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.ops-table-wrap { overflow-x: auto; }
+.ops-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ops-table th, .ops-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ops-table th { font-size: 13px; color: var(--ink-muted); font-weight: 700; }
+.ops-table a { color: var(--pink-deep); font-weight: 700; }
+.ops-preview { border-top: 1px dashed var(--line-strong); padding-top: 12px; }
+.ops-preview summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.ops-problems { margin: 0; padding-left: 18px; color: var(--pink-deep); display: grid; gap: 4px; }
+.ops-ok { margin: 0; color: var(--money); font-weight: 700; }
+.ops-devcode { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--marigold-soft); color: var(--marigold-ink); }
+.ops-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ops-field { display: grid; gap: 6px; align-content: start; }
+.ops-field.wide { grid-column: 1 / -1; }
+.ops-field select { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; padding: 0 10px; min-height: 48px; }
+.ops-option { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.ops-option p { margin: 0; }
+.ops-option-name { font-weight: 700; }
+.ops-option-form { padding: 12px; border: 1px dashed var(--line-strong); border-radius: 16px; }
+.ops details.plan-widget summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.ops .plan-widget input[type="file"] { min-height: 44px; padding: 8px; }
+.ops .ops-field select { max-width: none; }
