@@ -416,20 +416,23 @@ export async function addDocument(deps: OnboardingDeps, vendorId: string, input:
 
 // ---------- taps ----------
 
-/** The 18+ tick and the WhatsApp OK (checkboxes, never typed). */
-export async function confirmTicks(deps: OnboardingDeps, vendorId: string, input: { age: boolean; whatsapp: boolean }): Promise<SaveResult> {
+/** The 18+ tick and how they want job alerts, text or WhatsApp (taps, never typed). Choosing one is the OK. */
+export async function confirmTicks(deps: OnboardingDeps, vendorId: string, input: { age: boolean; channel: "sms" | "whatsapp" | null }): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   const now = deps.clock.now();
+  const channel = input.channel === "sms" || input.channel === "whatsapp" ? input.channel : null;
   await deps.db
     .update(vendors)
     .set({
       ageConfirmedAt: input.age ? now : null,
-      whatsappOptIn: input.whatsapp,
-      whatsappOptInAt: input.whatsapp ? now : null,
+      contactChannel: channel,
+      jobAlertsOkAt: channel ? now : null,
+      whatsappOptIn: channel === "whatsapp",
+      whatsappOptInAt: channel === "whatsapp" ? now : null,
     })
     .where(eq(vendors.id, vendorId));
   if (!input.age) return after(deps, vendorId, before, { ok: false, reason: `MastiPop partners need to be ${deps.config.vendor_p0.min_age} or older.` });
-  if (!input.whatsapp) return after(deps, vendorId, before, { ok: false, reason: "I send job offers on WhatsApp, so I need your OK for those alerts." });
+  if (!channel) return after(deps, vendorId, before, { ok: false, reason: "Please pick text or WhatsApp, so I can tell you when a party fits." });
   return after(deps, vendorId, before);
 }
 

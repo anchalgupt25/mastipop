@@ -85,7 +85,7 @@ async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) 
   await saveVendorField(deps, id, "weekends", { sat: true, sun: true });
   await saveVendorField(deps, id, "legal_name", "Meena Rao");
   await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
-  await confirmTicks(deps, id, { age: true, whatsapp: true });
+  await confirmTicks(deps, id, { age: true, channel: "sms" });
 }
 
 describe("the page they share (step 2) and the founder's check", () => {
@@ -158,7 +158,7 @@ describe("the I'll just tell you path", () => {
       .from(vendorPackages)
       .innerJoin(vendorServices, eq(vendorPackages.serviceId, vendorServices.id))
       .where(eq(vendorServices.vendorId, id));
-    expect(pk.map((p) => p.base)).toEqual([32000, 38000, 45000, 50400]);
+    expect(pk.map((p) => p.base!).sort((a, b) => a - b)).toEqual([32000, 38000, 45000, 50400]);
     expect(pk.every((p) => p.rule === "flat" && p.pub === p.base)).toBe(true);
     const [v] = await db.select({ travel: vendors.travelFeeRule }).from(vendors).where(eq(vendors.id, id));
     expect(v.travel).toEqual({ free_cities: ["Fremont"], fee_outside_cents: 2000 });

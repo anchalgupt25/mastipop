@@ -8,6 +8,9 @@ export function OpsHeader({ title }: { title: string }) {
         <Wordmark className="!text-[22px]" />
       </Link>
       <nav className="ops-nav" aria-label="Ops">
+        <Link href="/ops/review" aria-current={title === "New pros" ? "page" : undefined}>
+          New pros
+        </Link>
         <Link href="/ops" aria-current={title === "Pros and prices" ? "page" : undefined}>
           Pros and prices
         </Link>

@@ -12,7 +12,9 @@ import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
 import { logFunnel } from "@/intake/funnel";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
-import { recordVendorMessage, vendorChatHistory, vendorChatTurn, vendorOpeningLine, onboardingDeps, type ChatMessage } from "@/server/vendor-onboarding";
+import { recordVendorMessage, vendorChatHistory, vendorChatTurn, vendorOpeningLine, onboardingDeps, vendorMedia, type ChatMessage } from "@/server/vendor-onboarding";
+import { attachReplyFile, proInbox, proReply } from "@/ops/pro-review";
+import { friendlyLocal, systemClock } from "@/time";
 import { categoryLabel } from "@/vendor/categories";
 import {
   addDocument,
@@ -74,6 +76,8 @@ export interface VendorView {
   terms: string[];
   cities: string[];
   code?: { channel: CodeChannel; to: string; shownAs: string };
+  /** Messages with the MastiPop team once they've sent their profile (the review thread). */
+  inbox?: { thread: { id: string; fromTeam: boolean; body: string; atText: string }[]; lastQuestion: string | null };
   /** Local dev builds only (never live): the code, shown on the page so testing doesn't need a phone. */
   devCode?: string;
   /** Local dev builds only: show the "Start over" button for repeat test runs. */
@@ -163,6 +167,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
     photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}` })),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
+    ...(s.step.id === "11" ? { inbox: await inboxFor(vendorId) } : {}),
     ...(testToolsOn() ? { testTools: true } : {}),
     ...extra,
   };
@@ -392,11 +397,35 @@ export async function uploadDocument(form: FormData): Promise<VendorView> {
   return follow(id, r, kind === "insurance" ? "I added my insurance certificate." : "I added a photo of my permit.");
 }
 
+// ---------- talking with the MastiPop team (review) ----------
+
+async function inboxFor(vendorId: string): Promise<NonNullable<VendorView["inbox"]>> {
+  const box = await proInbox(db(), vendorId);
+  return { lastQuestion: box.lastQuestion, thread: box.thread.map((t) => ({ id: t.id, fromTeam: t.fromTeam, body: t.body, atText: friendlyLocal(t.at, config) })) };
+}
+
+/** The pro answers the team in the app: words, and a photo or PDF if they like. */
+export async function replyToTeam(form: FormData): Promise<VendorView> {
+  const id = await requireVendor();
+  const text = String(form.get("text") ?? "");
+  const file = form.get("file");
+  let documentId: string | undefined;
+  if (file instanceof File && file.size > 0) {
+    const a = await attachReplyFile({ db: db(), config, media: vendorMedia() }, id, new Uint8Array(await file.arrayBuffer()));
+    if (!a.ok) return view(id, undefined, { error: a.reason });
+    documentId = a.documentId;
+  }
+  const r = await proReply({ db: db(), clock: systemClock, config, send: serverSenders(db()) }, { vendorId: id, text, documentId });
+  if (!r.ok) return view(id, undefined, { error: r.reason });
+  return view(id, undefined, { notice: "Sent to the MastiPop team. I'll let you know when they've looked." });
+}
+
 // ---------- taps ----------
 
-export async function confirmTicksAction(age: boolean, whatsapp: boolean): Promise<VendorView> {
+export async function confirmTicksAction(age: boolean, channel: "sms" | "whatsapp"): Promise<VendorView> {
   const id = await requireVendor();
-  return follow(id, await confirmTicks(deps(), id, { age: age === true, whatsapp: whatsapp === true }), "Done: I'm 18 or older, and WhatsApp alerts are fine.");
+  const ch = channel === "sms" || channel === "whatsapp" ? channel : null;
+  return follow(id, await confirmTicks(deps(), id, { age: age === true, channel: ch }), `Done: I'm 18 or older, and ${ch === "whatsapp" ? "WhatsApp" : "text messages"} work best for me.`);
 }
 
 export async function agreeAction(): Promise<VendorView> {

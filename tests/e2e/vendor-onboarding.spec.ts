@@ -177,7 +177,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByRole("button", { name: "Confirm" }).click();
 
   await widget(page).getByLabel("I'm 18 or older").check();
-  await widget(page).getByLabel("Send me job alerts on WhatsApp").check();
+  await widget(page).getByLabel("Text message").check();
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
   // Terms in plain words, then a tap.

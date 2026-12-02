@@ -86,6 +86,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     weekends: v.weekends ?? null,
     ageConfirmed: !!v.ageConfirmedAt,
     whatsappOptIn: v.whatsappOptIn,
+    contactChannel: v.contactChannel,
     termsAccepted: !!v.termsAcceptedAt,
     bakerPermit: v.bakerPermit,
     documents: docs,

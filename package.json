@@ -18,7 +18,8 @@
     "db:reset": "supabase db reset",
     "format": "prettier --write .",
     "test:perf": "pnpm build && lhci autorun",
-    "db:push:prod": "supabase db push --remote"
+    "db:push:prod": "supabase db push --remote",
+    "db:clean-test-pros": "node scripts/clean-test-pros.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

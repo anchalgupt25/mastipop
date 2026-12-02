@@ -20,6 +20,31 @@
 | `onboarding_nudge` | Hi {{name}}, your MastiPop profile is almost ready. One thing left: {{next_item}}. | Continue |
 | `youre_live` | You're live, {{name}}! I'll message you when a party fits. Tip: {{tip}} | Open app |
 
+### Pro review (slice 3, from the New pros board; sent by WhatsApp or text, the pro's choice, plus email)
+Until texting (A2P 10DLC) and WhatsApp templates are live, these are saved in `messages`, not sent; email goes. The founder's own words fill `{{question}}` and `{{note}}`; WhatsApp needs each submitted as a Utility template.
+
+| Name | Text |
+|---|---|
+| `pro_review_question` | Hi {{name}}, it's Mia from MastiPop. The team has a question about your profile: "{{question}}" You can answer here: {{link}} |
+| `pro_review_message` | Hi {{name}}, it's Mia from MastiPop. A message from the team: "{{message}}" You can reply here: {{link}} |
+| `pro_approved` | Hi {{name}}, it's Mia from MastiPop. Great news: your profile is approved and you're live. {{note}} I'll message you when a party fits. {{link}} |
+| `pro_declined` | Hi {{name}}, it's Mia from MastiPop. Thank you for taking the time to apply. We can't add your profile right now. {{note}} We'd love to hear from you again later. |
+| `pro_ask_<id>` (ready-made, below) | Hi {{name}}, it's Mia from MastiPop. {{preset text}} You can answer here: {{link}} |
+| `pro_replied` (email to the founder) | {{name}} replied on MastiPop: "{{reply}}" Open their profile: {{ops_link}} |
+
+**Ready-made asks** (`config/pro-review-presets.json`; the founder picks one on the board). Each is its own Utility template with only `{{name}}` and `{{link}}` as variables, so Meta can approve it and it can always be sent. Submit all of these when the WhatsApp sender is Online:
+
+| Name | Text |
+|---|---|
+| `pro_ask_more_photos` | Hi {{name}}, it's Mia from MastiPop. Could you add 2 or 3 more photos of parties you did yourself? A full setup works best. You can answer here: {{link}} |
+| `pro_ask_own_work` | Hi {{name}}, it's Mia from MastiPop. Are all of your photos from parties you did yourself? If any are inspiration, let us know and we'll leave them out. You can answer here: {{link}} |
+| `pro_ask_share_page` | Hi {{name}}, it's Mia from MastiPop. Do you have an Instagram, Facebook page or website we can look at? Please add the link. You can answer here: {{link}} |
+| `pro_ask_prices` | Hi {{name}}, it's Mia from MastiPop. Could you take another look at your prices? A couple of them look different from what we usually see for this kind of work. You can answer here: {{link}} |
+| `pro_ask_permit` | Hi {{name}}, it's Mia from MastiPop. Could you add a photo of your baking permit? You can answer here: {{link}} |
+| `pro_ask_insurance` | Hi {{name}}, it's Mia from MastiPop. Could you add a photo of your liability insurance certificate? You can answer here: {{link}} |
+| `pro_ask_travel` | Hi {{name}}, it's Mia from MastiPop. Which cities are you happy to travel to for weekend parties? You can answer here: {{link}} |
+| `pro_ask_quick_call` | Hi {{name}}, it's Mia from MastiPop. Could we have a quick 10-minute call this week? Reply with a day and time that suits you. You can answer here: {{link}} |
+
 The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too low** buttons on `job_offer`. Since the pivot, commitments happen in the app, so the template links to the job. Decided (Q5): vendors accept only in the app.
 
 ## Replies inside the 24-hour window (no approval needed)

@@ -23,7 +23,7 @@ export type MissingItem =
   | "legal_name"
   | "email_verified"
   | "age_confirmed"
-  | "whatsapp_opt_in"
+  | "job_alerts"
   | "baker_permit"
   | "return_gift_details"
   | "cosmetic_grade"
@@ -41,7 +41,7 @@ export const MISSING_LABELS: Record<MissingItem, string> = {
   legal_name: "your full legal name (kept private)",
   email_verified: "a code to confirm your email",
   age_confirmed: "a tick to confirm you're 18 or older",
-  whatsapp_opt_in: "your OK for job alerts on WhatsApp",
+  job_alerts: "how you'd like job alerts: text or WhatsApp",
   baker_permit: "your baker permit",
   return_gift_details: "your minimum order, lead time and delivery",
   cosmetic_grade: "whether your paints are cosmetic-grade",
@@ -81,7 +81,7 @@ const CHECKS: Record<MissingItem, (p: VendorProfile, cfg: Config) => boolean> = 
   legal_name: (p) => !!p.legalName?.trim(),
   email_verified: (p) => p.emailVerified,
   age_confirmed: (p) => p.ageConfirmed,
-  whatsapp_opt_in: (p) => p.whatsappOptIn === true,
+  job_alerts: (p) => p.contactChannel !== null,
   baker_permit: (p) => !isBaker(p) || permitDone(p),
   return_gift_details: (p) => !has(p, "return_gifts") || returnGiftDone(p),
   cosmetic_grade: (p) => !doesWork(p, "activities", "face_painting") || typeof p.categoryAnswers.cosmetic_grade === "boolean",
@@ -105,7 +105,7 @@ const ORDER: MissingItem[] = [
   "legal_name",
   "email_verified",
   "age_confirmed",
-  "whatsapp_opt_in",
+  "job_alerts",
   "baker_permit",
   "return_gift_details",
   "cosmetic_grade",

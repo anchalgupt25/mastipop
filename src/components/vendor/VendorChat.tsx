@@ -20,6 +20,7 @@ import {
   sendVendorMessage,
   startOverAction,
   submitAction,
+  replyToTeam,
   uploadDocument,
   uploadPhotos,
   uploadRateCard,
@@ -226,9 +227,12 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
     case "done":
     case "waitlisted":
       return (
-        <div className="done-card">
-          <h2>{view.step.widget === "done" ? "Thanks, you're all set for now" : "Saved"}</h2>
-          <p>{view.step.question}</p>
+        <div className="stack">
+          <div className="done-card">
+            <h2>{view.step.widget === "waitlisted" ? "Saved" : view.step.variant === "needs_info" ? "A question from the MastiPop team" : view.step.variant === "approved" ? "You're live" : view.step.variant === "declined" ? "Thank you for applying" : "Thanks, you're all set for now"}</h2>
+            <p>{view.step.question}</p>
+          </div>
+          {view.inbox && (view.inbox.thread.length > 0 || view.step.variant === "needs_info") && <TeamInbox {...props} />}
         </div>
       );
   }
@@ -635,8 +639,9 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
         </ul>
       )}
       <p className="fine">
-        {view.photos.length} of at least {minPhotos} added.
+        {view.photos.length} added. {minPhotos} to 5 is perfect.
       </p>
+      <p className="fine">Only photos of parties you did yourself. We check every one, and profiles with photos that aren&apos;t theirs can&apos;t be approved.</p>
       <label className="check">
         <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
         These are photos of my own work, and MastiPop may show them to clients.
@@ -916,21 +921,84 @@ function Area({ view, busy, save }: WidgetProps) {
 
 function Ticks({ busy, run }: WidgetProps) {
   const [age, setAge] = useState(false);
-  const [wa, setWa] = useState(false);
+  const [channel, setChannel] = useState<"sms" | "whatsapp" | null>(null);
   return (
     <div className="stack">
       <label className="check">
         <input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} />
         I&apos;m 18 or older
       </label>
-      <label className="check">
-        <input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} />
-        Send me job alerts on WhatsApp
-      </label>
-      <button type="button" className="primary" disabled={busy || !age || !wa} onClick={() => run(() => confirmTicksAction(age, wa))}>
+      <fieldset className="stack">
+        <legend>How should I tell you about new parties?</legend>
+        <label className="check">
+          <input type="radio" name="alerts" checked={channel === "whatsapp"} onChange={() => setChannel("whatsapp")} />
+          WhatsApp
+        </label>
+        <label className="check">
+          <input type="radio" name="alerts" checked={channel === "sms"} onChange={() => setChannel("sms")} />
+          Text message
+        </label>
+      </fieldset>
+      <p className="fine">
+        MastiPop will message you about jobs and your profile. Message and data rates may apply. Reply STOP to opt out.
+      </p>
+      <button type="button" className="primary" disabled={busy || !age || !channel} onClick={() => channel && run(() => confirmTicksAction(age, channel))}>
         Continue
       </button>
     </div>
+  );
+}
+
+/** Messages with the MastiPop team after sending the profile, and a box to answer (words, plus a photo or PDF). */
+function TeamInbox({ view, busy, run }: WidgetProps) {
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inbox = view.inbox!;
+  return (
+    <section className="stack" aria-labelledby="team-title">
+      <h2 id="team-title" className="sr-only">
+        Messages with the MastiPop team
+      </h2>
+      <ul className="team-thread">
+        {inbox.thread.map((t) => (
+          <li key={t.id} className={t.fromTeam ? "team" : "me"}>
+            <span className="fine">
+              {t.fromTeam ? "MastiPop team" : "You"} · {t.atText}
+            </span>
+            <p>{t.body}</p>
+          </li>
+        ))}
+      </ul>
+      {view.step.variant !== "declined" && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.set("text", text);
+            if (file) fd.set("file", file);
+            run(async () => {
+              const v = await replyToTeam(fd);
+              if (!v.error) {
+                setText("");
+                setFile(null);
+                if (fileRef.current) fileRef.current.value = "";
+              }
+              return v;
+            });
+          }}
+        >
+          <label htmlFor="team-reply">{view.step.variant === "needs_info" ? "Your reply to the team" : "Write to the team"}</label>
+          <textarea id="team-reply" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
+          <label htmlFor="team-file">Add a photo or PDF (optional)</label>
+          <input ref={fileRef} id="team-file" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <button type="submit" className="primary" disabled={busy || (!text.trim() && !file)}>
+            Send to the team
+          </button>
+        </form>
+      )}
+    </section>
   );
 }
 

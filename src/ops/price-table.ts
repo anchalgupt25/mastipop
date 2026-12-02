@@ -50,7 +50,7 @@ export async function listPros(db: Database): Promise<ProRow[]> {
       prices: sql<number>`(select count(*)::int from ${vendorPackages} p join ${vendorServices} s on s.id = p.service_id where s.vendor_id = "vendors"."id")`,
     })
     .from(vendors)
-    .where(sql`${vendors.sheetId} is not null or ${vendors.sample}`)
+    .where(sql`${vendors.sheetId} is not null`) // sample pros have S01–S20; a row with no ID is never shown
     .orderBy(asc(vendors.sample), asc(vendors.sheetId), asc(vendors.businessName));
   return rows.map((r) => ({
     id: r.id,
@@ -85,7 +85,7 @@ export async function sheetRows(
     .from(vendorPackages)
     .innerJoin(vendorServices, eq(vendorServices.id, vendorPackages.serviceId))
     .where(inArray(vendorServices.vendorId, ids))
-    .orderBy(asc(vendorPackages.createdAt));
+    .orderBy(asc(vendorPackages.createdAt), asc(vendorPackages.id));
   const sheetIdOf = new Map(vs.map((v) => [v.id, v.sheetId!]));
   const pros: SheetPro[] = vs.map((v) => {
     const mine = sources.filter((s) => s.vendorId === v.id);
@@ -266,7 +266,8 @@ async function writeOption(tx: Tx, vendorId: string, o: SheetOption, lead: numbe
     await tx.update(vendorPackages).set(values).where(eq(vendorPackages.id, found.id));
     await audit(tx, actor, "price_updated", "vendor_package", found.id, { sheet_id: o.sheetId, name: o.name, public_price_cents: o.publicCents });
   } else {
-    const [created] = await tx.insert(vendorPackages).values({ ...values, serviceId }).returning({ id: vendorPackages.id });
+    // clock_timestamp, not now(): rows imported in one go keep the workbook's order when downloaded.
+    const [created] = await tx.insert(vendorPackages).values({ ...values, serviceId, createdAt: sql`clock_timestamp()` }).returning({ id: vendorPackages.id });
     await audit(tx, actor, "price_added", "vendor_package", created.id, { sheet_id: o.sheetId, name: o.name, public_price_cents: o.publicCents });
   }
   // The pro's service lists everything their options cover.

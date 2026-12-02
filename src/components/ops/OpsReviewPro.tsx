@@ -1,0 +1,345 @@
+"use client";
+// One new pro, for the founder: their profile, photos, prices, Mia's pre-vetting report (shared page
+// first), the review thread, and Approve · Decline · Ask for more. A question goes to the pro by
+// text or WhatsApp (their choice) and email, with a link back to the app to answer.
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { approveProAction, askProAction, confirmPageAction, declineProAction, reviewPro, type ReviewPage } from "@/app/ops/actions";
+import { CHANNEL_WORDS, STATE_WORDS } from "./OpsReviewBoard";
+
+const RESULT_WORDS: Record<string, string> = { pass: "OK", flag: "Check", fail: "Missing" };
+const CHECK_WORDS: Record<string, string> = { page_owner: "Shared page is theirs" };
+const VIA_WORDS: Record<string, string> = { sms: "text", whatsapp: "WhatsApp", email: "email" };
+const EXPERIENCE: Record<string, string> = { starting: "Just starting", under_1: "Under a year", "1_3": "1–3 years", "3_10": "3–10 years", over_10: "Over 10 years" };
+
+export function OpsReviewPro() {
+  const { id } = useParams<{ id: string }>();
+  const [page, setPage] = useState<ReviewPage | null | "signin" | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const load = useCallback(() => start(async () => setPage(await reviewPro(id))), [id]);
+  useEffect(load, [load]);
+  useEffect(() => {
+    if (page === "signin") router.replace("/ops/signin");
+  }, [page, router]);
+
+  const act = (fn: () => Promise<{ ok: boolean; error?: string }>, said: string, after?: () => void) =>
+    start(async () => {
+      const r = await fn();
+      setError(r.ok ? null : (r.error ?? "That didn't work."));
+      setDone(r.ok ? said : null);
+      if (r.ok) after?.();
+      setPage(await reviewPro(id));
+    });
+
+  if (page === undefined) return <p className="plan-loading" role="status">Loading…</p>;
+  if (page === "signin") return <p className="plan-loading">Please sign in.</p>;
+  if (page === null) {
+    return (
+      <div className="stack">
+        <p>That pro isn&apos;t on the board.</p>
+        <Link href="/ops/review">Back to New pros</Link>
+      </div>
+    );
+  }
+  const p = page;
+  const reviewing = p.state === "IN_REVIEW";
+  const asking = p.state === "IN_REVIEW" || p.state === "NEEDS_INFO";
+
+  return (
+    <div className="stack">
+      <Link href="/ops/review" className="fine">
+        ← New pros
+      </Link>
+      <div className="ops-bar">
+        <h1 className="ops-title">
+          {p.name}
+          {p.business ? ` · ${p.business}` : ""}
+        </h1>
+        <span className="fine">{STATE_WORDS[p.state] ?? p.state}</span>
+      </div>
+      <p className="fine">
+        Signed up {p.signedUpText}
+        {p.submittedText ? ` · sent for review ${p.submittedText}` : " · not sent for review yet"}
+      </p>
+
+      {error && (
+        <p className="plan-error" role="alert">
+          {error}
+        </p>
+      )}
+      {done && (
+        <p className="ops-ok" role="status">
+          {done}
+        </p>
+      )}
+
+      <section className="plan-widget stack" aria-labelledby="contact-title">
+        <h2 id="contact-title" className="ops-option-name">
+          Contact
+        </h2>
+        <dl className="ops-dl">
+          <dt>Legal name</dt>
+          <dd>{p.legalName ?? "Not yet"}</dd>
+          <dt>Phone</dt>
+          <dd>{p.phone ?? "Not yet"}</dd>
+          <dt>Email</dt>
+          <dd>{p.email ?? "Not yet"}</dd>
+          <dt>Reach by</dt>
+          <dd>{p.channel ? `${CHANNEL_WORDS[p.channel]}, and email` : "Not chosen yet"}</dd>
+          <dt>City</dt>
+          <dd>
+            {p.city ?? "Not yet"}
+            {p.homeZip ? ` ${p.homeZip}` : ""}
+          </dd>
+        </dl>
+      </section>
+
+      <section className="plan-widget stack" aria-labelledby="work-title">
+        <h2 id="work-title" className="ops-option-name">
+          Their work
+        </h2>
+        {p.sources.length > 0 ? (
+          <ul className="stack">
+            {p.sources.map((s) => (
+              <li key={s.id} className="ops-option">
+                <div>
+                  <p>
+                    {s.url ? (
+                      <a href={s.url} target="_blank" rel="noopener noreferrer">
+                        {s.url}
+                      </a>
+                    ) : (
+                      s.kind
+                    )}
+                  </p>
+                  <p className="fine">{s.ownerChecked ? `Confirmed theirs by ${s.ownerCheckedBy}` : `Open it and check the page belongs to ${p.legalName ?? p.name}.`}</p>
+                </div>
+                {!s.ownerChecked && (
+                  <button type="button" className="chip" disabled={pending} onClick={() => act(() => confirmPageAction(s.id), "Page confirmed.")}>
+                    Page is theirs
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="fine">No Instagram, Facebook or website. Check the photos are their own work before approving.</p>
+        )}
+        {p.photoIds.length > 0 && (
+          <ul className="photo-grid" aria-label="Their photos">
+            {p.photoIds.map((ph, i) => (
+              <li key={ph}>
+                <a href={`/ops/media/${ph}`} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private photo served to the founder */}
+                  <img src={`/ops/media/${ph}`} alt={`Their photo ${i + 1}`} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="fine">To check a photo isn&apos;t from the internet, open it and search it on Google Lens or images.google.com.</p>
+        {p.documents.length > 0 && (
+          <ul>
+            {p.documents.map((d) => (
+              <li key={d.id}>
+                <a href={`/ops/media/${d.id}`} target="_blank" rel="noopener noreferrer">
+                  {d.kind.replace(/_/g, " ")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="plan-widget stack" aria-labelledby="about-title">
+        <h2 id="about-title" className="ops-option-name">
+          About them
+        </h2>
+        <dl className="ops-dl">
+          <dt>Does</dt>
+          <dd>{p.areas.join(", ") || "Not yet"}</dd>
+          <dt>Experience</dt>
+          <dd>{p.experience ? (EXPERIENCE[p.experience] ?? p.experience) : "Not yet"}</dd>
+          <dt>In their words</dt>
+          <dd>{p.story || "—"}</dd>
+          <dt>Bio</dt>
+          <dd>{p.bio || "—"}</dd>
+          <dt>Travels to</dt>
+          <dd>{p.serviceCities.join(", ") || "Not yet"}</dd>
+          <dt>Weekends</dt>
+          <dd>{p.weekends ? [p.weekends.sat && "Sat", p.weekends.sun && "Sun"].filter(Boolean).join(", ") || "Neither" : "Not yet"}</dd>
+          {p.bakerPermit && (
+            <>
+              <dt>Baker permit</dt>
+              <dd>{p.bakerPermit.replace(/_/g, " ")}</dd>
+            </>
+          )}
+        </dl>
+        {p.prices.length > 0 && (
+          <div className="ops-table-wrap">
+            <table className="ops-table">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">Option</th>
+                  <th scope="col">Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.prices.map((k, i) => (
+                  <tr key={i}>
+                    <td>{k.area}</td>
+                    <td>
+                      {k.name}
+                      {!k.confirmed && <span className="fine"> (draft)</span>}
+                    </td>
+                    <td>{k.price}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {p.report && (
+        <section className="plan-widget stack" aria-labelledby="report-title">
+          <h2 id="report-title" className="ops-option-name">
+            Mia&apos;s check ({p.report.overall}, {p.report.atText})
+          </h2>
+          <ul className="stack">
+            {p.report.checks.map((c) => (
+              <li key={c.name}>
+                <strong>{RESULT_WORDS[c.result] ?? c.result}</strong> · {CHECK_WORDS[c.name] ?? c.name.replace(/_/g, " ")}
+                <br />
+                <span className="fine">{c.evidence}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="plan-widget stack" aria-labelledby="thread-title">
+        <h2 id="thread-title" className="ops-option-name">
+          Messages
+        </h2>
+        {p.thread.length === 0 && <p className="fine">Nothing yet.</p>}
+        <ul className="stack">
+          {p.thread.map((t) => (
+            <li key={t.id} className={t.author === "pro" ? "ops-note pro" : "ops-note"}>
+              <p className="fine">
+                {t.author === "pro" ? p.name : (t.authorEmail ?? "MastiPop")} · {t.atText}
+                {t.kind === "approved" ? " · approved" : t.kind === "declined" ? " · declined" : ""}
+              </p>
+              <p>{t.body}</p>
+              {t.documentId && (
+                <a href={`/ops/media/${t.documentId}`} target="_blank" rel="noopener noreferrer">
+                  Their file
+                </a>
+              )}
+              {t.author === "founder" && t.sentVia.length > 0 && (
+                <p className="fine">
+                  Sent by {t.sentVia.map((v) => VIA_WORDS[v] ?? v).join(" and ")}
+                  {page.textsHeld && t.sentVia.some((v) => v !== "email") ? ". Texts and WhatsApp are saved, not sent, until they're set up." : ""}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Decide key={p.state} reviewing={reviewing} asking={asking} busy={pending} channel={p.channel} act={act} vendorId={p.id} presets={p.presets} />
+    </div>
+  );
+}
+
+function Decide({
+  reviewing,
+  asking,
+  busy,
+  channel,
+  act,
+  vendorId,
+  presets,
+}: {
+  reviewing: boolean;
+  asking: boolean;
+  busy: boolean;
+  channel: "sms" | "whatsapp" | null;
+  act: (fn: () => Promise<{ ok: boolean; error?: string }>, said: string, after?: () => void) => void;
+  vendorId: string;
+  presets: ReviewPage["presets"];
+}) {
+  const [pick, setPick] = useState<string>(presets[0]?.id ?? "own");
+  const [question, setQuestion] = useState("");
+  const [note, setNote] = useState("");
+  const how = channel ? `${CHANNEL_WORDS[channel]} and email` : "email";
+  const own = pick === "own";
+  const chosen = presets.find((p) => p.id === pick);
+  return (
+    <section className="plan-widget stack" aria-labelledby="decide-title">
+      <h2 id="decide-title" className="ops-option-name">
+        {asking ? "Ask for more" : "Send a message"}
+      </h2>
+      <fieldset className="stack">
+        <legend className="fine">Pick a ready-made message (always allowed on WhatsApp), or write your own.</legend>
+        {presets.map((p) => (
+          <label key={p.id} className="check">
+            <input type="radio" name="preset" checked={pick === p.id} onChange={() => setPick(p.id)} />
+            {p.label}
+          </label>
+        ))}
+        <label className="check">
+          <input type="radio" name="preset" checked={own} onChange={() => setPick("own")} />
+          Write my own
+        </label>
+      </fieldset>
+      {chosen && (
+        <p className="ops-preview" aria-live="polite">
+          {chosen.text}
+        </p>
+      )}
+      {own && (
+        <>
+          <label htmlFor="ask-text">{asking ? "Your question, in your words" : "Your message"}</label>
+          <textarea id="ask-text" className="ops-textarea" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <p className="fine">Your own words always go by email. On WhatsApp they go only once the own-words message is approved; until then, pick a ready-made one.</p>
+        </>
+      )}
+      <button
+        type="button"
+        className="chip"
+        disabled={busy || (own && !question.trim())}
+        onClick={() => act(() => askProAction(vendorId, own ? { text: question } : { presetId: pick }), `Sent by ${how}.`, () => setQuestion(""))}
+      >
+        Send by {how}
+      </button>
+      {reviewing && (
+        <>
+          <hr />
+          <label htmlFor="decide-note">Note to the pro (optional, included in the message)</label>
+          <textarea id="decide-note" className="ops-textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="chips">
+            <button type="button" className="primary" disabled={busy} onClick={() => act(() => approveProAction(vendorId, note), "Approved. They've been told.")}>
+              Approve
+            </button>
+            <button
+              type="button"
+              className="chip"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm("Decline this pro? They'll get a kind message, and this can't be undone here.")) act(() => declineProAction(vendorId, note), "Declined. They've been told.");
+              }}
+            >
+              Decline
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

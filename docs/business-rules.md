@@ -178,7 +178,7 @@ Vendors keep any payout already sent to them when a party is cancelled.
 6. Work proof: a link, or **3+ photos**. If the photos look too alike to show the vendor's range, Mia asks for a few more, naming what's missing (for example "a backdrop" or "an outdoor setup")
 7. Checkbox "I'm 18 or older"
 8. Tap "I agree" to the partner terms (10% commission, payout schedule, reply time, no direct deals)
-9. WhatsApp opt-in for job alerts (required for business-initiated templates)
+9. Job alerts by text or WhatsApp, the pro's choice (choosing one is the opt-in; WhatsApp also needs it for business-initiated templates). Changed Dec 3, 2026 (founder: many pros don't use WhatsApp)
 10. Bakers only: which permit they hold (CFO Class A · CFO Class B · retail/commercial permit · none), with a photo of it
 
 Collected at first accept, before the booking is confirmed: payout details (Zelle in the alpha). **ID check: the founder checks ID by hand in the alpha** (recorded as `id_checked_at`); Stripe Identity at first accept in the beta.

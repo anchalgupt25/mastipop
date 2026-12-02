@@ -73,10 +73,15 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       id: "11",
       widget: "done",
       fields: [],
+      variant: p.state === "NEEDS_INFO" ? "needs_info" : p.state === "DECLINED" ? "declined" : p.state === "APPROVED" || p.state === "ACTIVE" ? "approved" : "in_review",
       question:
         p.state === "APPROVED" || p.state === "ACTIVE"
           ? "You're live, and we're so happy to have you. I'll message you when a party fits."
-          : "Thank you, this looks wonderful. The MastiPop team is looking at your profile now, and I'll message you as soon as it's approved.",
+          : p.state === "NEEDS_INFO"
+            ? "The MastiPop team has a question for you. Answer below and I'll pass it straight on."
+            : p.state === "DECLINED"
+              ? "Thank you for taking the time to apply. We can't add your profile right now, and we'd love to hear from you again later."
+              : "Thank you, this looks wonderful. The MastiPop team is looking at your profile now, and I'll message you as soon as it's approved.",
     };
   }
   if (p.experience === null) {
@@ -132,7 +137,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       id: "2",
       widget: "source",
       fields: ["source_link"],
-      question: "I'd love to see your work. Where can I find it? Your Instagram, Facebook page or website is perfect. Paste it below, or pick one of these.",
+      question: "I'd love to see your work. Share your Instagram, Facebook page or website below. No page? That's fine: you'll add 3 to 5 photos of parties you've done instead.",
     };
   }
   if (!p.contactName) {
@@ -161,7 +166,9 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
           id: "5",
           widget: "photos",
           fields: [],
-          question: `Now the fun part: your work. Add at least ${cfg.vendor_p0.min_work_photos_alpha} photos of parties you've done. A mix of setups helps clients see everything you can do.`,
+          question: p.hasLink
+            ? `Now the fun part: your work. Add ${cfg.vendor_p0.min_work_photos_alpha} to 5 photos of parties you've done. A mix of setups helps clients see everything you can do. Only your own work, please.`
+            : `Since there's no page for me to look at, please add ${cfg.vendor_p0.min_work_photos_alpha} to 5 photos of parties you've done yourself. Please keep them real and your own: the MastiPop team checks every photo, and a profile with photos that aren't yours can't be approved.`,
         };
   }
   const confirmed = p.packages.some((k) => k.confirmed);
@@ -189,12 +196,12 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (!p.emailVerified) {
     return { id: "8e", widget: "email", fields: [], question: "And your email? I'll send a code there too, so you always have a backup way to sign in." };
   }
-  if (!p.ageConfirmed || p.whatsappOptIn !== true) {
+  if (!p.ageConfirmed || !p.contactChannel) {
     return {
       id: "8c",
       widget: "checkboxes",
       fields: [],
-      question: "Two quick ones: please confirm you're 18 or older, and say OK to job alerts on WhatsApp, so I can reach you the moment a party fits.",
+      question: "Two quick ones: please confirm you're 18 or older, and tell me how you'd like to hear about new parties, on WhatsApp or by text. Each message has a link to MastiPop, where you see the details and accept with a tap.",
     };
   }
   if (isBaker(p) && !permitDone(p)) {
@@ -260,7 +267,7 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "7": "where you travel and your weekends",
   "8": "your full legal name (kept private)",
   "8e": "a code to confirm your email",
-  "8c": "two quick ticks",
+  "8c": "two quick taps: your age and how you'd like job alerts",
   "8a": "your baker permit",
   "8b": "a couple of questions about your service",
   "9": "a look at how working together works",
