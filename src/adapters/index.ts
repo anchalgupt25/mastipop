@@ -1,7 +1,7 @@
 // Email, SMS and WhatsApp senders. Hard rule 9: nothing real leaves a dev or
 // test build. Everything goes to an outbox (the `messages` table or memory)
 // unless SEND_MODE=live in production. Live email (Resend) is in from slice 1;
-// SMS codes arrive in slice 2 and WhatsApp in slice 4.
+// SMS codes go through Twilio Verify; plain SMS is held; WhatsApp arrives in slice 4.
 import type { Database } from "@/db";
 import { messages } from "@/db/schema";
 
@@ -95,7 +95,13 @@ export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRu
       await opts.liveEmail!(m);
       await opts.outbox.record({ ...m, channel: "email", mode: "live" });
     },
-    sms: notYet("SMS", 2),
+    // Sign-in codes go through Twilio Verify (src/auth/verify.ts), not here. Plain texts need US
+    // texting registration (A2P 10DLC), which we don't have yet: they're held in the messages table
+    // as not sent, so the founder can follow up by hand.
+    sms: async (m) => {
+      await opts.outbox.record({ ...m, channel: "sms", mode: "log" });
+      console.warn(`[sms held, live texting not set up] template ${m.template}`);
+    },
     whatsapp: notYet("WhatsApp", 4),
   };
 }

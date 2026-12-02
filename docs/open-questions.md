@@ -15,4 +15,4 @@ Each blocks a specific slice. The default in brackets is what Claude Code builds
 | R6 | Curated venue list: about 30 South Bay venues with booking steps or phone numbers. Who builds it, and by when? | 6 | [founder builds it; seed data uses 5 sample venues] |
 | R10 | ~~Vendor launch area ZIP list~~ Decided Nov 20: the whole Bay Area (ZIP prefixes 940, 941, 943 to 951, 954). Pros elsewhere are saved and waitlisted. |
 | R11 | The one onboarding reminder goes by SMS (or email when only email is confirmed) because WhatsApp sending arrives in slice 4. OK, and should it move to WhatsApp then? | 2, 4 | [SMS now, WhatsApp from slice 4] |
-| R12 | Timers in production: `processDueJobs` still needs its once-a-minute trigger (pg_cron calling an app endpoint with a secret, or Vercel Cron on Pro). Which one? | 2 (reminder), 4 | [pg_cron + `pg_net` calling `/api/jobs/run` with `CRON_SECRET`] |
+| R12 | ~~Timers in production~~ **Decided Dec 2:** pg_cron + `pg_net` POST `/api/jobs/run` with `CRON_SECRET` (Vault holds the URL and secret). See decisions | 2 (reminder), 4 | done |
