@@ -15,6 +15,7 @@ import { bookings, hosts, opsAudit, vendors } from "@/db/schema";
 import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
 import { friendlyLocal } from "@/time";
+import { approvePro, askPro, confirmPage, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { systemClock } from "@/time";
 
 const OPS_COOKIE = "mp_ops";
@@ -264,4 +265,67 @@ export async function setProZelle(sheetId: string, zelle: string): Promise<void>
   if (!v) return;
   await db.update(vendors).set({ zelle: String(zelle ?? "").trim().slice(0, 120) || null }).where(eq(vendors.id, v.id));
   await db.insert(opsAudit).values({ actor, action: "pro_zelle_set", entity: "vendor", entityId: v.id, detail: {} });
+}
+
+// ---------- New pros (pro review board) ----------
+
+export type BoardRow = Omit<ReviewRow, "signedUpAt" | "submittedAt" | "lastActiveAt"> & { signedUpText: string; submittedText: string | null; lastActiveText: string };
+const day = (d: Date) => friendlyLocal(d, config);
+
+export async function reviewBoard(): Promise<BoardRow[] | null> {
+  if (!(await me())) return null;
+  const rows = await reviewList(serverDb());
+  return rows.map(({ signedUpAt, submittedAt, lastActiveAt, ...r }) => ({ ...r, signedUpText: day(signedUpAt), submittedText: submittedAt ? day(submittedAt) : null, lastActiveText: day(lastActiveAt) }));
+}
+
+export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "report" | "thread"> & {
+  signedUpText: string;
+  submittedText: string | null;
+  report: { overall: string; atText: string; checks: { name: string; result: string; evidence: string }[] } | null;
+  thread: { id: string; atText: string; author: "founder" | "pro"; authorEmail: string | null; kind: string; body: string; documentId: string | null; sentVia: string[] }[];
+  textsHeld: boolean;
+};
+
+export async function reviewPro(id: string): Promise<ReviewPage | null | "signin"> {
+  if (!(await me())) return "signin";
+  if (!/^[0-9a-f-]{36}$/.test(String(id))) return null;
+  const d = await reviewDetail(serverDb(), id);
+  if (!d) return null;
+  const { signedUpAt, submittedAt, report, thread, ...rest } = d;
+  return {
+    ...rest,
+    signedUpText: day(signedUpAt),
+    submittedText: submittedAt ? day(submittedAt) : null,
+    report: report ? { overall: report.overall, atText: day(report.at), checks: report.checks } : null,
+    thread: thread.map(({ at, ...t }) => ({ ...t, atText: day(at) })),
+    // Live texts and WhatsApp are held until they're set up; email always goes.
+    textsHeld: process.env.SEND_MODE === "live",
+  };
+}
+
+const reviewDeps = () => ({ ...deps(), send: serverSenders(serverDb()) });
+
+export async function askProAction(vendorId: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await askPro(reviewDeps(), { vendorId: String(vendorId), actor, text: String(text ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function approveProAction(vendorId: string, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await approvePro(reviewDeps(), { vendorId: String(vendorId), actor, note: String(note ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function declineProAction(vendorId: string, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await declinePro(reviewDeps(), { vendorId: String(vendorId), actor, note: String(note ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function confirmPageAction(sourceId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!/^[0-9a-f-]{36}$/.test(String(sourceId))) return { ok: false, error: "That page wasn't found." };
+  const r = await confirmPage(deps(), { sourceId, actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }

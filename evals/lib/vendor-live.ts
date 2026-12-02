@@ -44,6 +44,7 @@ function complete(categories: string[]): VendorProfile {
     emailVerified: true,
     ageConfirmed: true,
     whatsappOptIn: true,
+    contactChannel: "whatsapp",
     bakerPermit: categories.includes("cakes") ? "none" : null,
   };
 }

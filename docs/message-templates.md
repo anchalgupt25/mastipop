@@ -20,6 +20,17 @@
 | `onboarding_nudge` | Hi {{name}}, your MastiPop profile is almost ready. One thing left: {{next_item}}. | Continue |
 | `youre_live` | You're live, {{name}}! I'll message you when a party fits. Tip: {{tip}} | Open app |
 
+### Pro review (slice 3, from the New pros board; sent by WhatsApp or text, the pro's choice, plus email)
+Until texting (A2P 10DLC) and WhatsApp templates are live, these are saved in `messages`, not sent; email goes. The founder's own words fill `{{question}}` and `{{note}}`; WhatsApp needs each submitted as a Utility template.
+
+| Name | Text |
+|---|---|
+| `pro_review_question` | Hi {{name}}, it's Mia from MastiPop. The team has a question about your profile: "{{question}}" You can answer here: {{link}} |
+| `pro_review_message` | Hi {{name}}, it's Mia from MastiPop. A message from the team: "{{message}}" You can reply here: {{link}} |
+| `pro_approved` | Hi {{name}}, it's Mia from MastiPop. Great news: your profile is approved and you're live. {{note}} I'll message you when a party fits. {{link}} |
+| `pro_declined` | Hi {{name}}, it's Mia from MastiPop. Thank you for taking the time to apply. We can't add your profile right now. {{note}} We'd love to hear from you again later. |
+| `pro_replied` (email to the founder) | {{name}} replied on MastiPop: "{{reply}}" Open their profile: {{ops_link}} |
+
 The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too low** buttons on `job_offer`. Since the pivot, commitments happen in the app, so the template links to the job. Decided (Q5): vendors accept only in the app.
 
 ## Replies inside the 24-hour window (no approval needed)

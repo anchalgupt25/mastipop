@@ -1,7 +1,7 @@
 // Email, SMS and WhatsApp senders. Hard rule 9: nothing real leaves a dev or
 // test build. Everything goes to an outbox (the `messages` table or memory)
 // unless SEND_MODE=live in production. Live email (Resend) is in from slice 1;
-// SMS codes go through Twilio Verify; plain SMS is held; WhatsApp arrives in slice 4.
+// SMS codes go through Twilio Verify; plain SMS and WhatsApp are held until they're set up.
 import type { Database } from "@/db";
 import { messages } from "@/db/schema";
 
@@ -87,22 +87,22 @@ export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRu
     };
   if (opts.mode === "log") return { email: logOnly("email"), sms: logOnly("sms"), whatsapp: logOnly("whatsapp") };
 
-  const notYet = (what: string, slice: number): Send => async () => {
-    throw new Error(`live ${what} is not configured yet; it arrives in slice ${slice}`);
-  };
+  // Texts need US registration (A2P 10DLC) and WhatsApp needs approved templates (slice 4). Until
+  // then both are held in the messages table as not sent, so the founder can follow up by hand.
+  const held =
+    (channel: "sms" | "whatsapp"): Send =>
+    async (m) => {
+      await opts.outbox.record({ ...m, channel, mode: "log" });
+      console.warn(`[${channel} held, not set up for live sending] template ${m.template}`);
+    };
   return {
     email: async (m) => {
       await opts.liveEmail!(m);
       await opts.outbox.record({ ...m, channel: "email", mode: "live" });
     },
-    // Sign-in codes go through Twilio Verify (src/auth/verify.ts), not here. Plain texts need US
-    // texting registration (A2P 10DLC), which we don't have yet: they're held in the messages table
-    // as not sent, so the founder can follow up by hand.
-    sms: async (m) => {
-      await opts.outbox.record({ ...m, channel: "sms", mode: "log" });
-      console.warn(`[sms held, live texting not set up] template ${m.template}`);
-    },
-    whatsapp: notYet("WhatsApp", 4),
+    // Sign-in codes go through Twilio Verify (src/auth/verify.ts), not here.
+    sms: held("sms"),
+    whatsapp: held("whatsapp"),
   };
 }
 

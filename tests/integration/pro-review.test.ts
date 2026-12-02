@@ -1,0 +1,175 @@
+// Flow 09 "Vendor approvals" (slice 3, part): the founder's New pros board. Pros who signed up in the
+// app show with their dates and state; the founder approves, declines or asks for more, and the
+// message reaches the pro the way they chose at sign-up (text or WhatsApp), plus email.
+import { afterAll, describe, expect, it } from "vitest";
+import { and, eq } from "drizzle-orm";
+import { MemoryOutbox, createSenders } from "@/adapters";
+import { config } from "@/config";
+import { transitions, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
+import { askPro, approvePro, confirmPage, declinePro, proReply, proReviewThread, reviewDetail, reviewList } from "@/ops/pro-review";
+import { FakeClock } from "@/time";
+import { testDb } from "./db";
+
+const { db, close } = testDb();
+afterAll(close);
+process.env.OPS_EMAILS = "ops@example.com";
+
+let n = 0;
+function setup() {
+  const clock = new FakeClock(new Date("2026-12-03T18:00:00Z"));
+  const outbox = new MemoryOutbox();
+  const deps = { db, clock, config, send: createSenders({ mode: "log", outbox }) };
+  return { clock, outbox, deps };
+}
+
+/** A pro who finished sign-up and is waiting for review, as submitForReview leaves them. */
+async function submittedPro(clock: FakeClock, opts: { channel?: "sms" | "whatsapp"; state?: string; link?: boolean } = {}) {
+  const tag = `${Date.now()}${n++}`;
+  const [v] = await db
+    .insert(vendors)
+    .values({
+      createdAt: new Date(clock.now().getTime() - 86_400_000),
+      lastActiveAt: clock.now(),
+      contactName: "Meena Rao",
+      businessName: "Example Balloons",
+      city: "Fremont",
+      categories: ["decor"],
+      phone: `+1555${tag.slice(-7)}`,
+      phoneVerifiedAt: clock.now(),
+      email: `pro${tag}@example.com`,
+      emailVerifiedAt: clock.now(),
+      contactChannel: opts.channel ?? "sms",
+      onboardingState: opts.state ?? "IN_REVIEW",
+      submittedAt: opts.state === "PROFILE_DRAFT" ? null : clock.now(),
+    })
+    .returning({ id: vendors.id, phone: vendors.phone, email: vendors.email });
+  if (opts.link) await db.insert(vendorSources).values({ vendorId: v.id, kind: "instagram", urlOrFile: "https://www.instagram.com/example.balloons" });
+  return v as { id: string; phone: string; email: string };
+}
+
+const stateOf = async (id: string) => (await db.select({ s: vendors.onboardingState }).from(vendors).where(eq(vendors.id, id)))[0].s;
+
+describe("the New pros board", () => {
+  it("lists pros who signed up in the app with sign-up date, submitted date and state; not sample or workbook pros", async () => {
+    const { clock } = setup();
+    const waiting = await submittedPro(clock);
+    const drafting = await submittedPro(clock, { state: "PROFILE_DRAFT" });
+    const [sample] = await db.insert(vendors).values({ sample: true, contactName: "Sample", onboardingState: "APPROVED" }).returning({ id: vendors.id });
+    const list = await reviewList(db);
+    const row = list.find((r) => r.id === waiting.id)!;
+    expect(row).toMatchObject({ name: "Meena Rao", business: "Example Balloons", city: "Fremont", state: "IN_REVIEW", channel: "sms" });
+    expect(row.signedUpAt).toBeInstanceOf(Date);
+    expect(row.submittedAt).toBeInstanceOf(Date);
+    expect(list.find((r) => r.id === drafting.id)).toMatchObject({ state: "PROFILE_DRAFT", submittedAt: null });
+    expect(list.some((r) => r.id === sample.id)).toBe(false);
+  });
+
+  it("the detail shows contact details, the review thread and the page to confirm", async () => {
+    const { clock } = setup();
+    const pro = await submittedPro(clock, { link: true });
+    const d = (await reviewDetail(db, pro.id))!;
+    expect(d).toMatchObject({ phone: pro.phone, email: pro.email, channel: "sms" });
+    expect(d.sources[0]).toMatchObject({ kind: "instagram", ownerChecked: false });
+  });
+});
+
+describe("approve, decline, ask for more", () => {
+  it("Ask for more moves the pro to Needs info and texts them the founder's words with a link back", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock);
+    const r = await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Could you add a photo of a full venue setup?" });
+    expect(r).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("NEEDS_INFO");
+    const sms = outbox.items.find((m) => m.to === pro.phone)!;
+    expect(sms).toMatchObject({ channel: "sms", template: "pro_review_question" });
+    expect(sms.body).toContain("Could you add a photo of a full venue setup?");
+    expect(sms.body).toMatch(/\/pro$/);
+    // Email too, since it really goes out while texting isn't set up.
+    expect(outbox.items.find((m) => m.to === pro.email)).toMatchObject({ channel: "email", template: "pro_review_question" });
+    const [note] = await proReviewThread(db, pro.id);
+    expect(note).toMatchObject({ author: "founder", kind: "question", body: "Could you add a photo of a full venue setup?" });
+    expect(note.sentVia).toEqual(["sms", "email"]);
+    const [t] = await db.select().from(transitions).where(and(eq(transitions.entityId, pro.id), eq(transitions.toState, "NEEDS_INFO")));
+    expect(t.actor).toBe("founder");
+  });
+
+  it("a pro who chose WhatsApp gets it on WhatsApp", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock, { channel: "whatsapp" });
+    await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Which cities do you cover on Sundays?" });
+    expect(outbox.items.find((m) => m.to === pro.phone)).toMatchObject({ channel: "whatsapp" });
+  });
+
+  it("an empty question is refused", async () => {
+    const { clock, deps } = setup();
+    const pro = await submittedPro(clock);
+    expect(await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "  " })).toMatchObject({ ok: false });
+    expect(await stateOf(pro.id)).toBe("IN_REVIEW");
+  });
+
+  it("the pro's reply goes back to review and tells the founder", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock);
+    await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Do you do mandap decor?" });
+    expect(await proReply(deps, { vendorId: pro.id, text: "Yes, I did three last year." })).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("IN_REVIEW");
+    expect(outbox.items.find((m) => m.to === "ops@example.com")).toMatchObject({ template: "pro_replied" });
+    const thread = await proReviewThread(db, pro.id);
+    expect(thread.map((t) => [t.author, t.kind])).toEqual([
+      ["founder", "question"],
+      ["pro", "reply"],
+    ]);
+  });
+
+  it("Approve makes the pro live and tells them; Decline is kind and final", async () => {
+    const { clock, deps, outbox } = setup();
+    const yes = await submittedPro(clock);
+    expect(await approvePro(deps, { vendorId: yes.id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    expect(await stateOf(yes.id)).toBe("APPROVED");
+    expect(outbox.items.find((m) => m.to === yes.phone)).toMatchObject({ template: "pro_approved" });
+
+    const no = await submittedPro(clock);
+    expect(await declinePro(deps, { vendorId: no.id, actor: "ops@example.com", note: "We have enough decorators in Fremont for now." })).toMatchObject({ ok: true });
+    expect(await stateOf(no.id)).toBe("DECLINED");
+    const msg = outbox.items.find((m) => m.to === no.phone && m.template === "pro_declined")!;
+    expect(msg.body).toContain("We have enough decorators in Fremont for now.");
+  });
+
+  it("a pro still waiting on their answer can't be approved until they reply (or the founder asks again)", async () => {
+    const { clock, deps } = setup();
+    const pro = await submittedPro(clock);
+    await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "One more photo, please." });
+    expect(await approvePro(deps, { vendorId: pro.id, actor: "ops@example.com" })).toMatchObject({ ok: false });
+    // A second question while waiting is just another message.
+    expect(await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Any of a cake table?" })).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("NEEDS_INFO");
+  });
+
+  it("a pro who is still signing up can be messaged, but not approved", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock, { state: "PROFILE_DRAFT" });
+    expect(await approvePro(deps, { vendorId: pro.id, actor: "ops@example.com" })).toMatchObject({ ok: false });
+    expect(await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Need a hand finishing your profile?" })).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("PROFILE_DRAFT");
+    expect(outbox.items.find((m) => m.to === pro.phone)).toMatchObject({ template: "pro_review_message" });
+  });
+
+  it("Page confirmed records who checked the shared page", async () => {
+    const { clock, deps } = setup();
+    const pro = await submittedPro(clock, { link: true });
+    const d = (await reviewDetail(db, pro.id))!;
+    expect(await confirmPage(deps, { sourceId: d.sources[0].id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    const [s] = await db.select().from(vendorSources).where(eq(vendorSources.vendorId, pro.id));
+    expect(s.ownerCheckedBy).toBe("ops@example.com");
+    expect(s.ownerCheckedAt).not.toBeNull();
+  });
+
+  it("a reply from a pro who wasn't asked anything is kept, and their state doesn't change", async () => {
+    const { clock, deps } = setup();
+    const pro = await submittedPro(clock);
+    expect(await proReply(deps, { vendorId: pro.id, text: "Just checking in." })).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("IN_REVIEW");
+    const notes = await db.select().from(vendorReviewNotes).where(eq(vendorReviewNotes.vendorId, pro.id));
+    expect(notes).toHaveLength(1);
+  });
+});

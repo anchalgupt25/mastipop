@@ -46,6 +46,11 @@ export const vendors = pgTable("vendors", {
   weekends: jsonb("weekends").$type<{ sat: boolean; sun: boolean }>(),
   ageConfirmedAt: timestamp("age_confirmed_at", { withTimezone: true }),
   whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
+  /** How the pro wants job alerts and messages (asked at the end of sign-up). */
+  contactChannel: text("contact_channel", { enum: ["sms", "whatsapp"] }),
+  /** Local only: test pros hidden from the New pros board by `pnpm db:clean-test-pros`. */
+  testData: boolean("test_data").notNull().default(false),
+  jobAlertsOkAt: timestamp("job_alerts_ok_at", { withTimezone: true }),
   whatsappOptIn: boolean("whatsapp_opt_in"),
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   termsVersion: text("terms_version"),
@@ -489,4 +494,17 @@ export const payments = pgTable("payments", {
   hostConfirmedAt: timestamp("host_confirmed_at", { withTimezone: true }),
   vendorConfirmedAt: timestamp("vendor_confirmed_at", { withTimezone: true }),
   note: text("note"),
+});
+
+/** The review thread on the founder's New pros board: questions, the pro's replies, approve and decline. */
+export const vendorReviewNotes = pgTable("vendor_review_notes", {
+  id: id(),
+  createdAt: createdAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  author: text("author", { enum: ["founder", "pro"] }).notNull(),
+  authorEmail: text("author_email"),
+  kind: text("kind", { enum: ["question", "reply", "approved", "declined", "message"] }).notNull(),
+  body: text("body").notNull(),
+  documentId: uuid("document_id").references(() => vendorDocuments.id),
+  sentVia: text("sent_via").array().notNull().default([]),
 });

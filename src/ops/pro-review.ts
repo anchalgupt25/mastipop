@@ -1,0 +1,303 @@
+// The founder's New pros board (flow 09 "Vendor approvals", slice 3 part). Pros who signed up in the
+// app, with dates and state; Approve, Decline, Ask for more, and Page confirmed. Every state change
+// goes through transition() with the founder as actor. Messages reach the pro the way they chose at
+// sign-up (text or WhatsApp) and by email when they've confirmed one. The founder's words are the
+// founder's; a pro's reply is data, shown to the founder and never acted on by code.
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { Senders } from "@/adapters";
+import { opsEmails } from "@/auth/ops";
+import type { Config } from "@/config";
+import type { Database } from "@/db";
+import { portfolioItems, prevettingReports, vendorDocuments, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
+import { SITE_URL } from "@/site";
+import { transition } from "@/state/transition";
+import type { Clock } from "@/time";
+import { categoryLabel } from "@/vendor/categories";
+import { loadProfile } from "@/vendor/load";
+import { sniffType, type MediaStore } from "@/vendor/media";
+import { describePrice } from "@/vendor/rate-card";
+import { randomUUID } from "node:crypto";
+
+export type ReviewDeps = { db: Database; clock: Clock; config: Config; send: Senders };
+export type Result = { ok: true } | { ok: false; reason: string };
+const MAX_TEXT = 2000;
+
+export type ReviewRow = {
+  id: string;
+  name: string;
+  business: string | null;
+  city: string | null;
+  areas: string[];
+  state: string;
+  channel: "sms" | "whatsapp" | null;
+  signedUpAt: Date;
+  submittedAt: Date | null;
+  lastActiveAt: Date;
+  /** The pro wrote last, so it's the founder's turn. */
+  proWroteLast: boolean;
+};
+
+/** Pros who signed up in the app: not sample pros, not pilot pros added from the workbook. */
+export async function reviewList(db: Database): Promise<ReviewRow[]> {
+  const rows = await db
+    .select({
+      id: vendors.id,
+      contactName: vendors.contactName,
+      displayName: vendors.displayName,
+      business: vendors.businessName,
+      city: vendors.city,
+      categories: vendors.categories,
+      state: vendors.onboardingState,
+      channel: vendors.contactChannel,
+      signedUpAt: vendors.createdAt,
+      submittedAt: vendors.submittedAt,
+      lastActiveAt: vendors.lastActiveAt,
+      lastAuthor: sql<string | null>`(select n.author from vendor_review_notes n where n.vendor_id = "vendors"."id" order by n.created_at desc limit 1)`,
+    })
+    .from(vendors)
+    .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false)))
+    .orderBy(desc(vendors.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.contactName ?? r.displayName ?? "No name yet",
+    business: r.business,
+    city: r.city,
+    areas: r.categories.map(categoryLabel),
+    state: r.state,
+    channel: r.channel,
+    signedUpAt: r.signedUpAt,
+    submittedAt: r.submittedAt,
+    lastActiveAt: r.lastActiveAt,
+    proWroteLast: r.lastAuthor === "pro",
+  }));
+}
+
+export type ThreadNote = { id: string; at: Date; author: "founder" | "pro"; authorEmail: string | null; kind: string; body: string; documentId: string | null; sentVia: string[] };
+
+export async function proReviewThread(db: Database, vendorId: string): Promise<ThreadNote[]> {
+  const rows = await db.select().from(vendorReviewNotes).where(eq(vendorReviewNotes.vendorId, vendorId)).orderBy(asc(vendorReviewNotes.createdAt));
+  return rows.map((r) => ({ id: r.id, at: r.createdAt, author: r.author, authorEmail: r.authorEmail, kind: r.kind, body: r.body, documentId: r.documentId, sentVia: r.sentVia }));
+}
+
+export type ReviewDetail = {
+  id: string;
+  state: string;
+  name: string;
+  legalName: string | null;
+  business: string | null;
+  displayName: string | null;
+  city: string | null;
+  homeZip: string | null;
+  phone: string | null;
+  email: string | null;
+  channel: "sms" | "whatsapp" | null;
+  signedUpAt: Date;
+  submittedAt: Date | null;
+  experience: string | null;
+  story: string | null;
+  bio: string | null;
+  areas: string[];
+  serviceCities: string[];
+  weekends: { sat: boolean; sun: boolean } | null;
+  bakerPermit: string | null;
+  prices: { area: string; name: string; price: string; confirmed: boolean }[];
+  photoIds: string[];
+  documents: { id: string; kind: string }[];
+  sources: { id: string; kind: string; url: string | null; ownerChecked: boolean; ownerCheckedBy: string | null }[];
+  report: { overall: string; at: Date; checks: { name: string; result: string; evidence: string }[] } | null;
+  thread: ThreadNote[];
+};
+
+export async function reviewDetail(db: Database, vendorId: string): Promise<ReviewDetail | null> {
+  const [v] = await db.select().from(vendors).where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId)));
+  if (!v) return null;
+  const p = await loadProfile(db, vendorId);
+  const [report] = await db.select().from(prevettingReports).where(eq(prevettingReports.vendorId, vendorId)).orderBy(desc(prevettingReports.createdAt)).limit(1);
+  const sources = await db.select().from(vendorSources).where(eq(vendorSources.vendorId, vendorId)).orderBy(asc(vendorSources.createdAt));
+  const docs = await db.select({ id: vendorDocuments.id, kind: vendorDocuments.kind }).from(vendorDocuments).where(eq(vendorDocuments.vendorId, vendorId)).orderBy(asc(vendorDocuments.createdAt));
+  const photos = await db
+    .select({ id: portfolioItems.id })
+    .from(portfolioItems)
+    .where(and(eq(portfolioItems.vendorId, vendorId), isNull(portfolioItems.removedAt)))
+    .orderBy(asc(portfolioItems.createdAt));
+  return {
+    id: v.id,
+    state: v.onboardingState,
+    name: v.contactName ?? v.displayName ?? "No name yet",
+    legalName: v.legalName,
+    business: v.businessName,
+    displayName: v.displayName,
+    city: v.city,
+    homeZip: v.homeZip,
+    phone: v.phone,
+    email: v.email,
+    channel: v.contactChannel,
+    signedUpAt: v.createdAt,
+    submittedAt: v.submittedAt,
+    experience: p.experience,
+    story: p.story,
+    bio: v.bio,
+    areas: v.categories.map(categoryLabel),
+    serviceCities: p.serviceArea?.cities ?? [],
+    weekends: p.weekends,
+    bakerPermit: v.bakerPermit,
+    prices: p.packages.map((k) => ({ area: categoryLabel(k.category), name: k.name, price: describePrice(k), confirmed: k.confirmed })),
+    photoIds: photos.map((ph) => ph.id),
+    documents: docs,
+    sources: sources
+      .filter((s) => ["instagram", "facebook", "website"].includes(s.kind))
+      .map((s) => ({ id: s.id, kind: s.kind, url: s.urlOrFile, ownerChecked: !!s.ownerCheckedAt, ownerCheckedBy: s.ownerCheckedBy })),
+    report: report ? { overall: report.overall, at: report.createdAt, checks: report.checks } : null,
+    thread: await proReviewThread(db, vendorId),
+  };
+}
+
+// ---------- messages to the pro ----------
+
+type Template = "pro_review_question" | "pro_review_message" | "pro_approved" | "pro_declined";
+
+function words(template: Template, first: string, text: string | null): { subject: string; body: string } {
+  const hi = `Hi ${first}, it's Mia from MastiPop.`;
+  const link = `${SITE_URL}/pro`;
+  switch (template) {
+    case "pro_review_question":
+      return { subject: "A question about your MastiPop profile", body: `${hi} The team has a question about your profile: "${text}" You can answer here: ${link}` };
+    case "pro_review_message":
+      return { subject: "A message from MastiPop", body: `${hi} A message from the team: "${text}" You can reply here: ${link}` };
+    case "pro_approved":
+      return {
+        subject: "You're approved on MastiPop",
+        body: `${hi} Great news: your profile is approved and you're live.${text ? ` ${text}` : ""} I'll message you when a party fits. ${link}`,
+      };
+    case "pro_declined":
+      return {
+        subject: "Your MastiPop profile",
+        body: `${hi} Thank you for taking the time to apply. We can't add your profile right now.${text ? ` ${text}` : ""} We'd love to hear from you again later.`,
+      };
+  }
+}
+
+/** Text or WhatsApp, as they chose, plus email when confirmed. Returns the channels used. */
+async function tellPro(deps: ReviewDeps, vendorId: string, template: Template, text: string | null): Promise<string[]> {
+  const [v] = await deps.db
+    .select({ contactName: vendors.contactName, phone: vendors.phone, phoneOk: vendors.phoneVerifiedAt, email: vendors.email, emailOk: vendors.emailVerifiedAt, channel: vendors.contactChannel })
+    .from(vendors)
+    .where(eq(vendors.id, vendorId));
+  const first = v.contactName?.split(/\s+/)[0] ?? "there";
+  const { subject, body } = words(template, first, text);
+  const via: string[] = [];
+  if (v.phone && v.phoneOk) {
+    if (v.channel === "whatsapp") await deps.send.whatsapp({ to: v.phone, template, body });
+    else await deps.send.sms({ to: v.phone, template, body });
+    via.push(v.channel === "whatsapp" ? "whatsapp" : "sms");
+  }
+  if (v.email && v.emailOk) {
+    await deps.send.email({ to: v.email, template, subject, body });
+    via.push("email");
+  }
+  return via;
+}
+
+async function current(db: Database, vendorId: string) {
+  const [v] = await db
+    .select({ state: vendors.onboardingState, version: vendors.version })
+    .from(vendors)
+    .where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId)));
+  return v ?? null;
+}
+
+const clean = (t: string | null | undefined) => String(t ?? "").trim().slice(0, MAX_TEXT);
+
+export async function askPro(deps: ReviewDeps, input: { vendorId: string; actor: string; text: string }): Promise<Result> {
+  const text = clean(input.text);
+  if (!text) return { ok: false, reason: "Please write your question first." };
+  const v = await current(deps.db, input.vendorId);
+  if (!v) return { ok: false, reason: "That pro isn't on the board." };
+  // In review: the question puts them in Needs info. Any other time it's just a message.
+  const asking = v.state === "IN_REVIEW" || v.state === "NEEDS_INFO";
+  if (v.state === "IN_REVIEW") {
+    await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "NEEDS_INFO", actor: "founder", expectedVersion: v.version, reason: text.slice(0, 200) });
+  }
+  const template = asking ? "pro_review_question" : "pro_review_message";
+  const sentVia = await tellPro(deps, input.vendorId, template, text);
+  await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: asking ? "question" : "message", body: text, sentVia, createdAt: deps.clock.now() });
+  return { ok: true };
+}
+
+export async function approvePro(deps: ReviewDeps, input: { vendorId: string; actor: string; note?: string }): Promise<Result> {
+  const v = await current(deps.db, input.vendorId);
+  if (!v) return { ok: false, reason: "That pro isn't on the board." };
+  if (v.state !== "IN_REVIEW") {
+    return { ok: false, reason: v.state === "NEEDS_INFO" ? "You've asked them something. Approve once they reply." : "Only a profile waiting for review can be approved." };
+  }
+  const note = clean(input.note) || null;
+  await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "APPROVED", actor: "founder", expectedVersion: v.version, reason: note ?? "approved" });
+  const sentVia = await tellPro(deps, input.vendorId, "pro_approved", note);
+  await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: "approved", body: note ?? "Approved", sentVia, createdAt: deps.clock.now() });
+  return { ok: true };
+}
+
+export async function declinePro(deps: ReviewDeps, input: { vendorId: string; actor: string; note?: string }): Promise<Result> {
+  const v = await current(deps.db, input.vendorId);
+  if (!v) return { ok: false, reason: "That pro isn't on the board." };
+  if (v.state !== "IN_REVIEW") return { ok: false, reason: "Only a profile waiting for review can be declined." };
+  const note = clean(input.note) || null;
+  await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "DECLINED", actor: "founder", expectedVersion: v.version, reason: note ?? "declined" });
+  const sentVia = await tellPro(deps, input.vendorId, "pro_declined", note);
+  await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: "declined", body: note ?? "Declined", sentVia, createdAt: deps.clock.now() });
+  return { ok: true };
+}
+
+export async function confirmPage(deps: Pick<ReviewDeps, "db" | "clock">, input: { sourceId: string; actor: string }): Promise<Result> {
+  const r = await deps.db
+    .update(vendorSources)
+    .set({ ownerCheckedAt: deps.clock.now(), ownerCheckedBy: input.actor })
+    .where(and(eq(vendorSources.id, input.sourceId), inArray(vendorSources.kind, ["instagram", "facebook", "website"])))
+    .returning({ id: vendorSources.id });
+  return r.length ? { ok: true } : { ok: false, reason: "That page wasn't found." };
+}
+
+// ---------- the pro's side ----------
+
+/** What the pro sees in the app: the team's latest question while they're in Needs info, and the thread. */
+export async function proInbox(db: Database, vendorId: string) {
+  const thread = await proReviewThread(db, vendorId);
+  const lastQuestion = [...thread].reverse().find((t) => t.author === "founder" && (t.kind === "question" || t.kind === "message")) ?? null;
+  return { thread: thread.map((t) => ({ id: t.id, at: t.at, fromTeam: t.author === "founder", body: t.body, kind: t.kind })), lastQuestion: lastQuestion?.body ?? null };
+}
+
+/** A photo or PDF the pro adds to their answer: stored privately, like their permit. */
+export async function attachReplyFile(deps: { db: Database; config: Config; media: MediaStore }, vendorId: string, bytes: Uint8Array): Promise<{ ok: true; documentId: string } | { ok: false; reason: string }> {
+  if (bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return { ok: false, reason: "That file is too big. Please try a smaller one." };
+  const type = sniffType(bytes);
+  if (!type) return { ok: false, reason: "That file type doesn't work. A photo or a PDF is best." };
+  const path = `${vendorId}/documents/${randomUUID()}`;
+  await deps.media.put(path, bytes, type);
+  const [d] = await deps.db.insert(vendorDocuments).values({ vendorId, kind: "other", storagePath: path, contentType: type }).returning({ id: vendorDocuments.id });
+  return { ok: true, documentId: d.id };
+}
+
+/** The pro answers in the app. From Needs info, this sends them back to review; the founder gets an email. */
+export async function proReply(deps: ReviewDeps, input: { vendorId: string; text: string; documentId?: string }): Promise<Result> {
+  const text = clean(input.text);
+  if (!text && !input.documentId) return { ok: false, reason: "Please write your answer, or add a file." };
+  const [v] = await deps.db
+    .select({ state: vendors.onboardingState, version: vendors.version, name: vendors.contactName })
+    .from(vendors)
+    .where(eq(vendors.id, input.vendorId));
+  if (!v) return { ok: false, reason: "Your session has ended. Please reload the page." };
+  await deps.db.insert(vendorReviewNotes).values({
+    vendorId: input.vendorId,
+    author: "pro",
+    kind: "reply",
+    body: text || "(a file)",
+    documentId: input.documentId ?? null,
+    createdAt: deps.clock.now(),
+  });
+  if (v.state === "NEEDS_INFO") {
+    await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "IN_REVIEW", actor: "vendor", expectedVersion: v.version, reason: "pro replied" });
+  }
+  const body = `${v.name ?? "A pro"} replied on MastiPop: "${text || "(sent a file)"}" Open their profile: ${SITE_URL}/ops/review/${input.vendorId}`;
+  for (const to of opsEmails()) await deps.send.email({ to, template: "pro_replied", subject: `${v.name ?? "A pro"} replied`, body });
+  return { ok: true };
+}

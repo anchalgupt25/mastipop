@@ -26,3 +26,16 @@
 .ops .ops-field select { max-width: none; }
 .ops-nav { display: flex; gap: 14px; flex-wrap: wrap; } .ops-nav a { color: var(--ink-2); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; } .ops-nav a[aria-current="page"] { color: var(--pink-deep); text-decoration: underline; text-underline-offset: 4px; }
 .ops-inline { font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--paper); } .ops-amount { width: 110px; }
+
+/* New pros board */
+.ops-textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper, #fff); color: inherit; }
+.ops-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.ops-dl dt { color: var(--ink-2); font-weight: 600; }
+.ops-dl dd { margin: 0; overflow-wrap: anywhere; }
+.ops-note { list-style: none; border-left: 3px solid var(--line); padding: 4px 0 4px 12px; }
+.ops-note.pro { border-left-color: var(--money); }
+.ops-note p { margin: 0; }
+.ops-new { color: var(--money); }
+.photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--line); }
+@media (max-width: 480px) { .ops-dl { grid-template-columns: 1fr; } .ops-dl dd { margin-bottom: 6px; } }

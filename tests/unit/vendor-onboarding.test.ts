@@ -41,7 +41,8 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
     email: "meena@example.com",
     emailVerified: true,
     ageConfirmed: true,
-    whatsappOptIn: true,
+    whatsappOptIn: false,
+    contactChannel: "sms",
     ...over,
   };
 }
@@ -142,7 +143,7 @@ describe("next question (code decides, flow 05 order)", () => {
       [{ legalName: null }, "8"],
       [{ emailVerified: false }, "8e"],
       [{ ageConfirmed: false }, "8c"],
-      [{ whatsappOptIn: null }, "8c"],
+      [{ contactChannel: null }, "8c"],
       [{}, "9"],
       [{ termsAccepted: true }, "10"],
       [{ termsAccepted: true, state: "IN_REVIEW", submitted: true }, "11"],
@@ -260,7 +261,7 @@ describe("Vendor P0 (business-rules §7) and Submit", () => {
     ["one_priced_service", { packages: [{ ...confirmedPackage, confirmed: false }] }],
     ["work_proof", { photos: photos(["arch", "backdrop"]) }],
     ["age_confirmed", { ageConfirmed: false }],
-    ["whatsapp_opt_in", { whatsappOptIn: false }],
+    ["job_alerts", { contactChannel: null }],
   ])("Submit stays off without %s, and Mia names it", (item, over) => {
     const p = readyForTerms({ termsAccepted: true, ...over });
     expect(missingBeforeSubmit(p, config)[0]).toBe(item);

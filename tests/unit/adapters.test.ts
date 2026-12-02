@@ -47,12 +47,15 @@ describe("fake senders", () => {
     expect(outbox.items[0]).toMatchObject({ channel: "email", mode: "live" });
   });
 
-  it("plain SMS is held, not sent, in live mode (no texting registration yet); WhatsApp is off until slice 4", async () => {
+  it("plain SMS and WhatsApp are held, not sent, in live mode until texting and templates are set up", async () => {
     const outbox = new MemoryOutbox();
     const send = createSenders({ mode: "live", outbox, liveEmail: async () => {} });
     await send.sms({ to: "+15550100", template: "vendor_onboarding_reminder", body: "x" });
-    expect(outbox.items[0]).toMatchObject({ channel: "sms", mode: "log", template: "vendor_onboarding_reminder" });
-    await expect(send.whatsapp({ to: "+15550100", template: "job_offer", body: "x" })).rejects.toThrow(/slice 4/);
+    await send.whatsapp({ to: "+15550100", template: "pro_review_question", body: "x" });
+    expect(outbox.items.map((m) => [m.channel, m.mode])).toEqual([
+      ["sms", "log"],
+      ["whatsapp", "log"],
+    ]);
   });
 
   it("the Resend transport posts the email with the API key", async () => {

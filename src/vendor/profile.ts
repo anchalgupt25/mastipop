@@ -78,6 +78,8 @@ export interface VendorProfile {
   weekends: { sat: boolean; sun: boolean } | null;
   ageConfirmed: boolean;
   whatsappOptIn: boolean | null;
+  /** Job alerts and messages: by text or WhatsApp (asked at step 8c). */
+  contactChannel: "sms" | "whatsapp" | null;
   termsAccepted: boolean;
   bakerPermit: BakerPermit | null;
   documents: { kind: DocumentKind }[];
@@ -122,6 +124,7 @@ export function emptyProfile(id: string): VendorProfile {
     weekends: null,
     ageConfirmed: false,
     whatsappOptIn: null,
+    contactChannel: null,
     termsAccepted: false,
     bakerPermit: null,
     documents: [],

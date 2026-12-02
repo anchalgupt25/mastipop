@@ -6,7 +6,7 @@
 | Screen | Shows | Actions |
 |---|---|---|
 | Today | promises at risk, photo checks waiting, payouts due, flags | jump to item |
-| Vendor approvals | profile as hosts see it, sources, Mia's pre-vetting report with evidence, photos with reverse-search links | Approve · Needs info (with note to vendor) · Not now |
+| Vendor approvals (**New pros**, `/ops/review`, built Dec 3) | every pro who signed up in the app: sign-up date, sent-for-review date, status, WhatsApp or text; grouped Waiting for you · Asked for more · Still signing up · Approved · Declined. One pro: contact details, shared page, photos and documents (open to reverse-search), story, areas, prices, Mia's report, the message thread | Page is theirs · Ask for more (to the pro by their channel plus email; they answer in the app, which puts them back in review) · Approve · Decline (with an optional note) |
 | Package approvals | held package as the host sees it, plus vendor cost, commission, fee, ranked vendors per category | Approve and send asks · Edit · Reject with note |
 | Inbox | unclassified free text, photo-check rounds past 24 h, change requests | Reply as Mia (reviewed) · Tap outcome |
 | Booking timeline | every transition, message, approval and model call, in order | Override (through `transition()`, reason required) |
