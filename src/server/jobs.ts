@@ -7,12 +7,13 @@ import type { Database } from "@/db";
 import { processDueJobs, type JobHandler } from "@/jobs";
 import type { Clock } from "@/time";
 import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
+import { HOLD_EXPIRY_JOB, holdExpiryHandler } from "./booking";
 
 export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders };
 
 /** Every timer kind the app runs, and who handles it. */
 export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
-  return { [REMINDER_JOB]: reminderHandler(deps) };
+  return { [REMINDER_JOB]: reminderHandler(deps), [HOLD_EXPIRY_JOB]: holdExpiryHandler(deps) };
 }
 
 /** True only for "Bearer <CRON_SECRET>", compared in constant time. No secret set: nobody gets in. */
