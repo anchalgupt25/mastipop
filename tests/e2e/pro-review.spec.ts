@@ -88,3 +88,8 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
   const [after] = await sql`select onboarding_state from vendors where id = ${v.id}`;
   expect(after.onboarding_state).toBe("APPROVED");
 });
+
+test("the test links page is never on a built site", async ({ page }) => {
+  const res = await page.goto("/dev");
+  expect(res?.status()).toBe(404);
+});

@@ -206,7 +206,7 @@ export async function bookingsList(): Promise<OpsBooking[] | null> {
     .leftJoin(hosts, eq(hosts.id, bookings.hostId))
     // Every booking past the package was held by a host; anything else is test or broken data.
     .where(and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt)))
-    .orderBy(desc(bookings.heldAt))
+    .orderBy(desc(bookings.createdAt)) // newest first by real time (tests use a pretend clock for heldAt)
     .limit(100);
   const pays = await bookingPayments(db, rows.map((r) => r.b.id));
   const out: OpsBooking[] = [];

@@ -56,6 +56,8 @@ describe("the New pros board", () => {
     const drafting = await submittedPro(clock, { state: "PROFILE_DRAFT" });
     const [sample] = await db.insert(vendors).values({ sample: true, contactName: "Sample", onboardingState: "APPROVED" }).returning({ id: vendors.id });
     const list = await reviewList(db);
+    // Leave no stray sample pro behind: it would show as a blank row in /ops sample data.
+    await db.delete(vendors).where(eq(vendors.id, sample.id));
     const row = list.find((r) => r.id === waiting.id)!;
     expect(row).toMatchObject({ name: "Meena Rao", business: "Example Balloons", city: "Fremont", state: "IN_REVIEW", channel: "sms" });
     expect(row.signedUpAt).toBeInstanceOf(Date);
