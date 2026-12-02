@@ -35,7 +35,7 @@ The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too l
 | Free text | Thanks! I've passed your message to the MastiPop team; they'll reply here shortly. |
 
 ## WhatsApp: host (utility, after booking only)
-`booking_confirmed`, `vendors_confirmed` ("Your vendors are ready. Book by {{time}}"), `payment_reminder` ("{{amount}} is due on {{due_date}} by Zelle"), `photo_check_host` ("Your {{category}} vendor has a note on the photo you shared. Take a look."), `details_check_host`, `party_eve`, `setup_done` (with photo), `feedback`.
+`booking_confirmed`, `vendors_confirmed` ("Your pros are ready. Book by {{time}}"), `payment_reminder` ("{{amount}} is due on {{due_date}} by Zelle"), `photo_check_host` ("Your {{category}} pro has a note on the photo you shared. Take a look."), `details_check_host`, `party_eve`, `setup_done` (with photo), `feedback`.
 
 ## SMS (Twilio Verify)
 - Code: "{{code}} is your MastiPop code. It expires in 10 minutes. Don't share it."

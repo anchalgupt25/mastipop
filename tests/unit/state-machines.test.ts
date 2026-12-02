@@ -82,7 +82,15 @@ const permissive = {
   jobOpen: true,
   beforeLastCall: true,
   hasComments: true,
+  p0Missing: [] as string[],
+  prevetting: "review" as const,
 };
+
+// Guards whose passing value differs by edge.
+function contextFor(name: MachineName, from: string, to: string) {
+  if (name === "vendor_onboarding" && from === "PRE_VETTED" && to === "PROFILE_DRAFT") return { ...permissive, prevetting: "not_yet" as const };
+  return permissive;
+}
 
 for (const name of Object.keys(expected) as MachineName[]) {
   describe(`${name} machine`, () => {
@@ -97,7 +105,7 @@ for (const name of Object.keys(expected) as MachineName[]) {
     it("allows every listed move and rejects every other pair", () => {
       for (const from of m.states) {
         for (const to of m.states) {
-          const result = checkTransition(name, from, to, { ...permissive, actor: actorFor(name, from, to) });
+          const result = checkTransition(name, from, to, { ...contextFor(name, from, to), actor: actorFor(name, from, to) });
           expect(result.ok, `${name}: ${from} → ${to}`).toBe(allowed.has(`${from}>${to}`));
         }
       }

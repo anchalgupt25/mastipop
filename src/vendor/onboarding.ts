@@ -1,0 +1,485 @@
+// Vendor onboarding on the server (flow 05): every answer is checked and saved here, the next question
+// is worked out by code, and state changes go through transition(). Mia and the screens both call in.
+import { createHash, randomUUID } from "node:crypto";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { Config } from "@/config";
+import type { Database } from "@/db";
+import { opsFlags, portfolioItems, prevettingReports, vendorDocuments, vendorPackages, vendorServices, vendorSources, vendors } from "@/db/schema";
+import { logFunnel } from "@/intake/funnel";
+import { scheduleJob } from "@/jobs";
+import type { ModelLog, ModelProvider } from "@/mia";
+import { transition } from "@/state/transition";
+import type { Clock } from "@/time";
+import { categoryOf, SPECIALTIES } from "./categories";
+import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
+import { inLaunchArea } from "./launch-area";
+import { loadProfile } from "./load";
+import { PHOTO_TYPES, sniffType, type MediaStore } from "./media";
+import { missingBeforeSubmit, MISSING_LABELS, nextMissingLabel } from "./p0";
+import { tagPhoto } from "./photo-tag";
+import { runPrevetting, type PrevettingReport } from "./prevetting";
+import { suggestDisplayName, type DocumentKind, type VendorProfile } from "./profile";
+import { checkPackage, publicPriceCents } from "./rate-card";
+import { detectSource } from "./sources";
+import { nextVendorStep, type VendorStep } from "./steps";
+
+export interface OnboardingDeps {
+  db: Database;
+  clock: Clock;
+  config: Config;
+  media?: MediaStore;
+  model?: { provider: ModelProvider; log: ModelLog };
+}
+
+export interface OnboardingState {
+  profile: VendorProfile;
+  step: VendorStep;
+  /** The single next missing item before Submit, in words; null when Submit is on. */
+  nextMissing: string | null;
+}
+
+export type SaveResult = ({ ok: true } | { ok: false; reason: string }) & OnboardingState;
+
+const mb = (cfg: Config) => Math.floor(cfg.vendor_onboarding.photo_max_bytes / 1_000_000);
+const EDITABLE = ["STARTED", "PROFILE_DRAFT", "TERMS_ACCEPTED", "NEEDS_INFO"];
+const MAX_PHOTOS = 12;
+
+export async function getOnboarding(deps: Pick<OnboardingDeps, "db" | "config">, vendorId: string): Promise<OnboardingState> {
+  const profile = await loadProfile(deps.db, vendorId);
+  return { profile, step: nextVendorStep(profile, deps.config), nextMissing: nextMissingLabel(profile, deps.config) };
+}
+
+/** A new vendor draft (STARTED), with its one reminder timer. */
+export async function createVendor(deps: OnboardingDeps, init: { phone?: string } = {}): Promise<string> {
+  const now = deps.clock.now();
+  const [v] = await deps.db
+    .insert(vendors)
+    .values({ createdAt: now, lastActiveAt: now, ...(init.phone ? { phone: init.phone, phoneVerifiedAt: now } : {}) })
+    .returning({ id: vendors.id });
+  await scheduleJob(deps.db, {
+    kind: "vendor_onboarding_reminder",
+    entity: "vendor",
+    entityId: v.id,
+    runAt: new Date(now.getTime() + deps.config.vendor_onboarding.reminder_after_hours * 3_600_000),
+  });
+  await logFunnel(deps.db, { sessionId: v.id, event: "vonb_start", step: "1", props: {}, source: "server", at: now });
+  return v.id;
+}
+
+async function touch(deps: OnboardingDeps, vendorId: string) {
+  await deps.db.update(vendors).set({ lastActiveAt: deps.clock.now() }).where(eq(vendors.id, vendorId));
+}
+
+/** STARTED → PROFILE_DRAFT on the first saved answer. */
+async function ensureDraft(deps: OnboardingDeps, vendorId: string) {
+  const [v] = await deps.db.select({ state: vendors.onboardingState, version: vendors.version }).from(vendors).where(eq(vendors.id, vendorId));
+  if (v?.state === "STARTED") await transition(deps.db, { entity: "vendor", id: vendorId, to: "PROFILE_DRAFT", actor: "vendor", expectedVersion: v.version, reason: "first answer saved" });
+}
+
+async function editable(deps: OnboardingDeps, vendorId: string): Promise<boolean> {
+  const [v] = await deps.db.select({ state: vendors.onboardingState }).from(vendors).where(eq(vendors.id, vendorId));
+  return !!v && EDITABLE.includes(v.state);
+}
+
+/** After any change: log the step the vendor moved to (flow 05 § Events). */
+async function after(deps: OnboardingDeps, vendorId: string, before: string | null, result?: { ok: false; reason: string }): Promise<SaveResult> {
+  await touch(deps, vendorId);
+  const state = await getOnboarding(deps, vendorId);
+  if (before !== null && state.step.id !== before) {
+    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_step", step: state.step.id, props: { n: state.step.id }, source: "server", at: deps.clock.now() });
+  }
+  return { ...(result ?? { ok: true }), ...state };
+}
+
+async function stepNow(deps: OnboardingDeps, vendorId: string) {
+  return (await getOnboarding(deps, vendorId)).step.id;
+}
+
+const COLUMNS: Partial<Record<VendorField, keyof typeof vendors.$inferInsert>> = {
+  contact_name: "contactName",
+  business_name: "businessName",
+  display_name: "displayName",
+  legal_name: "legalName",
+  city: "city",
+  home_zip: "homeZip",
+  bio: "bio",
+  story: "story",
+  experience: "experience",
+  motivations: "motivations",
+  events_done: "eventsDone",
+  service_area: "serviceArea",
+  travel_fee_rule: "travelFeeRule",
+  weekends: "weekends",
+  baker_permit: "bakerPermit",
+  categories: "categories",
+};
+
+/** Saves one checked field. Rejected values come back with a reason Mia can say. */
+export async function saveVendorField(deps: OnboardingDeps, vendorId: string, field: string, value: unknown): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const check = checkVendorField(field, value);
+  if (!check.ok) return after(deps, vendorId, before, check);
+  const f = field as VendorField;
+  const v = check.value;
+  const now = deps.clock.now();
+
+  if (f === "specialties") {
+    const { category: chip, items } = v as { category: string; items: string[] };
+    const p = await loadProfile(deps.db, vendorId);
+    if (!p.categories.includes(chip)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that kind of work first, then tell me more about it." });
+    const { category, subtype } = categoryOf(chip);
+    // Mia's additions add up; the pro's tap on Continue (confirmSpecialties) sets the list as they left it.
+    const known = new Set([...(p.specialties[chip] ?? []), ...items]);
+    await deps.db
+      .update(vendorServices)
+      .set({ specialties: [...known], updatedAt: now })
+      .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
+  } else if (CATEGORY_ANSWER_FIELDS.has(f)) {
+    await deps.db
+      .update(vendors)
+      .set({ categoryAnswers: sql`${vendors.categoryAnswers} || ${JSON.stringify({ [f]: v })}::jsonb` })
+      .where(eq(vendors.id, vendorId));
+  } else {
+    const col = COLUMNS[f]!;
+    const set: Record<string, unknown> = { [col]: v };
+    if (f === "contact_name") {
+      const [cur] = await deps.db.select({ displayName: vendors.displayName }).from(vendors).where(eq(vendors.id, vendorId));
+      if (!cur?.displayName) set.displayName = suggestDisplayName(v as string);
+    }
+    // Their story starts their bio, in their own words; they can change it on the profile card.
+    if (f === "story" && v) {
+      const [cur] = await deps.db.select({ bio: vendors.bio }).from(vendors).where(eq(vendors.id, vendorId));
+      if (!cur?.bio) set.bio = (v as string).slice(0, 400);
+    }
+    if (f === "home_zip") set.waitlistedAt = inLaunchArea(v as string, deps.config) ? null : now;
+    await deps.db.update(vendors).set(set).where(eq(vendors.id, vendorId));
+    if (f === "categories") await syncServices(deps, vendorId, v as string[]);
+    if (f === "home_zip" && !inLaunchArea(v as string, deps.config)) {
+      await deps.db.insert(opsFlags).values({ kind: "vendor_outside_launch_area", entity: "vendor", entityId: vendorId, note: `Home ZIP ${v as string}` });
+    }
+  }
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+/** One draft service per chosen category; services with no packages are dropped when unpicked. */
+async function syncServices(deps: OnboardingDeps, vendorId: string, chips: string[]) {
+  const existing = await deps.db.select().from(vendorServices).where(eq(vendorServices.vendorId, vendorId));
+  for (const chip of chips) {
+    const { category, subtype } = categoryOf(chip);
+    if (!existing.some((s) => s.category === category && s.subtype === subtype)) {
+      await deps.db.insert(vendorServices).values({ vendorId, category, subtype });
+    }
+  }
+  const wanted = new Set(chips.map((c) => `${categoryOf(c).category}/${categoryOf(c).subtype}`));
+  const drop = existing.filter((s) => !wanted.has(`${s.category}/${s.subtype}`)).map((s) => s.id);
+  if (drop.length) {
+    const used = await deps.db.select({ id: vendorPackages.serviceId }).from(vendorPackages).where(inArray(vendorPackages.serviceId, drop));
+    const unused = drop.filter((id) => !used.some((u) => u.id === id));
+    if (unused.length) await deps.db.delete(vendorServices).where(inArray(vendorServices.id, unused));
+  }
+}
+
+/** Step 1b: the pro taps Continue (or Not sure yet) on one kind of work. Their own typed words stay. */
+export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string, chip: string, picked: string[], wantToTry: string[] = []): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const p = await loadProfile(deps.db, vendorId);
+  const options = SPECIALTIES[chip];
+  if (!options || !p.categories.includes(chip)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that kind of work first, then tell me more about it." });
+  const ids = new Set(options.map((o) => o.id));
+  const theirWords = (p.specialties[chip] ?? []).filter((x) => !ids.has(x));
+  const items = [...new Set([...picked.filter((x) => ids.has(x)), ...theirWords])];
+  const { category, subtype } = categoryOf(chip);
+  await deps.db
+    .update(vendorServices)
+    .set({ specialties: items, wantToTry: wantToTry.filter((x) => ids.has(x) && !items.includes(x)), updatedAt: deps.clock.now() })
+    .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
+  await deps.db
+    .update(vendors)
+    .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ [`specialties_ok:${chip}`]: true })}::jsonb` })
+    .where(eq(vendors.id, vendorId));
+  return after(deps, vendorId, before);
+}
+
+export type SourceChoice = "link" | "ratecard" | "photos" | "chat";
+
+/** Step 2: any one source is enough. A link is recognised and saved; reading it is slice 3. */
+export async function chooseSource(
+  deps: OnboardingDeps,
+  vendorId: string,
+  input: { choice: SourceChoice; link?: string; file?: { bytes: Uint8Array; name: string } },
+): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (input.choice === "link") {
+    const found = detectSource(input.link ?? "");
+    if (!found) return after(deps, vendorId, before, { ok: false, reason: "I couldn't read that as a link. Try your Instagram handle, like @yourname, or your website address." });
+    await deps.db.insert(vendorSources).values({ vendorId, kind: found.kind, urlOrFile: found.url });
+    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: found.kind }, source: "server", at: deps.clock.now() });
+  } else if (input.choice === "ratecard") {
+    if (!input.file || !deps.media) return after(deps, vendorId, before, { ok: false, reason: "Please add a photo or PDF of your rate card." });
+    const type = sniffType(input.file.bytes);
+    if (!type) return after(deps, vendorId, before, { ok: false, reason: "That file type doesn't work. A photo or a PDF is best." });
+    if (input.file.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That file is too big. Please try one under ${mb(deps.config)} MB.` });
+    const path = `${vendorId}/ratecard/${randomUUID()}`;
+    await deps.media.put(path, input.file.bytes, type);
+    await deps.db.insert(vendorSources).values({ vendorId, kind: "ratecard", urlOrFile: path });
+    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: "ratecard" }, source: "server", at: deps.clock.now() });
+  } else {
+    await deps.db.insert(vendorSources).values({ vendorId, kind: input.choice, status: "not_needed" });
+    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: input.choice }, source: "server", at: deps.clock.now() });
+  }
+  await deps.db.update(vendors).set({ sourceChoice: input.choice }).where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+/** A step with no field of its own is done (profile_ok, prices_done, photos_skipped). */
+export async function setFlag(deps: OnboardingDeps, vendorId: string, flag: "profile_ok" | "prices_done" | "photos_skipped" | "categories_ok", on = true): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (flag === "photos_skipped") {
+    const p = await loadProfile(deps.db, vendorId);
+    if (!p.hasLink) return after(deps, vendorId, before, { ok: false, reason: `I need at least ${deps.config.vendor_p0.min_work_photos_alpha} photos, or a link to your work.` });
+  }
+  if (flag === "prices_done") {
+    const p = await loadProfile(deps.db, vendorId);
+    if (!p.packages.some((k) => k.confirmed)) return after(deps, vendorId, before, { ok: false, reason: "Please confirm at least one package with a price." });
+  }
+  await deps.db
+    .update(vendors)
+    .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ [flag]: on })}::jsonb` })
+    .where(eq(vendors.id, vendorId));
+  return after(deps, vendorId, before);
+}
+
+/** Records a phone or email the vendor just proved with a code. */
+export async function markVerified(deps: OnboardingDeps, vendorId: string, channel: "sms" | "email", destination: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const now = deps.clock.now();
+  await deps.db
+    .update(vendors)
+    .set(channel === "sms" ? { phone: destination, phoneVerifiedAt: now } : { email: destination, emailVerifiedAt: now })
+    .where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+// ---------- the rate card ----------
+
+export interface PackageSave {
+  packageId?: string;
+  category: string;
+  name: string;
+  tier?: string | null;
+  includes?: string | null;
+  priceRule: string;
+  baseCents?: number | null;
+  capKids?: number | null;
+  extraPerKidCents?: number | null;
+  rateCents?: number | null;
+  minHours?: number | null;
+  extras?: string | null;
+  themeable?: boolean | null;
+  leadTimeDays?: number | null;
+}
+
+async function serviceFor(deps: OnboardingDeps, vendorId: string, chip: string): Promise<string> {
+  const { category, subtype } = categoryOf(chip);
+  const [s] = await deps.db
+    .select({ id: vendorServices.id })
+    .from(vendorServices)
+    .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, category), eq(vendorServices.subtype, subtype)));
+  if (s) return s.id;
+  const [created] = await deps.db.insert(vendorServices).values({ vendorId, category, subtype }).returning({ id: vendorServices.id });
+  return created.id;
+}
+
+async function ownPackage(deps: OnboardingDeps, vendorId: string, packageId: string): Promise<boolean> {
+  const [row] = await deps.db
+    .select({ id: vendorPackages.id })
+    .from(vendorPackages)
+    .innerJoin(vendorServices, eq(vendorPackages.serviceId, vendorServices.id))
+    .where(and(eq(vendorPackages.id, packageId), eq(vendorServices.vendorId, vendorId)));
+  return !!row;
+}
+
+/** Adds or edits a draft package. A changed price needs the vendor's Confirm tap again. */
+export async function savePackage(deps: OnboardingDeps, vendorId: string, input: PackageSave, source: "chat" | "ratecard" = "chat"): Promise<SaveResult & { packageId?: string }> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const p = await loadProfile(deps.db, vendorId);
+  const chip = input.category || p.categories[0];
+  if (!chip || !p.categories.includes(chip)) return after(deps, vendorId, before, { ok: false, reason: "Which of your services is this package for?" });
+  const { packageId, category: _c, ...rest } = input;
+  void _c;
+  const check = checkPackage(rest);
+  if (!check.ok) return after(deps, vendorId, before, check);
+  const pkg = check.value;
+  if (!packageId && p.packages.length >= 12) return after(deps, vendorId, before, { ok: false, reason: "That's plenty of packages for now. Edit one of them instead." });
+  const values = {
+    serviceId: await serviceFor(deps, vendorId, chip),
+    name: pkg.name,
+    tier: pkg.tier ?? null,
+    includes: pkg.includes ?? null,
+    priceRule: pkg.priceRule,
+    baseCents: pkg.baseCents ?? null,
+    capKids: pkg.capKids ?? null,
+    extraPerKidCents: pkg.extraPerKidCents ?? null,
+    rateCents: pkg.rateCents ?? null,
+    minHours: pkg.minHours ?? null,
+    extras: pkg.extras ?? null,
+    themeable: pkg.themeable ?? null,
+    leadTimeDays: pkg.leadTimeDays ?? null,
+    publicPriceCents: publicPriceCents(pkg),
+    source,
+    confirmedAt: null,
+  };
+  let id = packageId;
+  if (packageId) {
+    if (!(await ownPackage(deps, vendorId, packageId))) return after(deps, vendorId, before, { ok: false, reason: "I couldn't find that package." });
+    await deps.db.update(vendorPackages).set(values).where(eq(vendorPackages.id, packageId));
+  } else {
+    const [row] = await deps.db.insert(vendorPackages).values(values).returning({ id: vendorPackages.id });
+    id = row.id;
+  }
+  await deps.db.update(vendors).set({ onboardingFlags: sql`${vendors.onboardingFlags} - 'prices_done'` }).where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
+  return { ...(await after(deps, vendorId, before)), packageId: id };
+}
+
+/** The vendor's Confirm tap on a price: nothing is used until they say so. */
+export async function confirmPackage(deps: OnboardingDeps, vendorId: string, packageId: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await ownPackage(deps, vendorId, packageId))) return after(deps, vendorId, before, { ok: false, reason: "I couldn't find that package." });
+  await deps.db.update(vendorPackages).set({ confirmedAt: deps.clock.now() }).where(eq(vendorPackages.id, packageId));
+  return after(deps, vendorId, before);
+}
+
+export async function removePackage(deps: OnboardingDeps, vendorId: string, packageId: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (await ownPackage(deps, vendorId, packageId)) await deps.db.delete(vendorPackages).where(eq(vendorPackages.id, packageId));
+  return after(deps, vendorId, before);
+}
+
+// ---------- photos and documents ----------
+
+/** A work photo. The vendor ticks "my own work, OK to show clients" for every upload (hard rule 10). */
+export async function addPhoto(deps: OnboardingDeps, vendorId: string, input: { bytes: Uint8Array; ownWork: boolean }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!deps.media) throw new Error("no media store");
+  if (!input.ownWork) return after(deps, vendorId, before, { ok: false, reason: "Please tick that these are your own work and OK to show clients." });
+  if (input.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That photo is too big. Please try one under ${mb(deps.config)} MB.` });
+  const type = sniffType(input.bytes);
+  if (!type || !(PHOTO_TYPES as readonly string[]).includes(type)) return after(deps, vendorId, before, { ok: false, reason: "That file isn't a photo I can use. JPEG, PNG or HEIC work best." });
+  const p = await loadProfile(deps.db, vendorId);
+  if (p.photos.length >= MAX_PHOTOS) return after(deps, vendorId, before, { ok: false, reason: `That's ${MAX_PHOTOS} photos, plenty for now. Remove one to add another.` });
+  const sha256 = createHash("sha256").update(input.bytes).digest("hex");
+  if (p.photos.some((ph) => ph.sha256 === sha256)) return after(deps, vendorId, before, { ok: false, reason: "You've already added that photo." });
+  const path = `${vendorId}/photos/${randomUUID()}`;
+  await deps.media.put(path, input.bytes, type);
+  const tag = deps.model ? await tagPhoto(deps.model, { bytes: input.bytes, contentType: type, sha256, category: p.categories[0] ?? "" }) : null;
+  const now = deps.clock.now();
+  await deps.db.insert(portfolioItems).values({
+    vendorId,
+    storagePath: path,
+    contentType: type,
+    sha256,
+    source: "upload",
+    tags: tag ? { setup: tag.setup, kind: tag.place } : null,
+    confirmedOwnWorkAt: now,
+  });
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+export async function removePhoto(deps: OnboardingDeps, vendorId: string, photoId: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  await deps.db
+    .update(portfolioItems)
+    .set({ removedAt: deps.clock.now() })
+    .where(and(eq(portfolioItems.id, photoId), eq(portfolioItems.vendorId, vendorId), isNull(portfolioItems.removedAt)));
+  return after(deps, vendorId, before);
+}
+
+export async function addDocument(deps: OnboardingDeps, vendorId: string, input: { kind: DocumentKind; bytes: Uint8Array }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!deps.media) throw new Error("no media store");
+  if (input.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That file is too big. Please try one under ${mb(deps.config)} MB.` });
+  const type = sniffType(input.bytes);
+  if (!type) return after(deps, vendorId, before, { ok: false, reason: "That file type doesn't work. A photo or a PDF is best." });
+  const path = `${vendorId}/documents/${randomUUID()}`;
+  await deps.media.put(path, input.bytes, type);
+  await deps.db.insert(vendorDocuments).values({ vendorId, kind: input.kind, storagePath: path, contentType: type });
+  return after(deps, vendorId, before);
+}
+
+// ---------- taps ----------
+
+/** The 18+ tick and the WhatsApp OK (checkboxes, never typed). */
+export async function confirmTicks(deps: OnboardingDeps, vendorId: string, input: { age: boolean; whatsapp: boolean }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const now = deps.clock.now();
+  await deps.db
+    .update(vendors)
+    .set({
+      ageConfirmedAt: input.age ? now : null,
+      whatsappOptIn: input.whatsapp,
+      whatsappOptInAt: input.whatsapp ? now : null,
+    })
+    .where(eq(vendors.id, vendorId));
+  if (!input.age) return after(deps, vendorId, before, { ok: false, reason: `MastiPop partners need to be ${deps.config.vendor_p0.min_age} or older.` });
+  if (!input.whatsapp) return after(deps, vendorId, before, { ok: false, reason: "I send job offers on WhatsApp, so I need your OK for those alerts." });
+  return after(deps, vendorId, before);
+}
+
+/** "I agree": PROFILE_DRAFT → TERMS_ACCEPTED, which transition() allows only when P0 is complete. */
+export async function agreeTerms(deps: OnboardingDeps, vendorId: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const p = await loadProfile(deps.db, vendorId);
+  const missing = missingBeforeSubmit(p, deps.config).filter((i) => i !== "terms_accepted");
+  if (missing.length) return after(deps, vendorId, before, { ok: false, reason: `Before you agree, I still need ${MISSING_LABELS[missing[0]]}.` });
+  if (p.state === "PROFILE_DRAFT") {
+    const now = deps.clock.now();
+    await transition(deps.db, {
+      entity: "vendor",
+      id: vendorId,
+      to: "TERMS_ACCEPTED",
+      actor: "vendor",
+      expectedVersion: p.version,
+      reason: "tapped I agree",
+      payload: { terms_version: deps.config.vendor_onboarding.terms_version },
+      set: { termsAcceptedAt: now, termsVersion: deps.config.vendor_onboarding.terms_version },
+    });
+  }
+  return after(deps, vendorId, before);
+}
+
+export type SubmitResult = SaveResult & { report?: PrevettingReport };
+
+/** "Submit for review": Mia's pre-vetting report, then IN_REVIEW (or back to the draft with what's missing). */
+export async function submitForReview(deps: OnboardingDeps, vendorId: string): Promise<SubmitResult> {
+  const before = await stepNow(deps, vendorId);
+  let p = await loadProfile(deps.db, vendorId);
+  const missing = missingBeforeSubmit(p, deps.config);
+  if (missing.length) return after(deps, vendorId, before, { ok: false, reason: `I still need ${MISSING_LABELS[missing[0]]}.` });
+  if (p.state === "PROFILE_DRAFT" && p.termsAccepted) {
+    await transition(deps.db, { entity: "vendor", id: vendorId, to: "TERMS_ACCEPTED", actor: "vendor", expectedVersion: p.version, reason: "submitted again after edits" });
+    p = await loadProfile(deps.db, vendorId);
+  }
+  if (p.state !== "TERMS_ACCEPTED") return after(deps, vendorId, before, { ok: false, reason: "This profile has already been sent for review." });
+
+  const report = runPrevetting(p, deps.config);
+  await deps.db.insert(prevettingReports).values({ vendorId, checks: report.checks, overall: report.overall });
+  const pre = await transition(deps.db, { entity: "vendor", id: vendorId, to: "PRE_VETTED", actor: "mia", expectedVersion: p.version, reason: "pre-vetting report", payload: { overall: report.overall } });
+  const now = deps.clock.now();
+  if (report.overall === "not_yet") {
+    await transition(deps.db, { entity: "vendor", id: vendorId, to: "PROFILE_DRAFT", actor: "system", expectedVersion: pre.version, reason: "pre-vetting: not yet" });
+    const failed = report.checks.find((c) => c.result === "fail");
+    return { ...(await after(deps, vendorId, before, { ok: false, reason: `Not quite ready yet: ${failed?.evidence ?? "something is missing"}.` })), report };
+  }
+  await transition(deps.db, { entity: "vendor", id: vendorId, to: "IN_REVIEW", actor: "system", expectedVersion: pre.version, reason: `pre-vetting: ${report.overall}`, set: { submittedAt: now } });
+  await deps.db.insert(opsFlags).values({ kind: "vendor_review", entity: "vendor", entityId: vendorId, note: `New vendor to review (pre-vetting: ${report.overall})` });
+  await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_submit", props: { result: report.overall }, source: "server", at: now });
+  return { ...(await after(deps, vendorId, before)), report };
+}

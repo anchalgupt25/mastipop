@@ -10,6 +10,10 @@ export interface TransitionContext {
   jobOpen?: boolean;
   beforeLastCall?: boolean;
   hasComments?: boolean;
+  /** Vendor P0 items still missing before "I agree" (read from the vendor's rows). */
+  p0Missing?: string[];
+  /** The latest pre-vetting result (read from prevetting_reports). */
+  prevetting?: "pass" | "review" | "not_yet";
 }
 
 type Guard = (ctx: TransitionContext) => string | null; // returns a reason when blocked
@@ -42,10 +46,19 @@ export const machines = {
     ["STARTED"],
     [
       { from: "STARTED", to: "PROFILE_DRAFT" },
-      { from: "PROFILE_DRAFT", to: "TERMS_ACCEPTED", actors: VENDOR_TAP },
+      {
+        from: "PROFILE_DRAFT",
+        to: "TERMS_ACCEPTED",
+        actors: VENDOR_TAP,
+        guard: (c) => (c.p0Missing === undefined ? "p0_unknown" : c.p0Missing.length ? `p0_incomplete:${c.p0Missing[0]}` : null),
+      },
       { from: "TERMS_ACCEPTED", to: "PRE_VETTED", actors: ["mia", "system", "founder"] },
-      { from: "PRE_VETTED", to: "IN_REVIEW" },
-      { from: "PRE_VETTED", to: "PROFILE_DRAFT" },
+      {
+        from: "PRE_VETTED",
+        to: "IN_REVIEW",
+        guard: (c) => (c.prevetting === "pass" || c.prevetting === "review" ? null : "prevetting_not_passed"),
+      },
+      { from: "PRE_VETTED", to: "PROFILE_DRAFT", guard: (c) => (c.prevetting === "not_yet" ? null : "prevetting_passed") },
       { from: "IN_REVIEW", to: "APPROVED", actors: FOUNDER },
       { from: "IN_REVIEW", to: "NEEDS_INFO", actors: FOUNDER },
       { from: "IN_REVIEW", to: "DECLINED", actors: FOUNDER },

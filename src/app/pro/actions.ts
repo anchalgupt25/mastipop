@@ -1,0 +1,472 @@
+"use server";
+// Server actions for the vendor app (/vendor): onboarding with Mia (flow 05) and sign-in (flow 06).
+// Anyone can call a Server Action directly, so every input is checked here, and the vendor is always
+// the one in the session cookie, never an id from the browser.
+import { eq } from "drizzle-orm";
+import { cookies, headers } from "next/headers";
+import { config } from "@/config";
+import { vendors } from "@/db/schema";
+import { createVendorSession, endVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode, type CodeChannel } from "@/auth/vendor";
+import { resolveSendMode } from "@/adapters";
+import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
+import { logFunnel } from "@/intake/funnel";
+import { serverDb } from "@/server/db";
+import { serverSenders } from "@/server/senders";
+import { recordVendorMessage, vendorChatHistory, vendorChatTurn, vendorOpeningLine, onboardingDeps, type ChatMessage } from "@/server/vendor-onboarding";
+import { categoryLabel } from "@/vendor/categories";
+import {
+  addDocument,
+  addPhoto,
+  agreeTerms,
+  chooseSource,
+  confirmPackage,
+  confirmSpecialties,
+  confirmTicks,
+  createVendor,
+  getOnboarding,
+  markVerified,
+  removePackage,
+  removePhoto,
+  saveVendorField,
+  savePackage,
+  setFlag,
+  submitForReview,
+  type OnboardingState,
+  type PackageSave,
+  type SaveResult,
+  type SourceChoice,
+} from "@/vendor/onboarding";
+import { missingBeforeSubmit } from "@/vendor/p0";
+import type { DocumentKind } from "@/vendor/profile";
+import { describePrice } from "@/vendor/rate-card";
+import type { VendorStep } from "@/vendor/steps";
+import { termsSummary } from "@/vendor/terms";
+import { releaseTestVendor, testToolsOn } from "@/vendor/test-reset";
+
+const SESSION_COOKIE = "mp_vendor";
+const RETURNING_AFTER_MS = 30 * 60_000;
+
+export interface VendorView {
+  messages: ChatMessage[];
+  step: VendorStep;
+  nextMissing: string | null;
+  /** "Almost ready for jobs": share of the P0 items in place, 0 to 1. */
+  progress: number;
+  profile: {
+    state: string;
+    categories: { id: string; label: string }[];
+    specialties: Record<string, string[]>;
+    contactName: string | null;
+    businessName: string | null;
+    displayName: string | null;
+    bio: string | null;
+    city: string | null;
+    phoneMasked: string | null;
+    email: string | null;
+    serviceArea: { cities?: string[]; miles?: number } | null;
+    travelFeeRule: { free_cities?: string[]; free_miles?: number; fee_outside_cents?: number } | null;
+    weekends: { sat: boolean; sun: boolean } | null;
+    bakerPermit: string | null;
+    hasLink: boolean;
+  };
+  packages: { id: string; category: string; categoryLabel: string; name: string; includes: string | null; price: string; confirmed: boolean; priceRule: string; baseCents: number | null; capKids: number | null; extraPerKidCents: number | null; rateCents: number | null; minHours: number | null }[];
+  photos: { id: string; url: string }[];
+  terms: string[];
+  cities: string[];
+  code?: { channel: CodeChannel; to: string; shownAs: string };
+  /** Local dev builds only (never live): the code, shown on the page so testing doesn't need a phone. */
+  devCode?: string;
+  /** Local dev builds only: show the "Start over" button for repeat test runs. */
+  testTools?: boolean;
+  error?: string;
+  notice?: string;
+}
+
+const db = () => serverDb();
+const deps = () => onboardingDeps(db());
+const cookieOpts = () => ({ httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: config.auth.vendor_session_days * 86_400 });
+const showCodes = () => process.env.NODE_ENV === "development" && process.env.SEND_MODE !== "live";
+
+async function ip(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
+}
+
+function smsVerifier(): SmsVerifier | undefined {
+  if (resolveSendMode() !== "live") return undefined; // live only in a production build, like email
+  const e = process.env;
+  if (!e.TWILIO_ACCOUNT_SID || !e.TWILIO_API_KEY_SID || !e.TWILIO_API_KEY_SECRET || !e.TWILIO_VERIFY_SERVICE_SID) throw new Error("SEND_MODE=live needs the Twilio Verify keys (see .env.example)");
+  return twilioVerifier({ accountSid: e.TWILIO_ACCOUNT_SID, keySid: e.TWILIO_API_KEY_SID, keySecret: e.TWILIO_API_KEY_SECRET, serviceSid: e.TWILIO_VERIFY_SERVICE_SID });
+}
+
+const authDeps = () => ({ db: db(), clock: deps().clock, config, send: serverSenders(db()), sms: smsVerifier() });
+
+async function currentVendor(): Promise<string | null> {
+  return vendorFromSession({ db: db(), clock: deps().clock, config }, (await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+async function requireVendor(): Promise<string> {
+  const id = await currentVendor();
+  if (!id) throw new Error("Your session has ended. Please reload the page.");
+  return id;
+}
+
+async function startSession(vendorId: string) {
+  const jar = await cookies();
+  await endVendorSession({ db: db(), clock: deps().clock }, jar.get(SESSION_COOKIE)?.value);
+  const { token } = await createVendorSession({ db: db(), clock: deps().clock, config }, vendorId, (await headers()).get("user-agent") ?? undefined);
+  jar.set(SESSION_COOKIE, token, cookieOpts());
+}
+
+async function view(vendorId: string, state?: OnboardingState, extra: Partial<VendorView> = {}): Promise<VendorView> {
+  const s = state ?? (await getOnboarding(deps(), vendorId));
+  const p = s.profile;
+  const req = config.vendor_p0.requires.length + 1;
+  const missing = missingBeforeSubmit(p, config).length;
+  return {
+    messages: await vendorChatHistory(db(), vendorId),
+    step: s.step,
+    nextMissing: s.nextMissing,
+    progress: Math.max(0, Math.min(1, (req - missing) / req)),
+    profile: {
+      state: p.state,
+      categories: p.categories.map((id) => ({ id, label: categoryLabel(id) })),
+      specialties: p.specialties,
+      contactName: p.contactName,
+      businessName: p.businessName,
+      displayName: p.displayName,
+      bio: p.bio,
+      city: p.city,
+      phoneMasked: p.phone ? maskPhone(p.phone) : null,
+      email: p.email,
+      serviceArea: p.serviceArea,
+      travelFeeRule: p.travelFeeRule,
+      weekends: p.weekends,
+      bakerPermit: p.bakerPermit,
+      hasLink: p.hasLink,
+    },
+    packages: p.packages.map((k) => ({
+      id: k.id,
+      category: k.category,
+      categoryLabel: categoryLabel(k.category),
+      name: k.name,
+      includes: k.includes ?? null,
+      price: describePrice(k),
+      confirmed: k.confirmed,
+      priceRule: k.priceRule,
+      baseCents: k.baseCents ?? null,
+      capKids: k.capKids ?? null,
+      extraPerKidCents: k.extraPerKidCents ?? null,
+      rateCents: k.rateCents ?? null,
+      minHours: k.minHours ?? null,
+    })),
+    photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}` })),
+    terms: termsSummary(config),
+    cities: config.vendor_onboarding.service_area_cities,
+    ...(testToolsOn() ? { testTools: true } : {}),
+    ...extra,
+  };
+}
+
+/** After a widget saves: Mia acknowledges it and asks the next question (or the reason it was refused shows). */
+async function follow(vendorId: string, r: SaveResult, label: string, extra: Partial<VendorView> = {}): Promise<VendorView> {
+  if (!r.ok) return view(vendorId, r, { error: r.reason, ...extra });
+  try {
+    await vendorChatTurn(db(), vendorId, label);
+  } catch (err) {
+    console.error("vendor chat turn failed", err);
+    await recordVendorMessage(db(), vendorId, "me", label);
+    await recordVendorMessage(db(), vendorId, "mia", (await getOnboarding(deps(), vendorId)).step.question);
+  }
+  return view(vendorId, undefined, extra);
+}
+
+// ---------- open and chat ----------
+
+/** Open the vendor app: resume this device's profile, or start a new one. */
+export async function loadVendor(): Promise<VendorView> {
+  const existing = await currentVendor();
+  if (existing) {
+    const [v] = await db().select({ lastActiveAt: vendors.lastActiveAt }).from(vendors).where(eq(vendors.id, existing));
+    const s = await getOnboarding(deps(), existing);
+    if (v && Date.now() - v.lastActiveAt.getTime() > RETURNING_AFTER_MS) {
+      await recordVendorMessage(db(), existing, "mia", vendorOpeningLine(s, true));
+      await db().update(vendors).set({ lastActiveAt: new Date() }).where(eq(vendors.id, existing));
+    }
+    return view(existing, s);
+  }
+  const id = await createVendor(deps());
+  await startSession(id);
+  const s = await getOnboarding(deps(), id);
+  await recordVendorMessage(db(), id, "mia", vendorOpeningLine(s, false));
+  return view(id, s);
+}
+
+/** Test builds only: put this draft aside, free its phone and email, and start a brand-new sign-up. */
+export async function startOverAction(): Promise<VendorView> {
+  if (!testToolsOn()) throw new Error("Start over is only in test builds.");
+  const old = await currentVendor();
+  if (old) await releaseTestVendor(db(), old, await ip());
+  const id = await createVendor(deps());
+  await startSession(id);
+  const s = await getOnboarding(deps(), id);
+  await recordVendorMessage(db(), id, "mia", vendorOpeningLine(s, false));
+  return view(id, s);
+}
+
+export async function sendVendorMessage(text: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const clean = String(text ?? "").trim().slice(0, 1000);
+  if (!clean) return view(id);
+  try {
+    await vendorChatTurn(db(), id, clean);
+    return view(id);
+  } catch (err) {
+    console.error("vendor chat turn failed", err);
+    return view(id, undefined, { error: "Mia couldn't answer just now. Please try again in a moment." });
+  }
+}
+
+// ---------- answers ----------
+
+export async function saveAnswers(answers: { field: string; value: unknown }[], label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  let last: SaveResult | undefined;
+  for (const a of (answers ?? []).slice(0, 6)) {
+    last = await saveVendorField(deps(), id, String(a.field), a.value);
+    if (!last.ok) break;
+  }
+  if (!last) return view(id);
+  return follow(id, last, String(label).slice(0, 300));
+}
+
+/** Step 1: they tap Continue on what they bring to a party (Mia may have pre-picked some from their story). */
+export async function confirmCategoriesAction(chips: string[], label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await saveVendorField(deps(), id, "categories", (chips ?? []).map(String).slice(0, 8));
+  if (!r.ok) return view(id, r, { error: r.reason });
+  return follow(id, await setFlag(deps(), id, "categories_ok"), String(label).slice(0, 300));
+}
+
+/** Step 1b: Continue (or Not sure yet) on what they've done for one kind of work. */
+export async function confirmSpecialtiesAction(chip: string, picked: string[], wantToTry: string[], label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const clean = (xs: string[]) => (xs ?? []).map(String).slice(0, 15);
+  return follow(id, await confirmSpecialties(deps(), id, String(chip), clean(picked), clean(wantToTry)), String(label).slice(0, 300));
+}
+
+/** Step 4: the profile card, then "Looks good". */
+export async function saveProfileAction(input: { displayName: string; businessName: string; bio: string }): Promise<VendorView> {
+  const id = await requireVendor();
+  const answers: [string, unknown][] = [
+    ["display_name", String(input.displayName ?? "").trim()],
+    ["business_name", String(input.businessName ?? "").trim() || null],
+    ["bio", String(input.bio ?? "").trim()],
+  ];
+  for (const [field, value] of answers) {
+    const r = await saveVendorField(deps(), id, field, value);
+    if (!r.ok) return view(id, r, { error: r.reason });
+  }
+  return follow(id, await setFlag(deps(), id, "profile_ok"), "My profile looks good.");
+}
+
+export async function pickSource(choice: SourceChoice, link?: string): Promise<VendorView> {
+  const id = await requireVendor();
+  if (!["link", "photos", "chat"].includes(choice)) return view(id);
+  const r = await chooseSource(deps(), id, { choice, link: String(link ?? "").slice(0, 300) });
+  const label = choice === "link" ? String(link).slice(0, 300) : choice === "photos" ? "I'll add a few photos." : "I'll just tell you.";
+  return follow(id, r, label);
+}
+
+export async function uploadRateCard(form: FormData): Promise<VendorView> {
+  const id = await requireVendor();
+  const file = form.get("file");
+  if (!(file instanceof File)) return view(id, undefined, { error: "Please choose a photo or PDF of your rate card." });
+  const r = await chooseSource(deps(), id, { choice: "ratecard", file: { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name } });
+  return follow(id, r, "Here's my rate card.", r.ok ? { notice: "Saved. The MastiPop team will read it; meanwhile, let's keep going." } : {});
+}
+
+export async function markDone(flag: "profile_ok" | "prices_done" | "photos_skipped", label: string): Promise<VendorView> {
+  const id = await requireVendor();
+  if (!["profile_ok", "prices_done", "photos_skipped"].includes(flag)) return view(id);
+  return follow(id, await setFlag(deps(), id, flag), String(label).slice(0, 200));
+}
+
+// ---------- codes ----------
+
+const SEND_ERRORS: Record<string, string> = {
+  invalid_destination: "That doesn't look right. Please check it and try again.",
+  rate_limited: "That's a lot of codes in a short time. Please wait a bit and try again.",
+};
+
+export async function sendCode(channel: CodeChannel, to: string): Promise<VendorView> {
+  const id = await requireVendor();
+  if (channel !== "sms" && channel !== "email") return view(id);
+  const r = await sendVendorCode(authDeps(), { channel, to, ip: await ip(), purpose: "verify", vendorId: id });
+  if (r.status === "locked") return view(id, undefined, { error: `Too many tries. Please wait ${r.minutes} minutes and try again.` });
+  if (r.status !== "sent") return view(id, undefined, { error: SEND_ERRORS[r.status] });
+  await logFunnel(db(), { sessionId: id, event: "otp_sent", props: { channel }, source: "server" });
+  const shownAs = channel === "sms" ? maskPhone(r.destination) : r.destination;
+  return view(id, undefined, { code: { channel, to: r.destination, shownAs }, ...(showCodes() && r.logCode ? { devCode: r.logCode } : {}) });
+}
+
+export async function verifyCode(channel: CodeChannel, to: string, code: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const destination = normaliseDestination(channel, to);
+  if (!destination) return view(id, undefined, { error: "Please ask for a new code." });
+  const pending = { code: { channel, to: destination, shownAs: channel === "sms" ? maskPhone(destination) : destination } };
+  const r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  if (r.status !== "verified") {
+    await logFunnel(db(), { sessionId: id, event: "otp_failed", props: { channel, result: r.status }, source: "server" });
+    const error =
+      r.status === "locked"
+        ? `Too many wrong codes. Please wait ${r.minutes} minutes and try again.`
+        : r.status === "expired"
+          ? "That code has expired. Tap Resend for a new one."
+          : "That code isn't right. Please check it and try again.";
+    return view(id, undefined, { ...pending, error });
+  }
+  await logFunnel(db(), { sessionId: id, event: "otp_verified", props: { channel }, source: "server" });
+  if (r.vendorId && r.vendorId !== id) {
+    if (channel === "email") return view(id, undefined, { error: "That email is already on another MastiPop profile. Please use a different one." });
+    // This number already has a profile: carry on with that one.
+    await startSession(r.vendorId);
+    await recordVendorMessage(db(), r.vendorId, "mia", vendorOpeningLine(await getOnboarding(deps(), r.vendorId), true));
+    return view(r.vendorId, undefined, { notice: "You already have a MastiPop profile, so I've opened it." });
+  }
+  const saved = await markVerified(deps(), id, channel, destination);
+  return follow(id, saved, channel === "sms" ? "I confirmed my number." : "I confirmed my email.");
+}
+
+// ---------- rate card ----------
+
+export async function savePackageAction(pkg: PackageSave): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await savePackage(deps(), id, pkg);
+  return view(id, r, r.ok ? {} : { error: r.reason });
+}
+
+export async function confirmPackageAction(packageId: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await confirmPackage(deps(), id, String(packageId));
+  return view(id, r, r.ok ? {} : { error: r.reason });
+}
+
+export async function removePackageAction(packageId: string): Promise<VendorView> {
+  const id = await requireVendor();
+  return view(id, await removePackage(deps(), id, String(packageId)));
+}
+
+// ---------- photos and documents ----------
+
+export async function uploadPhotos(form: FormData): Promise<VendorView> {
+  const id = await requireVendor();
+  const files = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+  const ownWork = form.get("own_work") === "on";
+  if (!files.length) return view(id, undefined, { error: "Please choose at least one photo." });
+  let last: SaveResult | undefined;
+  const errors: string[] = [];
+  for (const f of files.slice(0, 12)) {
+    last = await addPhoto(deps(), id, { bytes: new Uint8Array(await f.arrayBuffer()), ownWork });
+    if (!last.ok) errors.push(last.reason);
+    if (!ownWork) break;
+  }
+  const before = last!;
+  if (errors.length && !before.ok && errors.length === files.length) return view(id, before, { error: errors[0] });
+  // Only nudge Mia once the photo step is done; otherwise just show the photos.
+  if (before.step.id !== "5") return follow(id, { ...before, ok: true }, `I added ${files.length} photo${files.length > 1 ? "s" : ""}.`, errors.length ? { error: errors[0] } : {});
+  return view(id, before, errors.length ? { error: errors[0] } : {});
+}
+
+export async function removePhotoAction(photoId: string): Promise<VendorView> {
+  const id = await requireVendor();
+  return view(id, await removePhoto(deps(), id, String(photoId)));
+}
+
+export async function uploadDocument(form: FormData): Promise<VendorView> {
+  const id = await requireVendor();
+  const kind = String(form.get("kind")) as DocumentKind;
+  const file = form.get("file");
+  if (!["cfo_class_a", "cfo_class_b", "retail_permit", "insurance"].includes(kind) || !(file instanceof File)) return view(id, undefined, { error: "Please choose a photo or PDF." });
+  const r = await addDocument(deps(), id, { kind, bytes: new Uint8Array(await file.arrayBuffer()) });
+  return follow(id, r, kind === "insurance" ? "I added my insurance certificate." : "I added a photo of my permit.");
+}
+
+// ---------- taps ----------
+
+export async function confirmTicksAction(age: boolean, whatsapp: boolean): Promise<VendorView> {
+  const id = await requireVendor();
+  return follow(id, await confirmTicks(deps(), id, { age: age === true, whatsapp: whatsapp === true }), "Done: I'm 18 or older, and WhatsApp alerts are fine.");
+}
+
+export async function agreeAction(): Promise<VendorView> {
+  const id = await requireVendor();
+  return follow(id, await agreeTerms(deps(), id), "I agree to the partner terms.");
+}
+
+export async function submitAction(): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await submitForReview(deps(), id);
+  if (!r.ok) return view(id, r, { error: r.reason });
+  await recordVendorMessage(db(), id, "me", "Submit for review.");
+  await recordVendorMessage(db(), id, "mia", r.step.question);
+  return view(id, r);
+}
+
+// ---------- sign-in (flow 06) ----------
+
+export interface SignInView {
+  stage: "contact" | "code";
+  contact?: string;
+  channel?: CodeChannel;
+  shownAs?: string;
+  devCode?: string;
+  error?: string;
+  done?: boolean;
+}
+
+function channelFor(contact: string): CodeChannel {
+  return contact.includes("@") ? "email" : "sms";
+}
+
+export async function startSignIn(contact: string): Promise<SignInView> {
+  const raw = String(contact ?? "").trim().slice(0, 200);
+  const channel = channelFor(raw);
+  const r = await sendVendorCode(authDeps(), { channel, to: raw, ip: await ip(), purpose: "signin" });
+  if (r.status === "invalid_destination") return { stage: "contact", contact: raw, error: "Please enter a mobile number or an email address." };
+  if (r.status === "rate_limited") return { stage: "contact", contact: raw, error: SEND_ERRORS.rate_limited };
+  if (r.status === "locked") return { stage: "contact", contact: raw, error: `Too many tries. Please wait ${r.minutes} minutes and try again.` };
+  return {
+    stage: "code",
+    contact: r.destination,
+    channel,
+    shownAs: channel === "sms" ? maskPhone(r.destination) : r.destination,
+    ...(showCodes() && r.logCode ? { devCode: r.logCode } : {}),
+  };
+}
+
+export async function finishSignIn(contact: string, code: string): Promise<SignInView> {
+  const channel = channelFor(String(contact));
+  const destination = normaliseDestination(channel, String(contact)) ?? "";
+  const shownAs = channel === "sms" ? maskPhone(destination) : destination;
+  const r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  if (r.status === "locked") return { stage: "code", contact: destination, channel, shownAs, error: `Too many wrong codes. Please wait ${r.minutes} minutes and try again.` };
+  if (r.status === "expired") return { stage: "code", contact: destination, channel, shownAs, error: "That code has expired. Tap Resend for a new one." };
+  if (r.status !== "verified") return { stage: "code", contact: destination, channel, shownAs, error: "That code isn't right. Please check it and try again." };
+  // No account yet: the code proved the number or email, so a new profile starts with it confirmed.
+  let vendorId = r.vendorId;
+  if (!vendorId) {
+    vendorId = await createVendor(deps());
+    await markVerified(deps(), vendorId, channel, destination);
+    await recordVendorMessage(db(), vendorId, "mia", (await getOnboarding(deps(), vendorId)).step.question);
+  }
+  await startSession(vendorId);
+  await logFunnel(db(), { sessionId: vendorId, event: "otp_verified", props: { channel }, source: "server" });
+  return { stage: "code", done: true };
+}
+
+export async function signOut(): Promise<void> {
+  const jar = await cookies();
+  await endVendorSession({ db: db(), clock: deps().clock }, jar.get(SESSION_COOKIE)?.value);
+  jar.delete(SESSION_COOKIE);
+}

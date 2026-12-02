@@ -304,6 +304,6 @@ export async function verifyGateCode(email: string, code: string): Promise<PlanV
 
 async function finishGate(state: IntakeState): Promise<PlanView> {
   await completeIntake(deps(), state.sessionId);
-  await recordMessage(serverDb(), state.sessionId, "mia", "Thank you. Your package is being prepared from real vendor rate cards. I'll email you as soon as it's ready.");
+  await recordMessage(serverDb(), state.sessionId, "mia", "Thank you. Your package is being prepared from real price lists from our pros. I'll email you as soon as it's ready.");
   return view(await getIntake(deps(), state.sessionId), { gate: "done" });
 }

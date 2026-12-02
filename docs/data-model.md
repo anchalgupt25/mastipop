@@ -17,19 +17,20 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 |---|---|
 | `waitlist` | kind (host · vendor), name, email (unique per kind, any capitals), phone? (required for vendors, stored +1…), city, city_other?, party_month?, business_name?, vendor_categories[]?, link?, source (qr · social · direct), utm, consent_marketing, created_at |
 | `hosts` | name, email, email_verified_at, phone?, zip, referred_by, second_decision_maker {name, phone}? |
-| `vendors` | legal_name, display_name, business_name?, phone, phone_verified_at, email, email_verified_at, home_zip, service_area {miles? cities[]}, years, works_from (home · shop), languages[], age_confirmed_at, whatsapp_opt_in_at, terms_accepted_at, terms_version, onboarding_state, reliability_score, response_speed, zelle_contact?, zelle_qr_path?, baker_permit (cfo_class_a · cfo_class_b · retail_permit · none)?, id_checked_at?, id_checked_by?, partner_rate_note? |
-| `vendor_sources` | vendor, kind (instagram · facebook · website · ratecard · photos · chat), url_or_file, read_at, extracted_json, status |
-| `auth_devices` | user_kind, user_id, device_fingerprint, last_seen_at, expires_at |
+| `vendors` | legal_name, display_name, business_name?, phone, phone_verified_at, email, email_verified_at, home_zip, service_area {miles? cities[]}, years, works_from (home · shop), languages[], age_confirmed_at, whatsapp_opt_in_at, terms_accepted_at, terms_version, onboarding_state, reliability_score, response_speed, zelle_contact?, zelle_qr_path?, baker_permit (cfo_class_a · cfo_class_b · retail_permit · none)?, id_checked_at?, id_checked_by?, partner_rate_note?, contact_name, city, bio, categories[] (chip ids), travel_fee_rule {free_cities?, free_miles?, fee_outside_cents?, note?}, weekends {sat, sun}, whatsapp_opt_in, category_answers {cosmetic_grade?, borax_free?, rents_jumpers?, return_gift?}, source_choice, onboarding_flags, waitlisted_at?, submitted_at?, last_active_at, story (their words from step 0; '' = skipped), motivations[] (step 0b) |
+| `vendor_sources` | vendor, kind (instagram · facebook · website · ratecard · photos · chat), url_or_file, read_at, extracted_json, owner_checked_at, owner_checked_by (the founder confirmed the page is theirs), status (queued · read · failed · not_needed) |
+| `vendor_codes` | channel (sms · email), destination, purpose (signin · verify), vendor?, code_hash? (null when Twilio Verify holds the code), ip, expires_at, attempts, locked_until, consumed_at, invalidated_at |
+| `auth_devices` | user_kind, user_id, token_hash, device_fingerprint, last_seen_at, expires_at, revoked_at |
 | `deeplink_tokens` | user_id, job_id?, token_hash, expires_at, used_at |
 
 ### Supply
 | Table | Key fields |
 |---|---|
-| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, status (draft · confirmed · new_needs_trial), return_gift {made_to_theme bool, generic bool, min_qty, lead_days, name_tags bool, packed_per_kid bool, delivers_to_venue bool, delivery_zips[], delivery_fee_cents}? |
-| `vendor_packages` | service, name, price_rule (flat · tiered · per_head · hourly), base_cents, cap_kids?, extra_per_kid_cents?, rate_cents?, min_hours?, public_price_cents?, look_defining bool |
+| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, specialties[] (what they've done for this kind of work: `SPECIALTIES` ids or their own words; null = not asked yet, [] = not sure yet), status (draft · confirmed · new_needs_trial), return_gift {made_to_theme bool, generic bool, min_qty, lead_days, name_tags bool, packed_per_kid bool, delivers_to_venue bool, delivery_zips[], delivery_fee_cents}? |
+| `vendor_packages` | service, name, tier?, includes?, price_rule (flat · tiered · per_head · hourly), base_cents, cap_kids?, extra_per_kid_cents?, rate_cents?, min_hours?, public_price_cents?, extras?, themeable?, lead_time_days?, look_defining bool, source (chat · ratecard · import · ops), confirmed_at? (the vendor's Confirm tap) |
 | `add_ons` | package, label, delta_cents (±), direction (up · down) |
 | `market_averages` | service_key, avg_cents, sample_size, updated_at (no longer sets commission; used for the founder's price review and as a fallback for budget options) |
-| `portfolio_items` | vendor, service, storage_path, source (upload · import · live_capture), tags {themes[], colours[], elements[]}, quality_score 1–5, reverse_search {status, matches[]}, faces_blurred bool, confirmed_own_work_at |
+| `portfolio_items` | vendor, service, storage_path, source (upload · import · live_capture), tags {themes[], colours[], elements[]}, quality_score 1–5, reverse_search {status, matches[]}, faces_blurred bool, confirmed_own_work_at, content_type, sha256, removed_at? |
 | `vendor_calendar` | vendor, date, availability (open · busy · partial), capacity, source (app · calendar · founder) |
 | `vendor_documents` | vendor, kind (cfo_class_a · cfo_class_b · retail_permit · insurance · other), file, valid_until, verified_by? |
 | `prevetting_reports` | vendor, checks[] {name, result pass·flag·fail, evidence}, overall (pass · review · not_yet), created_at |
@@ -78,7 +79,7 @@ Allowed transitions are listed explicitly. Anything not listed is rejected. Each
 stateDiagram-v2
   [*] --> STARTED
   STARTED --> PROFILE_DRAFT: first answer saved
-  PROFILE_DRAFT --> TERMS_ACCEPTED: P0 complete + tap I agree
+  PROFILE_DRAFT --> TERMS_ACCEPTED: P0 complete + tap I agree (transition() reads P0 from the rows)
   TERMS_ACCEPTED --> PRE_VETTED: Mia report (pass/review/not_yet)
   PRE_VETTED --> IN_REVIEW: pass or review
   PRE_VETTED --> PROFILE_DRAFT: not_yet (missing items)

@@ -108,7 +108,7 @@ function handlersFor(db: Database, state: IntakeState): HostToolHandlers {
     },
     get_package_estimate: async () => ({
       available: false,
-      message: "Prices come with the package, built from real vendor rate cards. I'll show you the full price there.",
+      message: "Prices come with the package, built from real price lists from our pros. I'll show you the full price there.",
     }),
     escalate_to_ops: async ({ reason, summary }) => {
       await flagForOps(db, state.bookingId, "mia_escalation", `${reason}: ${summary ?? ""}`);
@@ -141,7 +141,7 @@ export async function chatTurn(db: Database, sessionId: string, userText: string
 
 export function openingLine(state: { hostName: string | null; brief: Brief }): string {
   const hi = state.hostName ? `Hi ${state.hostName.split(/\s+/)[0]}, I'm Mia.` : "Hi, I'm Mia.";
-  return `${hi} I'll help you plan the party, one question at a time, and then put together one package from vetted local vendors. First: is your venue booked?`;
+  return `${hi} I'll help you plan the party, one question at a time, and then put together one package from vetted local pros. First: is your venue booked?`;
 }
 
 export interface ActivityCard {

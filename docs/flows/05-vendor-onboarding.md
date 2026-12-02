@@ -1,10 +1,12 @@
-# 05 · Vendor onboarding chat
+# 05 · Pro onboarding chat (vendors; people read "MastiPop Pros")
 
 > Status: DRAFT from the vendor prototype (v11, chat-first start) and Vision doc §Vendor onboarding flow. Prototype: MastiPop Vendor Prototype.
 
 **Goal:** A vendor goes from "just opened the link" to a profile ready for approval, in one friendly conversation with Mia. **One question at a time; any one source is enough to move on.**
 
 ## Principles
+- **The people who book are "clients"** (Nov 20): parties include bridal showers and corporate events, so nothing a pro reads says parents or families.
+- **Warm, never transactional (founder, Nov 20).** This is a conversation between Mia and a fellow party person, not a form. MastiPop needs pros more than they need us, so every line should make them glad they're signing up: ask about their work before anything else, respond to the specifics with real appreciation, and never say "required", "mandatory" or "complete this step". Every question can be answered in their own words; chips are shortcuts.
 - Never show a list of everything that's needed. Show only the next thing.
 - Import before asking: if the vendor shares a link or a file, Mia drafts services, prices and portfolio from it, and the vendor confirms or edits each item.
 - Cheap checks first: pre-vetting runs before anything sensitive.
@@ -14,28 +16,35 @@
 ## Conversation
 | # | Mia | Vendor can answer with | Saved to |
 |---|---|---|---|
-| 1 | "Hi! I'm Mia from MastiPop. I bring party jobs to vendors near you, and you only take the ones you want. Joining is free. What do you do?" | chips (Decor · Balloons · Slime and crafts · Face painting · Photography · Cakes · Return gifts · Rentals) or free text ("balloon decor") | `vendor_services` drafts |
-| 2 | "Lovely! Where can I see your work? Any one is enough: your Instagram, Facebook page or website. Paste it below, or pick one of these." | link · **Send my rate card** · **Add a few photos** · **I'll just tell you** | `vendor_sources` |
+| 0 | "Hi, I'm Mia from MastiPop, and I'm so glad you're here. We plan parties all around the Bay Area, from kids' birthdays to bridal and baby showers and corporate events, and we'd love to have talented pros like you bringing them to life. How long have you been making parties special?" | a tap: Just getting started · 1 to 3 years · 3 to 10 years · More than 10 years. Typing is welcome but never required; a line about their work becomes their story (it starts their bio). | vendors.experience, story, bio |
+| 0b | "What would make partnering with MastiPop worth it for you? Pick anything that matters, so I know what to look out for." | chips (More bookings · Filling quieter weeks · Bigger, more creative parties · Less back-and-forth with clients · Getting paid on time · Reaching new clients and areas · Steady, reliable income) or their own words. Never promised back to them. | vendors.motivations |
+| 1 | "Where does your expertise lie? Pick every area you work in, and next I'd love to hear what you've done in each." Areas Mia heard are pre-ticked; **Continue** is the tap. | areas: Decoration · Activities and games · Photo and video · Cakes and desserts · Return gifts · Rentals | `vendor_services` drafts (one per area), flag categories_ok |
+| 1b | One area at a time, going deeper. Decoration: "Decoration covers so much, so tell me about your style. Is it mostly balloons, flowers, or a mix? Have you done bigger setups too, like a full venue, a mandap or a stage?" Activities: "Which activities and games have kids loved with you?" | **What you've done** chips (`SPECIALTIES` in `src/vendor/categories.ts`; decoration: balloon garlands, walls, bouquets, flowers, mixed, backdrops, full venue, entrance boards, centrepieces, cake table, mandap and stage, draping and lights, props; activities: slime, crafts, painting, face painting, henna, glitter tattoos, games and hosting, magic, shows, music and dance, balloon twisting, characters), then **Anything you'd love to try?** from the rest, their own words, or **Not sure yet** | vendor_services.specialties, want_to_try |
+| 1c | Once: "And which kinds of events have you done? We plan all sorts of parties across the Bay Area, so this helps me bring you the ones you'll enjoy." | Kids' birthdays · Baby showers · Bridal showers · Indian festivals · Pujas and griha pravesh · Mehndi, sangeet and haldi · Weddings · Corporate events · School and community events, or their words | vendors.events_done |
+| 2 | "I'd love to see your work. Where can I find it? Your Instagram, Facebook page or website is perfect. Paste it below, or pick one of these." | link · **Send my rate card** · **Add a few photos** · **I'll just tell you** | `vendor_sources` |
 | 2a | (link or file) "Thanks! Give me a few seconds to look." → reading screen → draft profile | review and edit | services, packages, portfolio |
 | 2b | (I'll just tell you) "What's your name, and your business name if you have one?" → "Which city do you work from?" | text | vendors |
 | 3 | "I found this contact {where}. I'll send a code there to confirm it's you." (or asks for phone/email) | phone or email → code | phone/email verified |
 | 4 | "Here's what I found {from}. Everything is editable, and nothing goes live until you say so." | edit business, display name, area, bio | vendors |
-| 5 | Photos: "I picked these {from}. Remove or add any. I blur children's faces automatically." Minimum 3. If they look too alike to show your range, Mia asks for a few more and says what kind ("an outdoor setup", "a backdrop"). | tap to remove or add | portfolio_items |
-| 6 | Prices: "I found some of your prices. Fill in what's missing; a rough price is fine." If there's no rate card, Mia builds one: "What do you usually charge for a 2-hour kids' party?" | per package: name, includes, price | vendor_packages |
+| 5 | Photos: "I picked these {from}. Remove or add any." Minimum 3, each with the tick "These are photos of my own work, and MastiPop may show them to clients." (The "I blur children's faces automatically" line is dropped until blurring exists; decisions.md, Nov 18.) If they look too alike to show your range, Mia asks for a few more and says what kind ("an outdoor setup", "a backdrop"). | tap to remove or add | portfolio_items |
+| 6 | Prices, one area at a time, in that area's words (`src/vendor/pricing.ts`). Decor: setups at one price ("What does one of your setups usually cost?"). Activities: per kid, a price for a group then per extra kid, or by the hour. Photo and video: by the hour or for the event. Cakes: one price. Return gifts: per gift. Rentals: for the party or by the hour. Once an area has a confirmed price, Mia moves to the next ("Now for your activities and games…"). If there's a rate card: "I found some of your prices. Fill in what's missing; a rough price is fine." | per item: area, name, includes, price rule, price | vendor_packages (same rate-card shape for every area) |
 | 7 | Where and when: travel radius, open weekends | chips | service_area, vendor_calendar |
 | 8 | P0 extras not yet captured: full legal name (private), email if only the phone was verified, "I'm 18+", WhatsApp alerts opt-in | short questions and checkboxes | vendors |
-| 8a | Bakers only: "Which permit do you have?" CFO Class A · CFO Class B · Retail or commercial kitchen permit · None yet, then a photo of it. Class A: "In the pilot, families pay you directly for cake, and you confirm in the app when it arrives." None: "I'll need a permit before I can send you cake jobs. I'll save your profile." | chips + photo | vendors.baker_permit, vendor_documents |
+| 8a | Bakers only: "Which permit do you have?" CFO Class A · CFO Class B · Retail or commercial kitchen permit · None yet, then a photo of it. Class A: "In the pilot, clients pay you directly for cake, and you confirm in the app when it arrives." None: "I'll need a permit before I can send you cake jobs. I'll save your profile." | chips + photo | vendors.baker_permit, vendor_documents |
 | 9 | Terms in plain words (10% commission taken from your price; 20% paid 24 h after booking, 80% after your setup photo on party day; reply time; no direct deals), then **I agree** | tap | terms_accepted_at, terms_version |
-| 10 | "How parents see you" preview, then **Submit for review** | tap | → PRE_VETTED → IN_REVIEW |
+| 10 | "How clients see you" preview, then **Submit for review** | tap | → PRE_VETTED → IN_REVIEW |
 | 11 | After founder approval: "You're live! I'll message you when a party fits. Tip: {one tip}." | — | APPROVED |
 
 The progress indicator is **one line**, "Almost ready for jobs", with a thin bar. No "Step 1 of 5" counter (founder feedback).
 
 ## Category-specific asks (only when relevant)
-Bakers: permit type (step 8a), and which cake types. Return-gift makers (added Nov 12, 2026): theme-made to order (yes/no) and generic packs (yes/no); price per gift at each tier they offer; minimum order (number of gifts); lead time in days; personalised name tags (yes/no, extra cost); packed per kid (yes/no); delivery to the venue on party day (yes, with area and fee, or pickup only). Jumpers: liability insurance certificate. Face paint: cosmetic-grade paints (yes/no). Slime: borax-free (yes/no).
+Safety asks follow what they've done at step 1b: face painting → cosmetic-grade paints; slime → borax-free; bounce houses → liability insurance (a rentals pro who hasn't said asks "Do you rent out jumpers?"). Bakers: permit type (step 8a). Return-gift makers (added Nov 12, 2026): theme-made to order (yes/no) and generic packs (yes/no); price per gift at each tier they offer; minimum order (number of gifts); lead time in days; personalised name tags (yes/no, extra cost); packed per kid (yes/no); delivery to the venue on party day (yes, with area and fee, or pickup only). Jumpers: liability insurance certificate. Face paint: cosmetic-grade paints (yes/no). Slime: borax-free (yes/no).
 
 ## Acceptance criteria
-- Given a new vendor, then the first screen shows one question and a composer, never a checklist of sources.
+- Given a new pro, then the first screen is a warm welcome and one question about the parties they love, never a checklist.
+- Given their story, then it starts their bio, and kinds of work Mia picked from it wait for their tap at step 1.
+- Given decor (or any kind with a list), then Mia asks what they've done for that kind before moving on; "Not sure yet" is fine.
+- No question says "vendor" or uses more than one exclamation mark.
 - Given "@petalandpop" typed at step 1 or 2, then it's treated as an Instagram source and the read starts.
 - Given a website link, then Mia's draft shows only items found on the page, each marked "Found on your website" and editable; nothing is published without the vendor's confirmation.
 - Given no link, photos or rate card, then the "I'll just tell you" path completes P0 by conversation alone.
@@ -46,12 +55,13 @@ Bakers: permit type (step 8a), and which cake types. Return-gift makers (added N
 - Given a return-gift maker, then minimum order, lead time and venue delivery are asked before Submit; a maker who can't deliver to the venue can finish the profile but is offered only parties where the host chose pickup (none in the alpha).
 - Given a baker with no permit, then they can finish the profile but are never offered a cake job.
 - Given 3 photos of the same setup, then Mia asks for more before Submit.
-- The founder's ID check is recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
+- The founder's first check is that the page they shared is theirs: the pre-vetting report lists `page_owner` first, with the link, the name they gave and whether the handle looks like it. The founder records it in `/ops` (`vendor_sources.owner_checked_at`). Mia never says a page is verified.
+- The founder's ID check comes second, recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
 
 ## Edge cases
 - Instagram is private or can't be read: Mia asks for 3 screenshots instead.
 - Photos found elsewhere online: no accusation; Mia asks, "Is this one yours? If it's inspiration, I'll leave it out."
-- Outside the launch area: "We're starting in the South Bay. I'll save your profile and message you when we open near you." → waitlisted.
+- Outside the launch area: "We're starting in the South Bay, so we're not near you just yet. I'll save your profile and message you as soon as we open in your area." → waitlisted.
 
 ## Events
 `vonb_start`, `vonb_source {kind}`, `vonb_step {n}`, `vonb_drop {last_step}`, `vonb_submit`, `vonb_approved`.

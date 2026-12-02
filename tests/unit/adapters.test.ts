@@ -47,9 +47,11 @@ describe("fake senders", () => {
     expect(outbox.items[0]).toMatchObject({ channel: "email", mode: "live" });
   });
 
-  it("SMS and WhatsApp stay off in live mode until their slices", async () => {
-    const send = createSenders({ mode: "live", outbox: new MemoryOutbox(), liveEmail: async () => {} });
-    await expect(send.sms({ to: "+15550100", template: "otp", body: "x" })).rejects.toThrow(/slice 2/);
+  it("plain SMS is held, not sent, in live mode (no texting registration yet); WhatsApp is off until slice 4", async () => {
+    const outbox = new MemoryOutbox();
+    const send = createSenders({ mode: "live", outbox, liveEmail: async () => {} });
+    await send.sms({ to: "+15550100", template: "vendor_onboarding_reminder", body: "x" });
+    expect(outbox.items[0]).toMatchObject({ channel: "sms", mode: "log", template: "vendor_onboarding_reminder" });
     await expect(send.whatsapp({ to: "+15550100", template: "job_offer", body: "x" })).rejects.toThrow(/slice 4/);
   });
 

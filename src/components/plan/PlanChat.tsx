@@ -659,7 +659,7 @@ function ActivityIdeas({ cards, busy, save, skip }: { cards: PlanView["activitie
       key: c.id ?? c.name,
       pick: { name: c.name, source: c.fit === "mia" ? ("mia" as const) : ("list" as const), ...(c.id ? { id: c.id } : {}) },
       desc: c.description,
-      tag: c.fit === "mia" ? "Mia's idea, we'll check with vendors" : c.fit === "theme" ? "Fits your theme" : c.themeable ? "Can match your theme" : undefined,
+      tag: c.fit === "mia" ? "Mia's idea, we'll check with our pros" : c.fit === "theme" ? "Fits your theme" : c.themeable ? "Can match your theme" : undefined,
     })),
     ...owned.map((name) => ({ key: `own:${name}`, pick: { name, source: "host" as const }, tag: "Your idea" })),
   ];
@@ -1015,7 +1015,7 @@ function Done() {
   return (
     <div className="done-card" role="status">
       <h2>Your package is being prepared</h2>
-      <p>Mia is putting together one package from real vendor rate cards. We&apos;ll email you as soon as it&apos;s ready.</p>
+      <p>Mia is putting together one package from real price lists from our pros. We&apos;ll email you as soon as it&apos;s ready.</p>
       <p>
         <a className="linkish" href="/plan?new=1">
           Plan another party

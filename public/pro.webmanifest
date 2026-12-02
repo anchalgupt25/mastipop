@@ -1,0 +1,11 @@
+{
+  "name": "MastiPop Pros",
+  "short_name": "MastiPop",
+  "description": "Party jobs near you, at a fixed price. Take only the ones you want.",
+  "start_url": "/pro",
+  "scope": "/pro",
+  "display": "standalone",
+  "background_color": "#FBF7F1",
+  "theme_color": "#F0A93B",
+  "icons": [{ "src": "/pro-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

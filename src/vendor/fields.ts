@@ -1,0 +1,70 @@
+// The vendor profile fields and the checks every value passes before it's saved.
+// Mia only proposes values (save_vendor_field); code accepts or rejects them with a reason she can say.
+// Taps (codes, the 18+ tick, the WhatsApp OK, I agree, Submit) are never fields Mia can set (hard rule 3).
+import { z } from "zod";
+import { VENDOR_CATEGORY_IDS } from "./categories";
+
+const shortText = (max: number, msg = "Please type a short answer.") => z.string({ error: msg }).trim().min(1, msg).max(max, `Please keep it under ${max} characters.`);
+const cents = z.number({ error: "Please give the amount in whole cents." }).int("Please give the amount in whole cents.").min(0).max(1_000_000);
+
+export const vendorFieldSchemas = {
+  experience: z.enum(["starting", "1_3", "3_10", "10_plus"], { error: "Pick the one closest to how long you've been doing parties." }),
+  story: z.string().trim().max(800, "Please keep it under 800 characters."),
+  motivations: z.array(shortText(80)).min(1, "Pick anything that matters to you.").max(10),
+  categories: z.array(z.enum(VENDOR_CATEGORY_IDS)).min(1, "Please pick at least one.").max(8),
+  /** Step 1c: kinds of events they've done (EVENT_TYPES ids, or their own words). [] = none of these yet. */
+  events_done: z.array(shortText(80)).max(15),
+  /** One kind of work at a time: what they've done before (SPECIALTIES ids, or their own words). */
+  specialties: z.object({ category: z.enum(VENDOR_CATEGORY_IDS), items: z.array(shortText(60)).max(15) }).strict(),
+  contact_name: shortText(80, "What's your name?"),
+  business_name: z.string().trim().max(120).nullable(),
+  display_name: shortText(40, "What name should clients see?"),
+  legal_name: shortText(120, "What's your full legal name?"),
+  city: shortText(60, "Which city do you work from?"),
+  home_zip: z.string().trim().regex(/^\d{5}$/, "Please share a 5-digit ZIP."),
+  bio: z.string().trim().max(400, "Please keep it under 400 characters."),
+  service_area: z
+    .object({
+      cities: z.array(shortText(60)).max(20).optional(),
+      miles: z.number().int().min(1).max(100).optional(),
+    })
+    .strict()
+    .refine((a) => (a.cities?.length ?? 0) > 0 || a.miles !== undefined, "Pick the cities you cover, or how many miles you'll travel."),
+  travel_fee_rule: z
+    .object({
+      free_cities: z.array(shortText(60)).max(20).optional(),
+      free_miles: z.number().int().min(0).max(100).optional(),
+      fee_outside_cents: cents.optional(),
+      note: z.string().trim().max(200).optional(),
+    })
+    .strict(),
+  weekends: z.object({ sat: z.boolean(), sun: z.boolean() }).strict(),
+  baker_permit: z.enum(["cfo_class_a", "cfo_class_b", "retail_permit", "none"]),
+  cosmetic_grade: z.boolean(),
+  borax_free: z.boolean(),
+  rents_jumpers: z.boolean(),
+  return_gift: z
+    .object({
+      made_to_theme: z.boolean().optional(),
+      generic: z.boolean().optional(),
+      min_qty: z.number().int().min(1, "What's the smallest order you take?").max(500),
+      lead_days: z.number().int().min(0).max(90),
+      name_tags: z.boolean().optional(),
+      packed_per_kid: z.boolean().optional(),
+      delivers_to_venue: z.boolean(),
+      delivery_fee_cents: cents.optional(),
+    })
+    .strict(),
+} as const;
+
+export type VendorField = keyof typeof vendorFieldSchemas;
+export const VENDOR_FIELDS = Object.keys(vendorFieldSchemas) as VendorField[];
+
+/** Fields that live in vendors.category_answers rather than their own column. */
+export const CATEGORY_ANSWER_FIELDS = new Set<VendorField>(["cosmetic_grade", "borax_free", "rents_jumpers", "return_gift"]);
+
+export function checkVendorField(field: string, value: unknown): { ok: true; value: unknown } | { ok: false; reason: string } {
+  if (!(VENDOR_FIELDS as string[]).includes(field)) return { ok: false, reason: `I can't save "${field}".` };
+  const r = vendorFieldSchemas[field as VendorField].safeParse(value);
+  return r.success ? { ok: true, value: r.data } : { ok: false, reason: r.error.issues[0].message };
+}

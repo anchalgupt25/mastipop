@@ -1,10 +1,13 @@
 // The one door for state changes (CLAUDE.md hard rule 4).
 // Checks the move, writes the new state and its log row in one transaction,
 // and rejects a stale version.
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "@/db";
-import { bookings, jobs, photoChecks, transitions, vendorRequests, vendors } from "@/db/schema";
+import { config } from "@/config";
+import { bookings, jobs, photoChecks, prevettingReports, transitions, vendorRequests, vendors } from "@/db/schema";
+import { loadProfile } from "@/vendor/load";
+import { missingBeforeTerms } from "@/vendor/p0";
 import { checkTransition, type Actor, type MachineName, type TransitionContext } from "./machines";
 
 export class InvalidTransitionError extends Error {
@@ -40,7 +43,9 @@ export interface TransitionRequest {
   reason?: string;
   payload?: Record<string, unknown>;
   /** Facts the orchestrator worked out (job still open, before last call, comments given). Row facts are read here. */
-  context?: Omit<TransitionContext, "actor" | "venueStatus" | "photoCheckClear">;
+  context?: Omit<TransitionContext, "actor" | "venueStatus" | "photoCheckClear" | "p0Missing" | "prevetting">;
+  /** Other columns of the same row to write in the same transaction (e.g. terms_accepted_at with I agree). */
+  set?: Record<string, unknown>;
   /** Founder override: skips the transition table. Needs a reason; both are logged. */
   force?: boolean;
 }
@@ -72,7 +77,7 @@ export async function transition(db: Database, req: TransitionRequest) {
 
     await tx
       .update(e.table)
-      .set({ [stateKey(req.entity)]: req.to, version: version + 1 })
+      .set({ ...(req.set ?? {}), [stateKey(req.entity)]: req.to, version: version + 1 })
       .where(and(eq(e.id, req.id), eq(e.version, version)));
 
     await tx.insert(transitions).values({
@@ -118,6 +123,16 @@ async function rowFacts(tx: Tx, req: TransitionRequest): Promise<Partial<Transit
         ),
       );
     return { photoCheckClear: blocking === 0 };
+  }
+  if (req.entity === "vendor") {
+    const [report] = await tx
+      .select({ overall: prevettingReports.overall })
+      .from(prevettingReports)
+      .where(eq(prevettingReports.vendorId, req.id))
+      .orderBy(desc(prevettingReports.createdAt))
+      .limit(1);
+    if (req.to === "TERMS_ACCEPTED") return { p0Missing: missingBeforeTerms(await loadProfile(tx, req.id), config), prevetting: report?.overall };
+    return { prevetting: report?.overall };
   }
   return {};
 }
