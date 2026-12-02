@@ -1,0 +1,13 @@
+{
+  "_comment": "Ready-made messages the founder picks on the /ops New pros board. Each is its own WhatsApp Utility template (name: pro_ask_<id>), so it can always be sent. Founder edits this list; a new or changed preset needs its WhatsApp template approved before it goes out on WhatsApp (email always goes). Keep each one short, warm and about one thing.",
+  "presets": [
+    { "id": "more_photos", "label": "More photos of their work", "text": "Could you add 2 or 3 more photos of parties you did yourself? A full setup works best." },
+    { "id": "own_work", "label": "Are the photos their own?", "text": "Are all of your photos from parties you did yourself? If any are inspiration, let us know and we'll leave them out." },
+    { "id": "share_page", "label": "Share a page", "text": "Do you have an Instagram, Facebook page or website we can look at? Please add the link." },
+    { "id": "prices", "label": "Check their prices", "text": "Could you take another look at your prices? A couple of them look different from what we usually see for this kind of work." },
+    { "id": "permit", "label": "Baking permit photo", "text": "Could you add a photo of your baking permit?" },
+    { "id": "insurance", "label": "Insurance certificate", "text": "Could you add a photo of your liability insurance certificate?" },
+    { "id": "travel", "label": "Where they travel", "text": "Which cities are you happy to travel to for weekend parties?" },
+    { "id": "quick_call", "label": "Quick call", "text": "Could we have a quick 10-minute call this week? Reply with a day and time that suits you." }
+  ]
+}

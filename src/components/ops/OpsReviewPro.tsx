@@ -252,7 +252,7 @@ export function OpsReviewPro() {
         </ul>
       </section>
 
-      <Decide key={p.state} reviewing={reviewing} asking={asking} busy={pending} channel={p.channel} act={act} vendorId={p.id} />
+      <Decide key={p.state} reviewing={reviewing} asking={asking} busy={pending} channel={p.channel} act={act} vendorId={p.id} presets={p.presets} />
     </div>
   );
 }
@@ -264,6 +264,7 @@ function Decide({
   channel,
   act,
   vendorId,
+  presets,
 }: {
   reviewing: boolean;
   asking: boolean;
@@ -271,18 +272,50 @@ function Decide({
   channel: "sms" | "whatsapp" | null;
   act: (fn: () => Promise<{ ok: boolean; error?: string }>, said: string, after?: () => void) => void;
   vendorId: string;
+  presets: ReviewPage["presets"];
 }) {
+  const [pick, setPick] = useState<string>(presets[0]?.id ?? "own");
   const [question, setQuestion] = useState("");
   const [note, setNote] = useState("");
   const how = channel ? `${CHANNEL_WORDS[channel]} and email` : "email";
+  const own = pick === "own";
+  const chosen = presets.find((p) => p.id === pick);
   return (
     <section className="plan-widget stack" aria-labelledby="decide-title">
       <h2 id="decide-title" className="ops-option-name">
         {asking ? "Ask for more" : "Send a message"}
       </h2>
-      <label htmlFor="ask-text">{asking ? "Your question, in your words" : "Your message"}</label>
-      <textarea id="ask-text" className="ops-textarea" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Could you add a photo of a full venue setup?" />
-      <button type="button" className="chip" disabled={busy || !question.trim()} onClick={() => act(() => askProAction(vendorId, question), `Sent by ${how}.`, () => setQuestion(""))}>
+      <fieldset className="stack">
+        <legend className="fine">Pick a ready-made message (always allowed on WhatsApp), or write your own.</legend>
+        {presets.map((p) => (
+          <label key={p.id} className="check">
+            <input type="radio" name="preset" checked={pick === p.id} onChange={() => setPick(p.id)} />
+            {p.label}
+          </label>
+        ))}
+        <label className="check">
+          <input type="radio" name="preset" checked={own} onChange={() => setPick("own")} />
+          Write my own
+        </label>
+      </fieldset>
+      {chosen && (
+        <p className="ops-preview" aria-live="polite">
+          {chosen.text}
+        </p>
+      )}
+      {own && (
+        <>
+          <label htmlFor="ask-text">{asking ? "Your question, in your words" : "Your message"}</label>
+          <textarea id="ask-text" className="ops-textarea" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <p className="fine">Your own words always go by email. On WhatsApp they go only once the own-words message is approved; until then, pick a ready-made one.</p>
+        </>
+      )}
+      <button
+        type="button"
+        className="chip"
+        disabled={busy || (own && !question.trim())}
+        onClick={() => act(() => askProAction(vendorId, own ? { text: question } : { presetId: pick }), `Sent by ${how}.`, () => setQuestion(""))}
+      >
         Send by {how}
       </button>
       {reviewing && (

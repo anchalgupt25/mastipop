@@ -39,3 +39,4 @@
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--line); }
 @media (max-width: 480px) { .ops-dl { grid-template-columns: 1fr; } .ops-dl dd { margin-bottom: 6px; } }
+.ops-preview { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px dashed var(--line); }

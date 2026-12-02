@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-03 | The New pros board offers ready-made asks (`config/pro-review-presets.json`), each its own WhatsApp Utility template with only the name and link as variables; "Write my own" stays, and always goes by email | founder: WhatsApp lets a business start a chat only with an approved message, so pick from a list |
 | 2026-12-03 | Pros choose WhatsApp or text for job alerts and messages at sign-up (step 8c; WhatsApp listed first). Choosing one is the opt-in and replaces the WhatsApp-only tick (P0 `job_alerts`). Every alert links to MastiPop, where they see details and accept with a tap | founder: many pros don't use WhatsApp; MastiPop will get a WhatsApp Business account and prefers WhatsApp while US texting registration is pending |
 | 2026-12-03 | New pros board in /ops (part of slice 3): Approve, Decline, Ask for more and Page is theirs, all through transition() as founder. Questions go by the pro's channel plus email; the pro answers in the app (`vendor_review_notes`), which moves NEEDS_INFO back to IN_REVIEW and emails the founder. Built on top of slice 8 because /ops sign-in lives in slice 7a. Link and rate-card reading stay in slice 3 | founder asked to review, approve and message new pros from the ops board |
 | 2026-12-03 | Live WhatsApp, like live plain SMS, is saved in messages and not sent until templates are approved; email goes. The board says so next to each message | nothing should look sent when it wasn't |

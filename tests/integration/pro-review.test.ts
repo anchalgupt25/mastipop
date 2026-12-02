@@ -93,6 +93,19 @@ describe("approve, decline, ask for more", () => {
     expect(t.actor).toBe("founder");
   });
 
+  it("a ready-made message goes as its own template, with its fixed words", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock, { channel: "whatsapp" });
+    expect(await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", presetId: "more_photos" })).toMatchObject({ ok: true });
+    expect(await stateOf(pro.id)).toBe("NEEDS_INFO");
+    const wa = outbox.items.find((m) => m.to === pro.phone)!;
+    expect(wa).toMatchObject({ channel: "whatsapp", template: "pro_ask_more_photos" });
+    expect(wa.body).toContain("Could you add 2 or 3 more photos of parties you did yourself?");
+    const [note] = await proReviewThread(db, pro.id);
+    expect(note).toMatchObject({ kind: "question", body: "Could you add 2 or 3 more photos of parties you did yourself? A full setup works best." });
+    expect(await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", presetId: "not_a_preset" })).toMatchObject({ ok: false });
+  });
+
   it("a pro who chose WhatsApp gets it on WhatsApp", async () => {
     const { clock, deps, outbox } = setup();
     const pro = await submittedPro(clock, { channel: "whatsapp" });

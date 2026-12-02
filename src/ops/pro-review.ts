@@ -16,6 +16,7 @@ import { categoryLabel } from "@/vendor/categories";
 import { loadProfile } from "@/vendor/load";
 import { sniffType, type MediaStore } from "@/vendor/media";
 import { describePrice } from "@/vendor/rate-card";
+import { presetById, presetTemplate } from "./presets";
 import { randomUUID } from "node:crypto";
 
 export type ReviewDeps = { db: Database; clock: Clock; config: Config; send: Senders };
@@ -154,12 +155,15 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
 
 // ---------- messages to the pro ----------
 
-type Template = "pro_review_question" | "pro_review_message" | "pro_approved" | "pro_declined";
+type Template = "pro_review_question" | "pro_review_message" | "pro_approved" | "pro_declined" | `pro_ask_${string}`;
 
 function words(template: Template, first: string, text: string | null): { subject: string; body: string } {
   const hi = `Hi ${first}, it's Mia from MastiPop.`;
   const link = `${SITE_URL}/pro`;
-  switch (template) {
+  if (template.startsWith("pro_ask_")) {
+    return { subject: "A question about your MastiPop profile", body: `${hi} ${text} You can answer here: ${link}` };
+  }
+  switch (template as Exclude<Template, `pro_ask_${string}`>) {
     case "pro_review_question":
       return { subject: "A question about your MastiPop profile", body: `${hi} The team has a question about your profile: "${text}" You can answer here: ${link}` };
     case "pro_review_message":
@@ -208,9 +212,12 @@ async function current(db: Database, vendorId: string) {
 
 const clean = (t: string | null | undefined) => String(t ?? "").trim().slice(0, MAX_TEXT);
 
-export async function askPro(deps: ReviewDeps, input: { vendorId: string; actor: string; text: string }): Promise<Result> {
-  const text = clean(input.text);
-  if (!text) return { ok: false, reason: "Please write your question first." };
+/** Ask with a ready-made message (presetId, always allowed on WhatsApp) or in the founder's own words. */
+export async function askPro(deps: ReviewDeps, input: { vendorId: string; actor: string; text?: string; presetId?: string }): Promise<Result> {
+  const preset = input.presetId ? presetById(input.presetId) : null;
+  if (input.presetId && !preset) return { ok: false, reason: "That message isn't on the list." };
+  const text = preset ? preset.text : clean(input.text);
+  if (!text) return { ok: false, reason: "Please pick a message or write your own." };
   const v = await current(deps.db, input.vendorId);
   if (!v) return { ok: false, reason: "That pro isn't on the board." };
   // In review: the question puts them in Needs info. Any other time it's just a message.
@@ -218,7 +225,7 @@ export async function askPro(deps: ReviewDeps, input: { vendorId: string; actor:
   if (v.state === "IN_REVIEW") {
     await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "NEEDS_INFO", actor: "founder", expectedVersion: v.version, reason: text.slice(0, 200) });
   }
-  const template = asking ? "pro_review_question" : "pro_review_message";
+  const template: Template = preset ? presetTemplate(preset.id) as Template : asking ? "pro_review_question" : "pro_review_message";
   const sentVia = await tellPro(deps, input.vendorId, template, text);
   await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: asking ? "question" : "message", body: text, sentVia, createdAt: deps.clock.now() });
   return { ok: true };

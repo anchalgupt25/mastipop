@@ -56,12 +56,14 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
 
   await page.getByRole("button", { name: "Page is theirs" }).click();
   await expect(page.getByText("Confirmed theirs by ops-review@example.com")).toBeVisible();
-  await page.getByLabel("Your question, in your words").fill("Could you add a photo of a full venue setup?");
+  // A ready-made message (its own WhatsApp template), shown before it goes.
+  await page.getByLabel("More photos of their work").check();
+  await expect(page.getByText("Could you add 2 or 3 more photos of parties you did yourself? A full setup works best.")).toBeVisible();
   await page.getByRole("button", { name: "Send by Text and email" }).click();
   await expect(status).toContainText("Asked for more");
   await expect(page.getByText("Sent by text and email", { exact: true })).toBeVisible();
-  const [sms] = await sql`select body from messages where to_address = ${phone} and template = 'pro_review_question'`;
-  expect(sms.body).toContain("Could you add a photo of a full venue setup?");
+  const [sms] = await sql`select body from messages where to_address = ${phone} and template = 'pro_ask_more_photos'`;
+  expect(sms.body).toContain("Could you add 2 or 3 more photos of parties you did yourself?");
 
   // Pro: signs in with a text code and answers in the app.
   const pro = await (await browser.newContext()).newPage();
@@ -72,7 +74,7 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
   await pro.getByLabel("6-digit code").fill(await latestCode(phone, since));
   await pro.getByRole("button", { name: "Sign in" }).click();
   await expect(pro.getByRole("heading", { name: "A question from the MastiPop team" })).toBeVisible();
-  await expect(pro.getByText("Could you add a photo of a full venue setup?")).toBeVisible();
+  await expect(pro.getByText("Could you add 2 or 3 more photos of parties you did yourself? A full setup works best.")).toBeVisible();
   await pro.getByLabel("Your reply to the team").fill("Yes, here is one from a sangeet last month.");
   await pro.getByRole("button", { name: "Send to the team" }).click();
   await expect(pro.getByText("Sent to the MastiPop team.")).toBeVisible();

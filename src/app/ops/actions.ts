@@ -15,6 +15,7 @@ import { bookings, hosts, opsAudit, vendors } from "@/db/schema";
 import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
 import { friendlyLocal } from "@/time";
+import { PRESETS } from "@/ops/presets";
 import { approvePro, askPro, confirmPage, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { systemClock } from "@/time";
 
@@ -284,6 +285,7 @@ export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "repo
   report: { overall: string; atText: string; checks: { name: string; result: string; evidence: string }[] } | null;
   thread: { id: string; atText: string; author: "founder" | "pro"; authorEmail: string | null; kind: string; body: string; documentId: string | null; sentVia: string[] }[];
   textsHeld: boolean;
+  presets: { id: string; label: string; text: string }[];
 };
 
 export async function reviewPro(id: string): Promise<ReviewPage | null | "signin"> {
@@ -300,14 +302,16 @@ export async function reviewPro(id: string): Promise<ReviewPage | null | "signin
     thread: thread.map(({ at, ...t }) => ({ ...t, atText: day(at) })),
     // Live texts and WhatsApp are held until they're set up; email always goes.
     textsHeld: process.env.SEND_MODE === "live",
+    presets: PRESETS,
   };
 }
 
 const reviewDeps = () => ({ ...deps(), send: serverSenders(serverDb()) });
 
-export async function askProAction(vendorId: string, text: string): Promise<{ ok: boolean; error?: string }> {
+export async function askProAction(vendorId: string, ask: { presetId?: string; text?: string }): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
-  const r = await askPro(reviewDeps(), { vendorId: String(vendorId), actor, text: String(text ?? "") });
+  const presetId = ask?.presetId ? String(ask.presetId) : undefined;
+  const r = await askPro(reviewDeps(), { vendorId: String(vendorId), actor, ...(presetId ? { presetId } : { text: String(ask?.text ?? "") }) });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 
