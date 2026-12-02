@@ -50,6 +50,8 @@ export async function chooseOption(
 ): Promise<{ ok: true; snapshot: Snapshot } | { ok: false; reason: string; snapshot: Snapshot | null }> {
   const current = await latestSnapshot(deps.db, input.bookingId);
   if (!current) return { ok: false, reason: "There's no package yet.", snapshot: null };
+  const [b] = await deps.db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, input.bookingId));
+  if (b?.state !== "PACKAGE_SHOWN") return { ok: false, reason: "Your date is held, so your package is set. Ask Mia if you'd like a change.", snapshot: current };
   if (current.version !== input.expectedVersion) return { ok: false, reason: "Your package changed in another window, so here's the latest.", snapshot: current };
   if (!current.options[input.area]?.some((o) => o.pkgId === input.pkgId)) return { ok: false, reason: "That option isn't available any more.", snapshot: current };
   const next = swapOption(current, input.area, input.pkgId, deps.config);

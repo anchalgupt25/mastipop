@@ -321,7 +321,7 @@ export async function proDetail(db: Database, sheetId: string) {
   const all = await sheetRows(db, { includeSample: true });
   const pro = all.pros.find((p) => p.sheetId === sheetId);
   if (!pro) return null;
-  const [v] = await db.select({ id: vendors.id, sample: vendors.sample }).from(vendors).where(eq(vendors.sheetId, sheetId));
+  const [v] = await db.select({ id: vendors.id, sample: vendors.sample, zelle: vendors.zelle }).from(vendors).where(eq(vendors.sheetId, sheetId));
   const pkgs = await db
     .select({ id: vendorPackages.id, name: vendorPackages.name, service: vendorServices.category })
     .from(vendorPackages)
@@ -330,5 +330,5 @@ export async function proDetail(db: Database, sheetId: string) {
   const options = all.options
     .filter((o) => o.sheetId === sheetId)
     .map((o) => ({ ...o, pkgId: pkgs.find((k) => k.service === o.service && k.name.toLowerCase() === o.name.toLowerCase())?.id ?? "" }));
-  return { pro, options, sample: v.sample };
+  return { pro, options, sample: v.sample, zelle: v.zelle };
 }

@@ -7,7 +7,14 @@ export function OpsHeader({ title }: { title: string }) {
       <Link href="/ops">
         <Wordmark className="!text-[22px]" />
       </Link>
-      <span className="plan-head-title">Ops · {title}</span>
+      <nav className="ops-nav" aria-label="Ops">
+        <Link href="/ops" aria-current={title === "Pros and prices" ? "page" : undefined}>
+          Pros and prices
+        </Link>
+        <Link href="/ops/bookings" aria-current={title === "Bookings" ? "page" : undefined}>
+          Bookings
+        </Link>
+      </nav>
     </header>
   );
 }

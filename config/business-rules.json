@@ -70,6 +70,9 @@
     "hold_amount_cents_launch": 2500,
     "hold_is_payment_in_alpha": false,
     "method_alpha": "zelle_manual",
+    "zelle_to": "(669) 204-5718",
+    "_zelle_to_note": "MastiPop's Zelle (email or phone) shown to hosts on Book. Empty: the screen says the details come by email.",
+    "memo_prefix": "MP-",
     "schedule": [
       {
         "kind": "deposit",

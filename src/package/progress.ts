@@ -28,8 +28,8 @@ export function partyProgress(p: ProgressInput, cfg: Config): Flag[] {
   const deposit = `${cfg.host_payments.schedule[0].pct}%`;
   if (BOOKED.includes(p.bookingState)) {
     return [
-      { label: "Booked", sub: `${deposit} paid`, state: "done" },
-      { label: "Invites", sub: "Send now", state: "active" },
+      { label: "Booked", sub: `${deposit} sent`, state: "done" },
+      { label: "Invites", sub: "Coming soon", state: "active" },
       { label: "Headcount", sub: "After invites", state: "todo" },
       { label: "Party", sub: p.daysToParty != null ? `${p.daysToParty} days` : "Coming up", state: "todo" },
     ];
