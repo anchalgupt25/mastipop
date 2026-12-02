@@ -7,6 +7,7 @@ import { cookies, headers } from "next/headers";
 import { config } from "@/config";
 import { vendors } from "@/db/schema";
 import { createVendorSession, endVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode, type CodeChannel } from "@/auth/vendor";
+import { resolveSendMode } from "@/adapters";
 import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
 import { logFunnel } from "@/intake/funnel";
 import { serverDb } from "@/server/db";
@@ -92,7 +93,7 @@ async function ip(): Promise<string> {
 }
 
 function smsVerifier(): SmsVerifier | undefined {
-  if (process.env.SEND_MODE !== "live") return undefined;
+  if (resolveSendMode() !== "live") return undefined; // live only in a production build, like email
   const e = process.env;
   if (!e.TWILIO_ACCOUNT_SID || !e.TWILIO_API_KEY_SID || !e.TWILIO_API_KEY_SECRET || !e.TWILIO_VERIFY_SERVICE_SID) throw new Error("SEND_MODE=live needs the Twilio Verify keys (see .env.example)");
   return twilioVerifier({ accountSid: e.TWILIO_ACCOUNT_SID, keySid: e.TWILIO_API_KEY_SID, keySecret: e.TWILIO_API_KEY_SECRET, serviceSid: e.TWILIO_VERIFY_SERVICE_SID });
