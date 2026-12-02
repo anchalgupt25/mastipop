@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { cronAuthorized } from "@/server/jobs";
+
+const secret = "s".repeat(40);
+describe("the timer endpoint only runs for pg_cron's secret", () => {
+  it.each([
+    ["the right secret", `Bearer ${secret}`, secret, true],
+    ["no header", null, secret, false],
+    ["a wrong secret", `Bearer ${"x".repeat(40)}`, secret, false],
+    ["the secret without Bearer", secret, secret, false],
+    ["a prefix of the secret", `Bearer ${secret.slice(0, 10)}`, secret, false],
+    ["no secret configured", "Bearer ", undefined, false],
+    ["an empty secret configured", "Bearer ", "", false],
+    ["a short secret configured", "Bearer short", "short", false],
+  ])("%s", (_name, header, configured, ok) => {
+    expect(cronAuthorized(header, configured)).toBe(ok);
+  });
+});
+
+describe("every timer kind has a handler", () => {
+  it("runs the pro sign-up reminder", async () => {
+    const { dueJobHandlers } = await import("@/server/jobs");
+    const { REMINDER_JOB } = await import("@/vendor/reminder");
+    const handlers = dueJobHandlers({} as Parameters<typeof dueJobHandlers>[0]);
+    expect(Object.keys(handlers)).toEqual([REMINDER_JOB]);
+  });
+});

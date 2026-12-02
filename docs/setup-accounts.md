@@ -274,6 +274,21 @@ Dev and test builds never send real email: `SEND_MODE` stays `log` unless it's s
 |---|---|
 | Service SID (starts `VA`) | `TWILIO_VERIFY_SERVICE_SID` |
 
+## 11b. Once-a-minute timer (about 5 minutes; slice 2)
+
+**What it's for:** reminders and other timers. Supabase runs one step every minute that asks the site to process anything due. The migration sets up the schedule; you add two secrets.
+
+1. Make a secret in Terminal: `openssl rand -base64 32`. Copy it.
+2. Vercel → mastipop → Settings → Environment Variables: add `CRON_SECRET` with that value (Production only). Redeploy.
+3. Supabase → mastipop-prod → **SQL Editor**, run (paste your secret in the second line):
+   ```sql
+   select vault.create_secret('https://mastipop.com/api/jobs/run', 'jobs_run_url');
+   select vault.create_secret('PASTE-THE-SECRET', 'cron_secret');
+   ```
+4. Check after two minutes: Supabase → **Integrations → Cron → process-due-jobs** shows runs that succeeded.
+
+Previews and your laptop have no Vault secrets, so nothing runs there on its own.
+
 ## 12. Anthropic API, with spend limits (about 10 minutes; slice 2)
 
 **What it's for:** Mia. All calls go through one function in the code, and every call is logged with its cost.
@@ -326,6 +341,7 @@ When you're ready, tell Claude. The review needs a working screen recording of t
 | `SUPABASE_JWT_SECRET` | Supabase | 2 |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID` | Twilio | 2 |
 | `ANTHROPIC_API_KEY` | Anthropic | 2 |
+| `CRON_SECRET` (also in Supabase Vault as `cron_secret`) | — | 2 |
 | `OPS_EMAILS` (who can sign in to `/ops`, comma-separated; set it in `.env.local` and in Vercel, never in git) | — | 7a |
 | `TWILIO_WHATSAPP_FROM` | Twilio | 4 |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
