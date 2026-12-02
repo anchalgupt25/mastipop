@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-03 | Parents' planning (/plan and the pages after it) stays hidden on mastipop.com, sending visitors to the waitlist, until `HOST_PLANNING=open` is set in Vercel (production) and the site redeployed. Previews, tests and local builds always have it | founder: put pro sign-up live first; real pros' prices aren't loaded, and sample pros never show on the live site, so a parent would get an empty package |
 | 2026-11-19 | Public wording says "pros" (MastiPop Pros), not "vendors", everywhere people read it; the promise is now "You pay what pros charge. No MastiPop fees for you." Addresses use `#pro` and `/pro`, with old `#vendor` and `/vendor` links still working. Code and docs keep "vendor" internally | founder: "vendor" sounds transactional; "MastiPop Pros" reads well to both vendors and parents |
 | 2026-11-19 | Pros get their own waitlist page, `/pros`; the home page keeps only the parents' form, and old `#pro`/`#vendor` links forward to `/pros` | founder: few pros joined from the shared page, which opens with a parents' pitch; each side should see only its own page |
 | 2026-11-12 | Vendor waitlist chips add "Party games" and "Crafts & workshops" | founder: games hosts and craft makers should see themselves on the live site; matches the new host activity list |

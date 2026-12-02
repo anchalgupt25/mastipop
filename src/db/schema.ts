@@ -1,6 +1,6 @@
 // Drizzle definitions matching supabase/migrations. The SQL migrations are the source of truth;
 // integration tests run against the migrated database, so a mismatch fails there.
-import { boolean, date, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -13,6 +13,10 @@ export const hosts = pgTable("hosts", {
   updatedAt: updatedAt(),
   name: text("name"),
   email: text("email"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  phone: text("phone"),
+  zip: text("zip"),
+  source: text("source"),
 });
 
 export const vendors = pgTable("vendors", {
@@ -33,6 +37,15 @@ export const bookings = pgTable("bookings", {
   venueStatus: text("venue_status", { enum: ["booked", "tentative", "pending"] }).notNull().default("pending"),
   state: text("state").notNull().default("INTAKE"),
   version: version(),
+  zip: text("zip"),
+  occasion: text("occasion", { enum: ["birthday", "baby_shower", "other"] }),
+  timeOfDay: text("time_of_day", { enum: ["morning", "afternoon", "evening"] }),
+  kids: integer("kids"),
+  adults: integer("adults"),
+  budgetCents: integer("budget_cents"),
+  theme: text("theme"),
+  brief: jsonb("brief").$type<Record<string, unknown>>().notNull().default({}),
+  intakeCompletedAt: timestamp("intake_completed_at", { withTimezone: true }),
 });
 
 export const jobs = pgTable("jobs", {
@@ -119,7 +132,7 @@ export const modelCalls = pgTable("model_calls", {
   latencyMs: integer("latency_ms"),
   tokensIn: integer("tokens_in"),
   tokensOut: integer("tokens_out"),
-  costCents: integer("cost_cents"),
+  costCents: doublePrecision("cost_cents"),
   passedValidation: boolean("passed_validation"),
   error: text("error"),
 });
@@ -152,4 +165,96 @@ export const waitlist = pgTable("waitlist", {
   source: text("source", { enum: ["qr", "social", "direct"] }).notNull().default("direct"),
   utm: jsonb("utm").$type<Record<string, string>>().notNull().default({}),
   consentMarketing: boolean("consent_marketing").notNull().default(false),
+});
+
+export const intakeSessions = pgTable("intake_sessions", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+  hostId: uuid("host_id").references(() => hosts.id),
+  source: text("source").notNull().default("direct"),
+  utm: jsonb("utm").$type<Record<string, string>>().notNull().default({}),
+  device: text("device", { enum: ["phone", "desktop"] }),
+  earlySaveDone: boolean("early_save_done").notNull().default(false),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const funnelEvents = pgTable("funnel_events", {
+  id: id(),
+  createdAt: createdAt(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  sessionId: uuid("session_id").notNull(),
+  bookingId: uuid("booking_id"),
+  hostId: uuid("host_id"),
+  event: text("event").notNull(),
+  step: text("step"),
+  screen: text("screen"),
+  props: jsonb("props").$type<Record<string, unknown>>().notNull().default({}),
+  source: text("source", { enum: ["server", "client"] }).notNull(),
+  device: text("device"),
+});
+
+export const emailCodes = pgTable("email_codes", {
+  id: id(),
+  createdAt: createdAt(),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  ip: text("ip"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  invalidatedAt: timestamp("invalidated_at", { withTimezone: true }),
+});
+
+export const hostSessions = pgTable("host_sessions", {
+  id: id(),
+  createdAt: createdAt(),
+  hostId: uuid("host_id").notNull().references(() => hosts.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+export const magicLinks = pgTable("magic_links", {
+  id: id(),
+  createdAt: createdAt(),
+  purpose: text("purpose", { enum: ["invite", "resume"] }).notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  email: text("email").notNull(),
+  hostId: uuid("host_id").references(() => hosts.id),
+  intakeSessionId: uuid("intake_session_id").references(() => intakeSessions.id),
+  prefill: jsonb("prefill").$type<Record<string, string>>().notNull().default({}),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
+export const venues = pgTable("venues", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  name: text("name").notNull(),
+  type: text("type"),
+  area: text("area"),
+  zip: text("zip"),
+  indoorOutdoor: text("indoor_outdoor"),
+  phone: text("phone"),
+  bookingLink: text("booking_link"),
+  notes: text("notes"),
+  source: text("source", { enum: ["curated", "web"] }).notNull().default("web"),
+  sourceUrl: text("source_url"),
+  foundAt: timestamp("found_at", { withTimezone: true }),
+});
+
+export const opsFlags = pgTable("ops_flags", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  kind: text("kind").notNull(),
+  entity: text("entity"),
+  entityId: uuid("entity_id"),
+  note: text("note"),
+  status: text("status", { enum: ["open", "done"] }).notNull().default("open"),
 });

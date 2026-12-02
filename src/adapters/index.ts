@@ -82,6 +82,8 @@ export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRu
     async (m) => {
       if (opts.testDataRules) checkTestData(channel, m.to);
       await opts.outbox.record({ ...m, channel, mode: "log" });
+      // On the founder's laptop only: show what would have gone out, so codes can be read while testing.
+      if (process.env.NODE_ENV === "development") console.info(`[${channel} not sent, dev build] to ${m.to}: ${m.subject ?? m.body.slice(0, 80)}`);
     };
   if (opts.mode === "log") return { email: logOnly("email"), sms: logOnly("sms"), whatsapp: logOnly("whatsapp") };
 

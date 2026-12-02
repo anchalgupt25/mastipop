@@ -33,7 +33,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 | `vendor_calendar` | vendor, date, availability (open · busy · partial), capacity, source (app · calendar · founder) |
 | `vendor_documents` | vendor, kind (cfo_class_a · cfo_class_b · retail_permit · insurance · other), file, valid_until, verified_by? |
 | `prevetting_reports` | vendor, checks[] {name, result pass·flag·fail, evidence}, overall (pass · review · not_yet), created_at |
-| `venues` | name, type, area, zip, indoor_outdoor, capacity, price_range, good_for_time_of_day[], outside_vendor_policy, booking_link?, booking_steps? (shown when publicly known), phone? (shown when steps aren't public), lead_time_days, notes |
+| `venues` | name, type, area, zip, source (curated · web), source_url?, found_at?, indoor_outdoor, capacity, price_range, good_for_time_of_day[], outside_vendor_policy, booking_link?, booking_steps? (shown when publicly known), phone? (shown when steps aren't public), lead_time_days, notes |
 
 ### Party
 | Table | Key fields |

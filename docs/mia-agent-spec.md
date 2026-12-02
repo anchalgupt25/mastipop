@@ -20,7 +20,7 @@ Mia is one agent with one persona, run in two roles. **Code (the orchestrator) d
 | `get_intake_state` | — | brief + missing fields | |
 | `suggest_themes` | `{age, gender?, loves[], parent_ideas?}` | up to 5 themes from the theme list, one marked `recommended` | only when the host asks for ideas |
 | `search_inspiration` | `{theme, budget_band, venue_type}` | portfolio items | real vendor photos only |
-| `suggest_venues` | `{zip, occasion, date, time_of_day, indoor_outdoor, guests, venue_budget?}` | 3–5 venues from the table, each with `booking_steps` or `phone` | "none fit" → say so + `escalate_to_ops` |
+| `suggest_venues` | `{zip, occasion, date, time_of_day, indoor_outdoor, guests, venue_budget?}` | 3–5 venues found by web search (park picnic areas, clubhouses, rental rooms, play spaces), each with `phone` or `booking_link` and a `source_url` from that search; saved to `venues` (source `web`) | code drops any venue whose source isn't in the search results; fewer than 3 → say so + `escalate_to_ops` |
 | `get_budget_options` | `{brief}` | 3–4 options `{label, min_cents, max_cents}`, 3 per-gift return-gift ranges, and `basis` (`price_lists` · `past_parties`) | after priorities only |
 | `get_package_estimate` | `{budget?, kids?}` | price range from code | for "what can $X get me?" |
 | `get_package` | — | host view of the snapshot | read only |
@@ -66,6 +66,8 @@ Built by one function per role, from that role's database view only: the current
 | role.task | Start with | Fallback |
 |---|---|---|
 | host.chat | Claude Sonnet 5.5, low effort | from config |
+| host.venue_search (web search for venues, flow 02 step 1c) | Claude Sonnet 5.5, low effort | from config |
+| host.activity_idea (one creative activity idea, flow 02 step 6c; code drops ideas with numbers, prices, vendor promises or list repeats) | Claude Sonnet 5.5, low effort | from config |
 | vendor.chat | Claude Sonnet 5.5, low effort | from config |
 | vendor.classify | Claude Haiku 5.5 | from config |
 | photo.tag / photo.rank | Claude Haiku 5.5 | from config |

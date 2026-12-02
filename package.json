@@ -21,6 +21,7 @@
     "db:push:prod": "supabase db push --remote"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
     "@date-fns/tz": "1.5.0",
     "@vercel/speed-insights": "^2.1.0",
     "date-fns": "^4.4.0",
