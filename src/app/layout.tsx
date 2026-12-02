@@ -10,7 +10,7 @@ const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], weight
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "MastiPop: kids' parties, planned for you",
-  description: `Tell Mia about the party. She builds one package from vetted local vendors in the South Bay. ${PROMISE}`,
+  description: `Tell Mia about the party. She builds one package from vetted local pros in the South Bay. ${PROMISE}`,
   openGraph: {
     title: "MastiPop: tell Mia about the party. She plans the rest.",
     description: `Kids' birthdays and baby showers in the South Bay. ${PROMISE}`,

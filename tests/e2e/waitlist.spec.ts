@@ -10,7 +10,7 @@ test.afterAll(() => sql.end());
 const unique = (who: string) => `${who}${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`;
 
 async function joinAsParent(page: import("@playwright/test").Page, email: string) {
-  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const form = page.getByRole("form", { name: "Join the waitlist" });
   await form.getByLabel("Your name").fill("Priya Sharma");
   await form.getByLabel("Email").fill(email);
   await form.getByText("Fremont", { exact: true }).click();
@@ -33,15 +33,15 @@ test("a parent joins from a QR link; source and tags are saved", async ({ page }
 
 test("a vendor joins", async ({ page }) => {
   const email = unique("vendor");
-  await page.goto("/#vendor");
-  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await page.goto("/pros");
+  const form = page.getByRole("form", { name: "Join MastiPop Pros" });
   await form.getByLabel("Your name").fill("Meena");
   await form.getByLabel("Email").fill(email);
   await form.getByLabel("Phone").fill("(408) 555-0199");
   await form.getByText("Balloons & decor", { exact: true }).click();
   await form.getByRole("button", { name: "Register my interest" }).click();
   await expect(page.getByRole("heading", { name: "Thanks!" })).toBeVisible();
-  await expect(page.getByRole("status").getByText("We'll text you when vendor sign-up opens.")).toBeVisible();
+  await expect(page.getByRole("status").getByText("We'll text you when sign-up for MastiPop Pros opens.")).toBeVisible();
   const rows = await sql`select phone, vendor_categories from waitlist where email = ${email}`;
   expect(rows).toEqual([{ phone: "+14085550199", vendor_categories: ["Balloons & decor"] }]);
 });
@@ -58,9 +58,48 @@ test("the same email twice: same thank-you, one row", async ({ page }) => {
   expect(n).toBe(1);
 });
 
+test("pros have their own page; the home page has only the parents' form", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("form", { name: "Join MastiPop Pros" })).toHaveCount(0);
+  await page.getByRole("link", { name: "I'm a party pro" }).click();
+  await expect(page).toHaveURL(/\/pros$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Party jobs that come to you.");
+  await expect(page.getByRole("form", { name: "Join the waitlist" })).toHaveCount(0);
+  await expect(page.getByText(/vendor/i)).toHaveCount(0);
+  await expect(page.getByText(/\$\d+ /)).toHaveCount(0); // the only dollar figure is the labelled example job
+  for (const kind of ["Kids' birthdays", "Bridal showers", "Baby showers", "Corporate events"]) await expect(page.getByText(kind, { exact: true })).toBeVisible();
+  // A fresh load: after a link click, Next keeps the previous page hidden in the DOM.
+  await page.goto("/pros");
+  await expect(page.locator("body")).not.toContainText("South Bay");
+  // The fee isn't the headline: the banner leads with what pros don't pay; the % is in the FAQ, from config.
+  await expect(page.locator(".promise")).toHaveText("Free to join. No lead fees, no subscriptions. Every offer shows exactly what you take home.");
+  await page.getByText("What does it cost to join?").click();
+  await expect(page.getByText(/a 10% service fee on the jobs you take/)).toBeVisible();
+  // Parties include bridal showers and corporate events: pros read "clients", not parents or families.
+  await expect(page.locator("main")).not.toContainText(/\bparents?\b|\bfamilies\b/i);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /bridal and baby showers, corporate events/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/pros\/opengraph-image/);
+});
+
+for (const old of ["/#vendor", "/#pro"]) {
+  test(`old ${old} links go to /pros`, async ({ page }) => {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/pros$/);
+    await expect(page.getByRole("form", { name: "Join MastiPop Pros" })).toBeVisible();
+  });
+}
+
+test("the pros page: no serious accessibility problems, works at 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/pros");
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
 test("a vendor's details stay filled in after an error", async ({ page }) => {
-  await page.goto("/#vendor");
-  const form = page.getByRole("tabpanel", { name: "I'm a vendor" });
+  await page.goto("/pros");
+  const form = page.getByRole("form", { name: "Join MastiPop Pros" });
   await form.getByLabel("Your name").fill("Meena");
   await form.getByLabel("Business name").fill("Petal & Pop");
   await form.getByLabel("Email").fill("meena@example.com");
@@ -75,7 +114,7 @@ test("a vendor's details stay filled in after an error", async ({ page }) => {
 test("party month: pick a month and a later year", async ({ page }) => {
   const email = unique("month");
   await page.goto("/#host");
-  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const form = page.getByRole("form", { name: "Join the waitlist" });
   await form.getByLabel("Your name").fill("Priya");
   await form.getByLabel("Email").fill(email);
   await form.getByText("Fremont", { exact: true }).click();
@@ -92,7 +131,7 @@ test("party month: pick a month and a later year", async ({ page }) => {
 
 test("months that have passed aren't offered for this year", async ({ page }) => {
   await page.goto("/#host");
-  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const form = page.getByRole("form", { name: "Join the waitlist" });
   const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
   const [y, m] = thisMonth.split("-").map(Number);
   await form.getByLabel("Year").selectOption(String(y));
@@ -107,14 +146,14 @@ test("a past month picked first can't be combined with this year", async ({ page
   const [y, m] = thisMonth.split("-").map(Number);
   test.skip(m === 1, "no past months in January");
   await page.goto("/#host");
-  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const form = page.getByRole("form", { name: "Join the waitlist" });
   await form.getByLabel("Month").selectOption("01");
   await expect(form.getByLabel("Year").locator(`option[value="${y}"]`)).toBeDisabled();
 });
 
 test("'Send me updates' is ticked by default and can be unticked", async ({ page }) => {
   await page.goto("/#host");
-  const box = page.getByRole("tabpanel", { name: "I'm planning a party" }).getByLabel("Send me updates about MastiPop");
+  const box = page.getByRole("form", { name: "Join the waitlist" }).getByLabel("Send me updates about MastiPop");
   await expect(box).toBeChecked();
   await box.uncheck();
   await expect(box).not.toBeChecked();
@@ -122,7 +161,7 @@ test("'Send me updates' is ticked by default and can be unticked", async ({ page
 
 test("an invalid email shows an inline error and saves nothing", async ({ page }) => {
   await page.goto("/#host");
-  const form = page.getByRole("tabpanel", { name: "I'm planning a party" });
+  const form = page.getByRole("form", { name: "Join the waitlist" });
   await form.getByLabel("Your name").fill("Priya");
   await form.getByLabel("Email").fill("priya@example");
   await form.getByText("Fremont", { exact: true }).click();
@@ -147,7 +186,7 @@ test("page basics: title, description, share image, FAQ data, no emoji, no food"
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(/\p{Emoji_Presentation}/u);
   expect(text).not.toMatch(/pizza|chaat|catering/i);
-  await expect(page.getByText("You pay what vendors charge. No MastiPop fees for you.").first()).toBeVisible();
+  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.").first()).toBeVisible();
 });
 
 test("no cookies are set", async ({ page, context }) => {

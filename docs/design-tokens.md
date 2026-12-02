@@ -41,8 +41,10 @@ Rules: text contrast ≥ 4.5:1; colour is never the only signal; status uses a l
 The wordmark "mastipop" with the **o** drawn as a pink balloon on a string. Mia's avatar is a round balloon/chat bubble with three dots. Use the SVG from the vendor prototype as the source until the final logo file exists. Run trademark and App Store checks on "MastiPop" before launch.
 
 ## Voice
+- **Say "pros", never "vendors", in anything people read** (screens, Mia, emails, texts). The people who do the parties are **MastiPop Pros** ("Join as a MastiPop Pro"); to parents they're "vetted local pros". "Vendor" stays the internal word in code, tables and these docs.
+- **To pros, the people who book are "clients"**, never parents or families: parties include bridal showers and corporate events. The parents' own pages still speak to parents.
 - Mia speaks in first person; MastiPop is "we" only in legal and footer text.
 - One idea per sentence. Ask one thing at a time.
-- Say what happens next and when ("I'll confirm your vendors by 6 pm tomorrow").
+- Say what happens next and when ("I'll confirm your pros by 6 pm tomorrow").
 - Never: "Act now", fake scarcity, "compare at" prices that aren't real, or blame ("You forgot…").
 - Examples: ✅ "Any one is enough." ✅ "A rough price is fine for now." ❌ "Complete all 5 steps to continue."
