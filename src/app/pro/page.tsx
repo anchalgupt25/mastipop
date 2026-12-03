@@ -15,7 +15,15 @@ export default function VendorPage() {
           Sign in
         </Link>
       </header>
-      <VendorChat codeTtlMinutes={config.auth.otp_ttl_minutes} minPhotos={config.vendor_p0.min_work_photos_alpha} />
+      <VendorChat
+        codeTtlMinutes={config.auth.otp_ttl_minutes}
+        minPhotos={config.vendor_p0.min_work_photos_alpha}
+        terms={{
+          commissionPct: config.commission.vendor_pct,
+          firstPayoutPct: config.vendor_payouts.first_pct,
+          firstPayoutHours: config.vendor_payouts.first_due_hours_after_booked,
+        }}
+      />
     </div>
   );
 }

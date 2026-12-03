@@ -6,7 +6,7 @@ import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0"
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -25,6 +25,7 @@ export type VendorWidget =
   | "area"
   | "legal_name"
   | "email"
+  | "zelle"
   | "checkboxes"
   | "permit"
   | "category_ask"
@@ -212,6 +213,11 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       question: "Two quick ones: please confirm you're 18 or older, and tell me how you'd like to hear about new parties, on WhatsApp or by text. Each message has a link to MastiPop, where you see the details and accept with a tap.",
     };
   }
+  if (!p.zelle) {
+    return p.phone
+      ? { id: "8z", widget: "zelle", variant: "same_as_phone", fields: [], question: `MastiPop pays you by Zelle. Is your Zelle the same as your mobile, ${masked(p.phone)}?` }
+      : { id: "8z", widget: "zelle", variant: "other", fields: [], question: "MastiPop pays you by Zelle. What's the phone number or email on your Zelle?" };
+  }
   if (isBaker(p) && !permitDone(p)) {
     return p.bakerPermit
       ? {
@@ -277,6 +283,7 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "8": "your full legal name (kept private)",
   "8e": "a code to confirm your email",
   "8c": "two quick taps: your age and how you'd like job alerts",
+  "8z": "your Zelle, so we can pay you",
   "8a": "your baker permit",
   "8b": "a couple of questions about your service",
   "9": "a look at how working together works",
@@ -284,3 +291,9 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "11": "nothing more",
   waitlisted: "nothing more",
 };
+
+/** "(408) ••• 0142": enough to recognise their number, not the whole of it. */
+function masked(e164: string): string {
+  const d = e164.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ••• ${d.slice(6)}` : "on file";
+}

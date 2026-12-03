@@ -13,7 +13,7 @@ describe("pro sign-up stages", () => {
     ["4", 2], ["5", 2],
     ["6", 3], ["6b", 3],
     ["7", 4],
-    ["8", 5], ["8e", 5], ["3e", 1], ["8c", 5], ["8a", 5], ["8b", 5], ["9", 5], ["10", 5],
+    ["8", 5], ["8e", 5], ["8z", 5], ["3e", 1], ["8c", 5], ["8a", 5], ["8b", 5], ["9", 5], ["10", 5],
   ])("step %s is stage %i", (step, n) => {
     expect(stageFor(step)).toMatchObject({ kind: "step", n, of: 5, title: STAGES[n - 1].title });
   });

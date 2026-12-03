@@ -29,6 +29,7 @@ import {
   getOnboarding,
   markVerified,
   savePhone,
+  saveZelle,
   removePackage,
   removePhoto,
   saveVendorField,
@@ -326,6 +327,12 @@ const SEND_ERRORS: Record<string, string> = {
 export async function savePhoneAction(raw: string): Promise<VendorView> {
   const id = await requireVendor();
   return follow(id, await savePhone(deps(), id, String(raw ?? "").slice(0, 30)), "Here's my mobile number.");
+}
+
+export async function saveZelleAction(same: boolean, other?: string): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await saveZelle(deps(), id, { same: same === true, other: String(other ?? "").slice(0, 120) });
+  return follow(id, r, same === true ? "Yes, my Zelle is my mobile number." : "Here's my Zelle.");
 }
 
 export async function sendCode(channel: CodeChannel, to: string): Promise<VendorView> {

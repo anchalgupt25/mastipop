@@ -126,7 +126,7 @@ export default function Pros() {
               <span className="num" aria-hidden="true">1</span>
               <h3>Set up your profile</h3>
               <p>Tell Mia, our planner, what you do and what you charge. Share your Instagram or rate card, or just type it.</p>
-              <p className="eg">About 5 minutes, on your phone.</p>
+              <p className="eg">5 short steps, about 10 minutes, on your phone.</p>
             </li>
             <li className="card">
               <span className="num" aria-hidden="true">2</span>
@@ -137,13 +137,15 @@ export default function Pros() {
             <li className="card">
               <span className="num" aria-hidden="true">3</span>
               <h3>Do the party, get paid</h3>
-              <p>MastiPop pays you, part soon after booking and the rest after the party.</p>
+              <p>
+                MastiPop pays you by Zelle: {pay.first_pct}% within {pay.first_due_hours_after_booked} hours of booking, the rest after the party.
+              </p>
               <p className="eg">No invoices to chase.</p>
             </li>
           </ol>
           <p className="promise">
             <Tick size={20} />
-            Free to join. No lead fees, no subscriptions. Every offer shows exactly what you take home.
+            Free to join. No lead fees, no subscriptions. MastiPop keeps {pct}% of your price only when you&apos;re booked, and every offer shows exactly what you take home.
           </p>
         </section>
 

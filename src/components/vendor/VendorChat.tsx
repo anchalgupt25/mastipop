@@ -18,6 +18,7 @@ import {
   savePackageAction,
   saveProfileAction,
   savePhoneAction,
+  saveZelleAction,
   sendCode,
   sendVendorMessage,
   startOverAction,
@@ -50,7 +51,13 @@ const toInt = (s: string) => {
   return Number.isInteger(n) && n > 0 ? n : null;
 };
 
-export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: number; minPhotos: number }) {
+export interface ProTerms {
+  commissionPct: number;
+  firstPayoutPct: number;
+  firstPayoutHours: number;
+}
+
+export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinutes: number; minPhotos: number; terms: ProTerms }) {
   const [view, setView] = useState<VendorView | null>(null);
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
@@ -95,6 +102,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
         )}
       </div>
       <main className="plan-main">
+        {view.stage?.kind === "step" && <ProIntro terms={terms} />}
         <ol className="plan-log" aria-live="polite" aria-label="Conversation with Mia">
           {view.messages.map((m, i) =>
             m.from === "mia" ? (
@@ -193,6 +201,8 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
       return view.step.variant === "number_only" ? <PhoneNumberForm {...props} /> : <CodeForm {...props} channel="sms" />;
     case "email":
       return <CodeForm {...props} channel="email" />;
+    case "zelle":
+      return <ZelleForm {...props} />;
     case "profile":
       return <ProfileForm {...props} />;
     case "photos":
@@ -563,6 +573,66 @@ function StageRibbon({ stage }: { stage: Stage | null }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Up front, so sign-up doesn't feel endless: how it works, what MastiPop keeps, and the 5 short steps. */
+function ProIntro({ terms }: { terms: ProTerms }) {
+  return (
+    <section className="pro-intro" aria-labelledby="pro-intro-title">
+      <h2 id="pro-intro-title">How MastiPop works for pros</h2>
+      <ul className="pro-intro-how">
+        <li>
+          <strong>Fixed-price jobs near you.</strong> Each offer shows the date, place and what you take home. Accept with a tap, or pass.
+        </li>
+        <li>
+          <strong>Your own prices.</strong> Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price.
+        </li>
+        <li>
+          <strong>Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.</strong>
+        </li>
+      </ul>
+      <p className="pro-intro-steps-title">Signing up: 5 short steps, about 10 minutes. Stop anytime and pick up where you left off.</p>
+      <ol className="pro-intro-steps">
+        {STAGES.map((s) => (
+          <li key={s.title}>{s.title}</li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Step 8z: Zelle, same as their mobile or another phone or email. */
+function ZelleForm({ view, busy, run }: WidgetProps) {
+  const [other, setOther] = useState(view.step.variant === "other");
+  const [to, setTo] = useState("");
+  if (!other) {
+    return (
+      <div className="stack">
+        <button type="button" className="primary" disabled={busy} onClick={() => run(() => saveZelleAction(true))}>
+          Yes, same number
+        </button>
+        <button type="button" className="chip" disabled={busy} onClick={() => setOther(true)}>
+          No, use another
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveZelleAction(false, to));
+      }}
+    >
+      <label htmlFor="zelle-to">Zelle phone number or email</label>
+      <input id="zelle-to" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" placeholder="(408) 555-0142 or you@example.com" />
+      <p className="fine">Only the MastiPop team sees this.</p>
+      <button type="submit" className="primary" disabled={busy || !to.trim()}>
+        Save
+      </button>
+    </form>
   );
 }
 

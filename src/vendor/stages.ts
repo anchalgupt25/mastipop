@@ -5,7 +5,7 @@ export const STAGES = [
   { title: "Your best work", steps: ["4", "5"] },
   { title: "Your prices", steps: ["6", "6b"] },
   { title: "Where and when", steps: ["7"] },
-  { title: "Last details", steps: ["8", "8e", "8c", "8a", "8b", "9", "10"] },
+  { title: "Last details", steps: ["8", "8e", "8c", "8z", "8a", "8b", "9", "10"] },
 ] as const;
 
 export type Stage = { kind: "step"; n: number; of: number; title: string } | { kind: "sent"; of: number };

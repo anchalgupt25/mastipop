@@ -91,6 +91,7 @@ export type ReviewDetail = {
   homeZip: string | null;
   phone: string | null;
   phoneConfirmed: boolean;
+  zelle: string | null;
   email: string | null;
   channel: "sms" | "whatsapp" | null;
   signedUpAt: Date;
@@ -133,6 +134,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     homeZip: v.homeZip,
     phone: v.phone,
     phoneConfirmed: !!v.phoneVerifiedAt,
+    zelle: v.zelle,
     email: v.email,
     channel: v.contactChannel,
     signedUpAt: v.createdAt,

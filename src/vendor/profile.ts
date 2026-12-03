@@ -66,6 +66,8 @@ export interface VendorProfile {
   businessName: string | null;
   displayName: string | null;
   legalName: string | null;
+  /** Payout Zelle (phone in E.164 or email). Only the founder sees it. */
+  zelle: string | null;
   city: string | null;
   homeZip: string | null;
   bio: string | null;
@@ -112,6 +114,7 @@ export function emptyProfile(id: string): VendorProfile {
     businessName: null,
     displayName: null,
     legalName: null,
+    zelle: null,
     city: null,
     homeZip: null,
     bio: null,

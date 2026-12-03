@@ -273,6 +273,24 @@ export async function savePhone(deps: OnboardingDeps, vendorId: string, raw: str
   return after(deps, vendorId, before);
 }
 
+/** Step 8z: where MastiPop pays them. Same as their mobile, or another Zelle phone or email. */
+export async function saveZelle(deps: OnboardingDeps, vendorId: string, input: { same: boolean; other?: string }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now. To change your Zelle, please ask them." });
+  let zelle: string | null;
+  if (input.same) {
+    const [v] = await deps.db.select({ phone: vendors.phone }).from(vendors).where(eq(vendors.id, vendorId));
+    zelle = v?.phone ?? null;
+    if (!zelle) return after(deps, vendorId, before, { ok: false, reason: "I don't have your mobile yet. Please type the phone number or email on your Zelle." });
+  } else {
+    const raw = String(input.other ?? "").trim().slice(0, 120);
+    zelle = raw.includes("@") ? normaliseDestination("email", raw) : normaliseDestination("sms", raw);
+    if (!zelle) return after(deps, vendorId, before, { ok: false, reason: "Please type the phone number or email on your Zelle, like (408) 555-0142 or you@example.com." });
+  }
+  await deps.db.update(vendors).set({ zelle }).where(eq(vendors.id, vendorId));
+  return after(deps, vendorId, before);
+}
+
 /** Records a phone or email the vendor just proved with a code. */
 export async function markVerified(deps: OnboardingDeps, vendorId: string, channel: "sms" | "email", destination: string): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
