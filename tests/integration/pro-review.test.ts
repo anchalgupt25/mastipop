@@ -70,7 +70,7 @@ describe("the New pros board", () => {
     const { clock } = setup();
     const pro = await submittedPro(clock, { link: true });
     const d = (await reviewDetail(db, pro.id))!;
-    expect(d).toMatchObject({ phone: pro.phone, email: pro.email, channel: "sms" });
+    expect(d).toMatchObject({ phone: pro.phone, email: pro.email, channel: "sms", zelle: null });
     expect(d.sources[0]).toMatchObject({ kind: "instagram", ownerChecked: false });
   });
 });

@@ -24,6 +24,7 @@ import {
   getOnboarding,
   markVerified,
   savePhone,
+  saveZelle,
   saveVendorField,
   savePackage,
   setFlag,
@@ -88,6 +89,7 @@ async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) 
   await saveVendorField(deps, id, "legal_name", "Meena Rao");
   await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
   await confirmTicks(deps, id, { age: true, channel: "sms" });
+  await saveZelle(deps, id, { same: true });
 }
 
 describe("the page they share (step 2) and the founder's check", () => {
@@ -151,6 +153,30 @@ describe("the mobile number with sign-up texts off (pilot)", () => {
     const id = await atPhone(deps);
     await markVerified(deps, id, "sms", phone());
     expect(await savePhone(deps, id, phone())).toMatchObject({ ok: false });
+  });
+});
+
+describe("Zelle (step 8z)", () => {
+  it("same as the mobile saves the mobile; another phone or email is saved as given; nonsense is refused", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    const num = phone();
+    await savePhone(deps, id, num);
+    expect(await saveZelle(deps, id, { same: true })).toMatchObject({ ok: true });
+    const zelleOf = async () => (await db.select({ z: vendors.zelle }).from(vendors).where(eq(vendors.id, id)))[0].z;
+    expect(await zelleOf()).toBe(num);
+    expect(await saveZelle(deps, id, { same: false, other: "Meena.Pay@Example.com" })).toMatchObject({ ok: true });
+    expect(await zelleOf()).toBe("meena.pay@example.com");
+    expect(await saveZelle(deps, id, { same: false, other: "(408) 555-0142" })).toMatchObject({ ok: true });
+    expect(await zelleOf()).toBe("+14085550142");
+    expect(await saveZelle(deps, id, { same: false, other: "my bank" })).toMatchObject({ ok: false, reason: expect.stringMatching(/phone number or email/) });
+    expect(await zelleOf()).toBe("+14085550142");
+  });
+
+  it("same as the mobile needs a mobile on file", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    expect(await saveZelle(deps, id, { same: true })).toMatchObject({ ok: false });
   });
 });
 

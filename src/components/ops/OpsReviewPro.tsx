@@ -96,6 +96,8 @@ export function OpsReviewPro() {
               </>
             )}
           </dd>
+          <dt>Zelle</dt>
+          <dd>{p.zelle ? (p.zelle === p.phone ? `${p.zelle} (same as phone)` : p.zelle) : "Not yet"}</dd>
           <dt>Email</dt>
           <dd>{p.email ?? "Not yet"}</dd>
           <dt>Reach by</dt>

@@ -65,6 +65,13 @@ test("the first screen is a warm welcome and one question, never a checklist", a
   await expect(page.locator(".vsteps")).toContainText("About you");
   await expect(page.locator(".vsteps-bar li")).toHaveCount(5);
   await expect(page.locator(".mia-line .mia-av").first()).toBeVisible();
+  // Up front: how it works, what MastiPop keeps, how they're paid, and the 5 short steps.
+  const intro = page.getByRole("region", { name: "How MastiPop works for pros" });
+  await expect(intro).toContainText("MastiPop keeps 10% of your price");
+  await expect(intro).toContainText("Free to join");
+  await expect(intro).toContainText("by Zelle: 20% within 24 hours of booking, the rest after the party");
+  await expect(intro).toContainText("5 short steps, about 10 minutes");
+  await expect(intro.getByRole("listitem").filter({ hasText: /^(About you|Your best work|Your prices|Where and when|Last details)$/ })).toHaveCount(5);
   await noSeriousA11y(page);
 });
 
@@ -198,6 +205,10 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByLabel("Text message").check();
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
+  // How they're paid: Zelle, same as their mobile.
+  await expect(page.locator(".bubble.mia").last()).toContainText(/Is your Zelle the same as your mobile, \(555\) ••• /);
+  await widget(page).getByRole("button", { name: "Yes, same number" }).click();
+
   // Terms in plain words, then a tap.
   await expect(widget(page).getByText(/keeps 10% of your price/)).toBeVisible();
   await noSeriousA11y(page);
@@ -222,8 +233,8 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await expect(again.locator(".bubble.mia").getByText(/looking at your profile now/)).toBeVisible();
   await expect(again.locator(".vsteps")).toContainText("Profile sent");
 
-  const [v] = await sql`select onboarding_state, display_name, travel_fee_rule, phone_verified_at from vendors where phone = ${phone}`;
-  expect(v).toMatchObject({ phone_verified_at: null, onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
+  const [v] = await sql`select onboarding_state, display_name, travel_fee_rule, phone_verified_at, zelle from vendors where phone = ${phone}`;
+  expect(v).toMatchObject({ zelle: phone, phone_verified_at: null, onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
   const pk = await sql`select p.price_rule, p.base_cents from vendor_packages p join vendor_services s on s.id = p.service_id join vendors v on v.id = s.vendor_id where v.phone = ${phone} order by p.base_cents`;
   expect(pk.map((r) => r.base_cents)).toEqual([32000, 38000]);
 });

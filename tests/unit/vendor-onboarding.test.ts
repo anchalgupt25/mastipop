@@ -43,6 +43,7 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
     ageConfirmed: true,
     whatsappOptIn: false,
     contactChannel: "sms",
+    zelle: "+15105550101",
     ...over,
   };
 }
@@ -144,6 +145,7 @@ describe("next question (code decides, flow 05 order)", () => {
       [{ emailVerified: false }, "3e"],
       [{ ageConfirmed: false }, "8c"],
       [{ contactChannel: null }, "8c"],
+      [{ zelle: null }, "8z"],
       [{}, "9"],
       [{ termsAccepted: true }, "10"],
       [{ termsAccepted: true, state: "IN_REVIEW", submitted: true }, "11"],
@@ -182,6 +184,19 @@ describe("next question (code decides, flow 05 order)", () => {
       expect(next({}, on)).toMatchObject({ id: "3", widget: "phone" });
       expect(next({}, on).variant).toBeUndefined();
       expect(next({ phone: "+15105550101" }, on).id).toBe("3");
+    });
+  });
+
+  describe("how they're paid (Zelle), in Last details", () => {
+    it("asks if their Zelle is the same as their mobile, showing the number masked", () => {
+      const step = nextVendorStep(readyForTerms({ zelle: null }), config);
+      expect(step).toMatchObject({ id: "8z", widget: "zelle", variant: "same_as_phone" });
+      expect(step.question).toContain("Is your Zelle the same as your mobile, (510) ••• 0101?");
+      expect(step.question).not.toContain("555");
+    });
+    it("with no mobile on file, asks for the Zelle phone or email", () => {
+      const step = nextVendorStep(readyForTerms({ zelle: null, phone: null, phoneVerified: true }), config);
+      expect(step).toMatchObject({ id: "8z", widget: "zelle", variant: "other" });
     });
   });
 
