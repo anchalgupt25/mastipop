@@ -13,6 +13,7 @@ import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
 import { logFunnel } from "@/intake/funnel";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
+import { returningLine } from "@/vendor/opening";
 import { recordVendorMessage, vendorChatHistory, vendorChatTurn, vendorOpeningLine, onboardingDeps, vendorMedia, type ChatMessage } from "@/server/vendor-onboarding";
 import { attachReplyFile, proInbox, proReply } from "@/ops/pro-review";
 import { friendlyLocal, systemClock } from "@/time";
@@ -213,7 +214,8 @@ export async function loadVendor(): Promise<VendorView> {
     const [v] = await db().select({ lastActiveAt: vendors.lastActiveAt }).from(vendors).where(eq(vendors.id, existing));
     const s = await getOnboarding(deps(), existing);
     if (v && Date.now() - v.lastActiveAt.getTime() > RETURNING_AFTER_MS) {
-      await recordVendorMessage(db(), existing, "mia", vendorOpeningLine(s, true));
+      const line = returningLine(s.step.question, s.profile.contactName?.split(/\s+/)[0] ?? null, await vendorChatHistory(db(), existing, 1));
+      if (line) await recordVendorMessage(db(), existing, "mia", line);
       await db().update(vendors).set({ lastActiveAt: new Date() }).where(eq(vendors.id, existing));
     }
     return view(existing, s);

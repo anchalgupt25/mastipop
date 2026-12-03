@@ -52,9 +52,18 @@
 .team-thread li.me { align-self: flex-end; background: var(--paper); border: 1px solid var(--line); }
 .team-thread p { margin: 2px 0 0; overflow-wrap: anywhere; }
 
-/* Up front: how it works and the 5 steps, so sign-up doesn't feel endless. */
-.pro-intro { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 4px 0 16px; }
-.pro-intro h2 { font-size: 17px; margin: 0 0 8px; }
-.pro-intro-how { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
-.pro-intro-steps-title { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
-.pro-intro-steps { margin: 0; padding-left: 22px; display: grid; gap: 2px; font-size: 15px; }
+/* Up front: how it works and the 5 steps, so sign-up doesn't feel endless. A panel of its own, not a chat bubble. */
+.pro-intro { background: var(--marigold-soft); border: 2px solid var(--marigold); border-radius: 18px; padding: 18px 16px; margin: 4px 0 20px; }
+.pro-intro-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--marigold-ink); }
+.pro-intro h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.2; margin: 4px 0 14px; color: var(--ink); }
+.pro-intro-how { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.pro-intro-how li { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border-radius: 14px; padding: 12px; }
+.pro-intro-how strong { display: block; font-size: 16px; color: var(--ink); }
+.pro-intro-how p { margin: 2px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.pro-intro-num { flex: none; width: 30px; height: 30px; border-radius: 999px; background: var(--marigold); color: var(--ink); font-weight: 700; display: grid; place-items: center; }
+.pro-intro-founding { margin: 0 0 14px; padding: 12px; border-radius: 14px; background: var(--pink-soft); border-left: 4px solid var(--pink); font-size: 15px; line-height: 1.45; color: var(--ink); }
+.pro-intro-founding strong { color: var(--pink-deep); }
+.pro-intro-steps-title { font-size: 15px; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+.pro-intro-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; counter-reset: stage; }
+.pro-intro-steps li { counter-increment: stage; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--ink); }
+.pro-intro-steps li::before { content: counter(stage) ". "; font-weight: 700; color: var(--marigold-ink); }
