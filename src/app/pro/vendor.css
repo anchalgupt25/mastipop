@@ -9,10 +9,21 @@
 .vendor-app textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; padding: 11px 14px; width: 100%; min-height: 88px; resize: vertical; }
 .vendor-app textarea:focus, .vendor-app select:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
 .vendor-app .plan-widget select { max-width: 100%; width: 100%; }
-.vmeter { display: grid; gap: 6px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.vmeter p { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
-.vmeter-bar { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
-.vmeter-bar div { height: 100%; background: var(--marigold); border-radius: 8px; transition: width .3s; }
+.vmeter { display: grid; gap: 6px; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+/* On the pro app the step ribbon is what stays pinned while chatting; the logo bar scrolls away. */
+.vendor-app .plan-head { position: static; }
+.vsteps { display: grid; gap: 8px; }
+.vsteps p { margin: 0; font-size: 15px; color: var(--ink-2); }
+.vsteps strong { color: var(--ink); }
+.vsteps-bar { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.vsteps-bar li { height: 6px; flex: 1; border-radius: 6px; background: var(--line); }
+.vsteps-bar li.done { background: var(--marigold); }
+.vsteps-bar li.now { background: linear-gradient(90deg, var(--marigold) 35%, var(--line) 35%); }
+/* Mia's face next to each of her messages */
+.mia-line { display: flex; gap: 8px; align-items: flex-end; justify-self: start; max-width: 92%; }
+.mia-line .bubble.mia { max-width: none; }
+.mia-av { width: 30px; height: 30px; border-radius: 999px; background: var(--marigold); flex: none; display: flex; align-items: center; justify-content: center; }
+.mia-av svg { fill: var(--ink); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500 !important; font-size: 15px !important; min-height: 44px; }
 .check input { width: 22px !important; height: 22px; min-height: 22px !important; flex: none; margin-top: 2px; accent-color: var(--ink); }
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

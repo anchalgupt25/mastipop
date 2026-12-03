@@ -2,6 +2,7 @@
 // The vendor onboarding chat (flow 05): Mia's messages, one small form for the current step, and a text
 // box that's always open. Forms save through code; typed messages go to Mia. Commitments are buttons.
 import { useEffect, useRef, useState, useTransition } from "react";
+import { STAGES, type Stage } from "@/vendor/stages";
 import {
   agreeAction,
   confirmCategoriesAction,
@@ -78,7 +79,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
   return (
     <>
       <div className="vmeter">
-        <p>Almost ready for jobs</p>
+        <StageRibbon stage={view.stage} />
         {view.testTools && (
           <button
             type="button"
@@ -91,23 +92,33 @@ export function VendorChat({ codeTtlMinutes, minPhotos }: { codeTtlMinutes: numb
             Start over (test build)
           </button>
         )}
-        <div className="vmeter-bar" role="progressbar" aria-label="Almost ready for jobs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}>
-          <div style={{ width: `${Math.round(view.progress * 100)}%` }} />
-        </div>
       </div>
       <main className="plan-main">
         <ol className="plan-log" aria-live="polite" aria-label="Conversation with Mia">
-          {view.messages.map((m, i) => (
-            <li key={i} className={m.from === "mia" ? "bubble mia" : "bubble me"}>
-              <span className="sr-only">{m.from === "mia" ? "Mia: " : "You: "}</span>
-              {m.text}
-            </li>
-          ))}
+          {view.messages.map((m, i) =>
+            m.from === "mia" ? (
+              <li key={i} className="mia-line">
+                <MiaAvatar />
+                <div className="bubble mia">
+                  <span className="sr-only">Mia: </span>
+                  {m.text}
+                </div>
+              </li>
+            ) : (
+              <li key={i} className="bubble me">
+                <span className="sr-only">You: </span>
+                {m.text}
+              </li>
+            ),
+          )}
           {pending && (
-            <li className="bubble mia typing" aria-label="Mia is typing">
-              <i />
-              <i />
-              <i />
+            <li className="mia-line" aria-label="Mia is typing">
+              <MiaAvatar />
+              <div className="bubble mia typing">
+                <i />
+                <i />
+                <i />
+              </div>
             </li>
           )}
         </ol>
@@ -509,6 +520,48 @@ function CityForm({ busy, save }: WidgetProps) {
         Continue
       </button>
     </form>
+  );
+}
+
+/** Mia's face: three dots on marigold, as in the vendor prototype. Her name is read out with each message. */
+function MiaAvatar() {
+  return (
+    <span className="mia-av" aria-hidden="true">
+      <svg width="18" height="6" viewBox="0 0 26 8">
+        <circle cx="4" cy="4" r="3.2" />
+        <circle cx="13" cy="4" r="3.2" />
+        <circle cx="22" cy="4" r="3.2" />
+      </svg>
+    </span>
+  );
+}
+
+/** "Step 2 of 5 · Your best work" with five segments, always in view at the top while chatting. */
+function StageRibbon({ stage }: { stage: Stage | null }) {
+  if (!stage) return null;
+  const done = stage.kind === "sent" ? stage.of : stage.n - 1;
+  return (
+    <div className="vsteps">
+      <p>
+        {stage.kind === "sent" ? (
+          <>
+            <strong>Profile sent</strong> · with the MastiPop team
+          </>
+        ) : (
+          <>
+            <strong>
+              Step {stage.n} of {stage.of}
+            </strong>{" "}
+            · {stage.title}
+          </>
+        )}
+      </p>
+      <ol className="vsteps-bar" aria-hidden="true">
+        {STAGES.map((s, i) => (
+          <li key={s.title} className={i < done ? "done" : stage.kind === "step" && i === done ? "now" : undefined} />
+        ))}
+      </ol>
+    </div>
   );
 }
 

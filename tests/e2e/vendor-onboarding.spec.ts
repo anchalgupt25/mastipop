@@ -10,6 +10,8 @@ test.afterAll(() => sql.end());
 test.beforeAll(async () => {
   await sql`delete from vendor_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
 });
+/** Tests that send several codes get their own pretend address, so they don't share the hourly limit. */
+const ownAddress = () => ({ "x-forwarded-for": `10.77.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
 
 const widget = (page: Page) => page.getByRole("region", { name: "Your answer" });
 const uniquePhone = () => `555${String(Date.now()).slice(-7)}`;
@@ -37,6 +39,17 @@ async function latestCode(to: string) {
   throw new Error("no code sent");
 }
 
+/** The newest code sent to `to` that isn't `previous` (two codes can land within the same second). */
+async function newCode(to: string, previous: string | null) {
+  for (let i = 0; i < 20; i++) {
+    const [row] = await sql`select body, subject from messages where to_address = ${to} and template = 'signin_code' order by created_at desc limit 1`;
+    const code = row ? String(row.subject ?? row.body).match(/\d{6}/)![0] : null;
+    if (code && code !== previous) return code;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("no new code sent");
+}
+
 async function noSeriousA11y(page: Page) {
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
@@ -47,8 +60,11 @@ test("the first screen is a warm welcome and one question, never a checklist", a
   await expect(page.locator(".bubble.mia").getByText("How long have you been making parties special?", { exact: false })).toBeVisible();
   await expect(widget(page).getByRole("button")).toHaveText(["Just getting started", "1 to 3 years", "3 to 10 years", "More than 10 years"]);
   await expect(page.getByLabel("Message Mia")).toBeVisible();
-  await expect(page.getByText(/step 1 of/i)).toHaveCount(0);
-  await expect(page.getByText("Almost ready for jobs").first()).toBeVisible();
+  // A short, finite sign-up: "Step 1 of 5" with five segments, and Mia's face beside her words.
+  await expect(page.locator(".vsteps").getByText("Step 1 of 5")).toBeVisible();
+  await expect(page.locator(".vsteps")).toContainText("About you");
+  await expect(page.locator(".vsteps-bar li")).toHaveCount(5);
+  await expect(page.locator(".mia-line .mia-av").first()).toBeVisible();
   await noSeriousA11y(page);
 });
 
@@ -137,6 +153,9 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByLabel("6-digit code").fill(code);
   await widget(page).getByRole("button", { name: "Confirm" }).click();
 
+  // On to the second of five stages.
+  await expect(page.locator(".vsteps")).toContainText("Step 2 of 5");
+  await expect(page.locator(".vsteps")).toContainText("Your best work");
   // Profile draft: editable, with a suggested display name.
   await expect(widget(page).getByLabel("Name clients see")).toHaveValue("Meena R.");
   await widget(page).getByLabel(/A line about your work/).fill("Balloon garlands and arches for kids' parties.");
@@ -190,6 +209,19 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await expect(widget(page).getByText("$320 flat")).toBeVisible();
   await widget(page).getByRole("button", { name: "Submit for review" }).click();
   await expect(widget(page).getByText(/looking at your profile now/)).toBeVisible();
+  await expect(page.locator(".vsteps")).toContainText("Profile sent");
+  await expect(page.locator(".vsteps-bar li.done")).toHaveCount(5);
+
+  // Signing in again later, on another phone: straight back to "with the MastiPop team", no repeat questions.
+  const again = await (await page.context().browser()!.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
+  await again.goto("/pro/signin");
+  const before = await latestCode(phone);
+  await again.getByLabel("Phone number or email").fill(local);
+  await again.getByRole("button", { name: "Send me a code" }).click();
+  await again.getByLabel("6-digit code").fill(await newCode(phone, before));
+  await again.getByRole("button", { name: "Sign in" }).click();
+  await expect(again.locator(".bubble.mia").getByText(/looking at your profile now/)).toBeVisible();
+  await expect(again.locator(".vsteps")).toContainText("Profile sent");
 
   const [v] = await sql`select onboarding_state, display_name, travel_fee_rule from vendors where phone = ${phone}`;
   expect(v).toMatchObject({ onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
@@ -234,4 +266,33 @@ test("a pro who confirms their email at the phone step is asked for their mobile
   await expect(widget(page).getByLabel("Mobile number")).toBeVisible();
   await expect(widget(page).getByText("Your email is confirmed. We still need your mobile so clients' job alerts reach you.")).toBeVisible();
   await expect(widget(page).getByRole("button", { name: "Use email instead" })).toHaveCount(0);
+});
+
+test("a pro who leaves part-way and signs in again lands on the question they left, in the same stage", async ({ browser }) => {
+  const local = uniquePhone();
+  const page = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
+  await page.goto("/pro");
+  await throughOpening(page);
+  await widget(page).getByRole("button", { name: "I'll just tell you" }).click();
+  await widget(page).getByLabel("Your name").fill("Ravi Menon");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("City").fill("Fremont");
+  await widget(page).getByLabel("Home ZIP").fill("94538");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("Mobile number").fill(local);
+  await widget(page).getByRole("button", { name: "Send me a code" }).click();
+  await widget(page).getByLabel("6-digit code").fill(await latestCode(`+1${local}`));
+  await widget(page).getByRole("button", { name: "Confirm" }).click();
+  await expect(widget(page).getByLabel("Name clients see")).toBeVisible();
+
+  // Later, a different phone or browser: sign in, and pick up at the profile draft.
+  const later = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
+  await later.goto("/pro/signin");
+  const before = await latestCode(`+1${local}`);
+  await later.getByLabel("Phone number or email").fill(local);
+  await later.getByRole("button", { name: "Send me a code" }).click();
+  await later.getByLabel("6-digit code").fill(await newCode(`+1${local}`, before));
+  await later.getByRole("button", { name: "Sign in" }).click();
+  await expect(later.getByRole("region", { name: "Your answer" }).getByLabel("Name clients see")).toBeVisible();
+  await expect(later.locator(".vsteps")).toContainText("Step 2 of 5");
 });

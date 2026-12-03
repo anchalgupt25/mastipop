@@ -2,6 +2,7 @@
 // Server actions for the vendor app (/vendor): onboarding with Mia (flow 05) and sign-in (flow 06).
 // Anyone can call a Server Action directly, so every input is checked here, and the vendor is always
 // the one in the session cookie, never an id from the browser.
+import { stageFor, type Stage } from "@/vendor/stages";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { config } from "@/config";
@@ -54,6 +55,7 @@ export interface VendorView {
   nextMissing: string | null;
   /** "Almost ready for jobs": share of the P0 items in place, 0 to 1. */
   progress: number;
+  stage: Stage | null;
   profile: {
     state: string;
     categories: { id: string; label: string }[];
@@ -124,6 +126,15 @@ async function startSession(vendorId: string) {
   jar.set(SESSION_COOKIE, token, cookieOpts());
 }
 
+/** A step with no stage shows no ribbon rather than breaking the page (the unit test catches it first). */
+function safeStage(stepId: string): Stage | null {
+  try {
+    return stageFor(stepId);
+  } catch {
+    return null;
+  }
+}
+
 async function view(vendorId: string, state?: OnboardingState, extra: Partial<VendorView> = {}): Promise<VendorView> {
   const s = state ?? (await getOnboarding(deps(), vendorId));
   const p = s.profile;
@@ -134,6 +145,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
     step: s.step,
     nextMissing: s.nextMissing,
     progress: Math.max(0, Math.min(1, (req - missing) / req)),
+    stage: safeStage(s.step.id),
     profile: {
       state: p.state,
       categories: p.categories.map((id) => ({ id, label: categoryLabel(id) })),

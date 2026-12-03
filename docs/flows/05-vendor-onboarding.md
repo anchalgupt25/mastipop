@@ -41,7 +41,9 @@ The progress indicator is **one line**, "Almost ready for jobs", with a thin bar
 Safety asks follow what they've done at step 1b: face painting → cosmetic-grade paints; slime → borax-free; bounce houses → liability insurance (a rentals pro who hasn't said asks "Do you rent out jumpers?"). Bakers: permit type (step 8a). Return-gift makers (added Nov 12, 2026): theme-made to order (yes/no) and generic packs (yes/no); price per gift at each tier they offer; minimum order (number of gifts); lead time in days; personalised name tags (yes/no, extra cost); packed per kid (yes/no); delivery to the venue on party day (yes, with area and fee, or pickup only). Jumpers: liability insurance certificate. Face paint: cosmetic-grade paints (yes/no). Slime: borax-free (yes/no).
 
 ## Acceptance criteria
-- Given a new pro, then the first screen is a warm welcome and one question about the parties they love, never a checklist.
+- Given a new pro, then the first screen is a warm welcome and one question about the parties they love, never a checklist, with a pinned "Step 1 of 5 · About you" ribbon above the chat and Mia's face beside her messages.
+- Given a pro anywhere in sign-up, then the ribbon shows which of the five stages they're in (About you, Your best work, Your prices, Where and when, Last details), and "Profile sent" with all five done once they submit.
+- Given a pro who left part-way, when they sign in again on any device, then they land on the question they left, in the same stage; after submitting, they land on the review status.
 - Given their story, then it starts their bio, and kinds of work Mia picked from it wait for their tap at step 1.
 - Given decor (or any kind with a list), then Mia asks what they've done for that kind before moving on; "Not sure yet" is fine.
 - No question says "vendor" or uses more than one exclamation mark.
