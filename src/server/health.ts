@@ -13,3 +13,29 @@ export function classifyDbError(err: unknown): DbStatus {
   if (code === "ERR_INVALID_URL" || /invalid url/i.test(msg)) return "bad_url";
   return "error";
 }
+
+type Env = Record<string, string | undefined>;
+
+/** What the pro sign-up page needs before it can open (photos, Mia, sign-in). */
+const PRO_SIGNUP = ["AUTH_SECRET", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY"] as const;
+const MIN_LENGTH: Record<string, number> = { AUTH_SECRET: 32, CRON_SECRET: 32 };
+const SMS_CODES = ["TWILIO_ACCOUNT_SID", "TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "TWILIO_VERIFY_SERVICE_SID"];
+
+const isSet = (env: Env, name: string) => (env[name]?.trim() ?? "") !== "";
+const tooShort = (env: Env, name: string) => isSet(env, name) && (env[name]!.trim().length < (MIN_LENGTH[name] ?? 0));
+
+/**
+ * Which settings are present, by name only. Never returns a value, a length or a prefix,
+ * so it is safe on a public page.
+ */
+export function settingsStatus(env: Env = process.env) {
+  const missing = PRO_SIGNUP.filter((n) => !isSet(env, n));
+  const too_short = PRO_SIGNUP.filter((n) => tooShort(env, n));
+  return {
+    pro_signup: missing.length || too_short.length ? ("not_ready" as const) : ("ready" as const),
+    missing,
+    too_short,
+    sms_codes: SMS_CODES.every((n) => isSet(env, n)) ? ("set" as const) : ("missing" as const),
+    timers: !isSet(env, "CRON_SECRET") ? ("missing" as const) : tooShort(env, "CRON_SECRET") ? ("too_short" as const) : ("set" as const),
+  };
+}
