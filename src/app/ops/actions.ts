@@ -16,7 +16,7 @@ import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
 import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
-import { approvePro, askPro, confirmPage, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
+import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { systemClock } from "@/time";
 
 const OPS_COOKIE = "mp_ops";
@@ -324,6 +324,13 @@ export async function approveProAction(vendorId: string, note: string): Promise<
 export async function declineProAction(vendorId: string, note: string): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
   const r = await declinePro(reviewDeps(), { vendorId: String(vendorId), actor, note: String(note ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function confirmPhoneAction(vendorId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!/^[0-9a-f-]{36}$/.test(String(vendorId))) return { ok: false, error: "That pro wasn't found." };
+  const r = await confirmPhoneByCall(deps(), { vendorId, actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 

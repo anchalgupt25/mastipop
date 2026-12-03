@@ -23,6 +23,7 @@ import {
   createVendor,
   getOnboarding,
   markVerified,
+  savePhone,
   saveVendorField,
   savePackage,
   setFlag,
@@ -67,6 +68,7 @@ async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { cat
   await saveVendorField(deps, id, "city", "Fremont");
   await saveVendorField(deps, id, "home_zip", "94538");
   await markVerified(deps, id, "sms", phone());
+  await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
   await setFlag(deps, id, "profile_ok");
   for (let i = 0; i < (opts.photos ?? 3); i++) await addPhoto(deps, id, { bytes: jpeg(i + 1), ownWork: true });
   const chip = (opts.categories ?? ["decor"])[0];
@@ -106,6 +108,49 @@ describe("the page they share (step 2) and the founder's check", () => {
     p = (await getOnboarding(deps, id)).profile;
     first = runPrevetting(p, config).checks[0];
     expect(first).toMatchObject({ name: "page_owner", result: "pass" });
+  });
+});
+
+describe("the mobile number with sign-up texts off (pilot)", () => {
+  async function atPhone(deps: ReturnType<typeof setup>["deps"]) {
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    await chooseSource(deps, id, { choice: "chat" });
+    await saveVendorField(deps, id, "contact_name", "Meena Rao");
+    await saveVendorField(deps, id, "city", "Fremont");
+    await saveVendorField(deps, id, "home_zip", "94538");
+    return id;
+  }
+
+  it("saves the number as typed, not confirmed, and moves on to the email code", async () => {
+    const { deps } = setup();
+    const id = await atPhone(deps);
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "3", variant: "number_only" });
+    const local = phone().slice(2);
+    const r = await savePhone(deps, id, `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}`);
+    expect(r.ok).toBe(true);
+    const [v] = await db.select({ phone: vendors.phone, ok: vendors.phoneVerifiedAt, state: vendors.onboardingState }).from(vendors).where(eq(vendors.id, id));
+    expect(v).toMatchObject({ phone: `+1${local}`, ok: null, state: "PROFILE_DRAFT" });
+    expect((await getOnboarding(deps, id)).step.id).toBe("3e");
+  });
+
+  it("a number that isn't a phone number, or is already on another profile, is refused kindly", async () => {
+    const { deps } = setup();
+    const id = await atPhone(deps);
+    expect(await savePhone(deps, id, "12345")).toMatchObject({ ok: false, reason: expect.stringMatching(/10-digit/) });
+    const taken = phone();
+    const other = await createVendor(deps, { phone: taken });
+    expect(other).toBeTruthy();
+    expect(await savePhone(deps, id, taken)).toMatchObject({ ok: false, reason: expect.stringMatching(/already on a MastiPop profile/) });
+    const [v] = await db.select({ phone: vendors.phone }).from(vendors).where(eq(vendors.id, id));
+    expect(v.phone).toBeNull();
+  });
+
+  it("a confirmed number can't be swapped here", async () => {
+    const { deps } = setup();
+    const id = await atPhone(deps);
+    await markVerified(deps, id, "sms", phone());
+    expect(await savePhone(deps, id, phone())).toMatchObject({ ok: false });
   });
 });
 
@@ -219,6 +264,7 @@ describe("the I'll just tell you path", () => {
     await saveVendorField(deps, id, "city", "San Jose");
     await saveVendorField(deps, id, "home_zip", "95123");
     await markVerified(deps, id, "sms", phone());
+    await markVerified(deps, id, "email", `v${Date.now()}${n++}@example.com`);
     await setFlag(deps, id, "profile_ok");
     // …later, on another visit:
     const back = await getOnboarding(deps, id);
@@ -336,7 +382,8 @@ describe("the one reminder (fake clock)", () => {
     const mine = outbox.items.filter((m) => m.to === num);
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ channel: "sms", template: "vendor_onboarding_reminder" });
-    expect(mine[0].body).toContain("the next bit is a quick check of your profile.");
+    // Pilot order: the email code comes right after the number.
+    expect(mine[0].body).toContain("the next bit is a code to confirm your email.");
 
     clock.advanceMinutes(config.vendor_onboarding.reminder_after_hours * 60 * 3);
     await db.insert(scheduledJobs).values({ kind: REMINDER_JOB, entity: "vendor", entityId: id, runAt: clock.now() });

@@ -185,6 +185,8 @@
   "vendor_onboarding": {
     "_note": "Slice 2 (flow 05). Launch area and city list are defaults for the founder to check (decisions.md, Nov 18).",
     "terms_version": "2026-11-18",
+    "_phone_code_note": "false while Twilio can't text (company not registered yet): pros type their mobile, it's saved unconfirmed, and the founder confirms it by a call (New pros → Number confirmed by call). Sign-up then asks for email with a code. true brings back the text code.",
+    "phone_code_at_signup": false,
     "reminder_after_hours": 24,
     "max_reminders": 1,
     "photo_max_bytes": 3900000,

@@ -90,6 +90,7 @@ export type ReviewDetail = {
   city: string | null;
   homeZip: string | null;
   phone: string | null;
+  phoneConfirmed: boolean;
   email: string | null;
   channel: "sms" | "whatsapp" | null;
   signedUpAt: Date;
@@ -131,6 +132,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     city: v.city,
     homeZip: v.homeZip,
     phone: v.phone,
+    phoneConfirmed: !!v.phoneVerifiedAt,
     email: v.email,
     channel: v.contactChannel,
     signedUpAt: v.createdAt,
@@ -262,6 +264,16 @@ export async function confirmPage(deps: Pick<ReviewDeps, "db" | "clock">, input:
     .where(and(eq(vendorSources.id, input.sourceId), inArray(vendorSources.kind, ["instagram", "facebook", "website"])))
     .returning({ id: vendorSources.id });
   return r.length ? { ok: true } : { ok: false, reason: "That page wasn't found." };
+}
+
+/** The founder called the pro and the number is theirs. Texts and phone sign-in then work for it. */
+export async function confirmPhoneByCall(deps: Pick<ReviewDeps, "db" | "clock">, input: { vendorId: string; actor: string }): Promise<Result> {
+  const r = await deps.db
+    .update(vendors)
+    .set({ phoneVerifiedAt: deps.clock.now() })
+    .where(and(eq(vendors.id, input.vendorId), eq(vendors.sample, false), isNull(vendors.sheetId), isNull(vendors.phoneVerifiedAt), sql`${vendors.phone} is not null`))
+    .returning({ id: vendors.id });
+  return r.length ? { ok: true } : { ok: false, reason: "There's no unconfirmed number to confirm." };
 }
 
 // ---------- the pro's side ----------

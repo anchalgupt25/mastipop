@@ -33,7 +33,7 @@ export type MissingItem =
 
 export const MISSING_LABELS: Record<MissingItem, string> = {
   home_zip: "your home ZIP",
-  phone_verified: "a code to confirm your mobile number",
+  phone_verified: "your mobile number",
   display_name: "the name clients see",
   work_proof: "a few photos of your work",
   one_priced_service: "at least one package with a price",
@@ -73,7 +73,8 @@ export function returnGiftDone(p: VendorProfile): boolean {
 
 const CHECKS: Record<MissingItem, (p: VendorProfile, cfg: Config) => boolean> = {
   home_zip: (p) => !!p.homeZip,
-  phone_verified: (p) => p.phoneVerified,
+  // With sign-up texts off (pilot), a saved number is enough; the founder confirms it by a call.
+  phone_verified: (p, cfg) => p.phoneVerified || (!cfg.vendor_onboarding.phone_code_at_signup && !!p.phone),
   display_name: (p) => !!p.displayName?.trim(),
   work_proof: (p, cfg) => p.hasLink || photosShowRange(p.photos, cfg),
   one_priced_service: (p) => p.packages.some((k) => k.confirmed),

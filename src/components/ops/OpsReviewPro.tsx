@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { approveProAction, askProAction, confirmPageAction, declineProAction, reviewPro, type ReviewPage } from "@/app/ops/actions";
+import { approveProAction, askProAction, confirmPageAction, confirmPhoneAction, declineProAction, reviewPro, type ReviewPage } from "@/app/ops/actions";
 import { CHANNEL_WORDS, STATE_WORDS } from "./OpsReviewBoard";
 
 const RESULT_WORDS: Record<string, string> = { pass: "OK", flag: "Check", fail: "Missing" };
@@ -85,7 +85,17 @@ export function OpsReviewPro() {
           <dt>Legal name</dt>
           <dd>{p.legalName ?? "Not yet"}</dd>
           <dt>Phone</dt>
-          <dd>{p.phone ?? "Not yet"}</dd>
+          <dd>
+            {p.phone ?? "Not yet"}
+            {p.phone && !p.phoneConfirmed && (
+              <>
+                {" · not confirmed yet "}
+                <button type="button" className="chip" disabled={pending} onClick={() => act(() => confirmPhoneAction(p.id), "Number confirmed.")}>
+                  Number confirmed by call
+                </button>
+              </>
+            )}
+          </dd>
           <dt>Email</dt>
           <dd>{p.email ?? "Not yet"}</dd>
           <dt>Reach by</dt>

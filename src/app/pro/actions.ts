@@ -28,6 +28,7 @@ import {
   createVendor,
   getOnboarding,
   markVerified,
+  savePhone,
   removePackage,
   removePhoto,
   saveVendorField,
@@ -320,6 +321,12 @@ const SEND_ERRORS: Record<string, string> = {
   rate_limited: "That's a lot of codes in a short time. Please wait a bit and try again.",
   send_failed: "I couldn't send a text to that number just now. Please check it and try again in a few minutes. The MastiPop team has been told.",
 };
+
+/** Sign-up texts off (pilot): save the mobile as typed; the founder confirms it with a call. */
+export async function savePhoneAction(raw: string): Promise<VendorView> {
+  const id = await requireVendor();
+  return follow(id, await savePhone(deps(), id, String(raw ?? "").slice(0, 30)), "Here's my mobile number.");
+}
 
 export async function sendCode(channel: CodeChannel, to: string): Promise<VendorView> {
   const id = await requireVendor();

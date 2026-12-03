@@ -142,11 +142,15 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByLabel("Home ZIP").fill("94538");
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
-  // Phone code: wrong code first, then the right one.
+  // Mobile number: saved as typed, no text code in the pilot (the founder confirms it by a call).
   await widget(page).getByLabel("Mobile number").fill(local);
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  // Email code: wrong code first, then the right one. Still in About you.
+  await expect(page.locator(".vsteps")).toContainText("Step 1 of 5");
+  await widget(page).getByLabel("Email").fill(email);
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
-  await expect(widget(page).getByText(/I texted a 6-digit code to \(555\) ••• /)).toBeVisible();
-  const code = await latestCode(phone);
+  await expect(widget(page).getByText(`I emailed a 6-digit code to ${email}`, { exact: false })).toBeVisible();
+  const code = await latestCode(email);
   await widget(page).getByLabel("6-digit code").fill(code === "000000" ? "111111" : "000000");
   await widget(page).getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator(".plan-error")).toHaveText(/isn't right/);
@@ -190,11 +194,6 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByLabel("Full legal name (private)").fill("Meena Rao");
   await widget(page).getByRole("button", { name: "Save" }).click();
 
-  await widget(page).getByLabel("Email").fill(email);
-  await widget(page).getByRole("button", { name: "Send me a code" }).click();
-  await widget(page).getByLabel("6-digit code").fill(await latestCode(email));
-  await widget(page).getByRole("button", { name: "Confirm" }).click();
-
   await widget(page).getByLabel("I'm 18 or older").check();
   await widget(page).getByLabel("Text message").check();
   await widget(page).getByRole("button", { name: "Continue" }).click();
@@ -215,16 +214,16 @@ test("a decorator completes the profile by chat alone and submits for review", a
   // Signing in again later, on another phone: straight back to "with the MastiPop team", no repeat questions.
   const again = await (await page.context().browser()!.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await again.goto("/pro/signin");
-  const before = await latestCode(phone);
-  await again.getByLabel("Phone number or email").fill(local);
+  const before = await latestCode(email);
+  await again.getByLabel("Phone number or email").fill(email);
   await again.getByRole("button", { name: "Send me a code" }).click();
-  await again.getByLabel("6-digit code").fill(await newCode(phone, before));
+  await again.getByLabel("6-digit code").fill(await newCode(email, before));
   await again.getByRole("button", { name: "Sign in" }).click();
   await expect(again.locator(".bubble.mia").getByText(/looking at your profile now/)).toBeVisible();
   await expect(again.locator(".vsteps")).toContainText("Profile sent");
 
-  const [v] = await sql`select onboarding_state, display_name, travel_fee_rule from vendors where phone = ${phone}`;
-  expect(v).toMatchObject({ onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
+  const [v] = await sql`select onboarding_state, display_name, travel_fee_rule, phone_verified_at from vendors where phone = ${phone}`;
+  expect(v).toMatchObject({ phone_verified_at: null, onboarding_state: "IN_REVIEW", display_name: "Meena R.", travel_fee_rule: { free_cities: ["Fremont"], fee_outside_cents: 2000 } });
   const pk = await sql`select p.price_rule, p.base_cents from vendor_packages p join vendor_services s on s.id = p.service_id join vendors v on v.id = s.vendor_id where v.phone = ${phone} order by p.base_cents`;
   expect(pk.map((r) => r.base_cents)).toEqual([32000, 38000]);
 });
@@ -244,28 +243,37 @@ test("works at 360 px wide with no sideways scroll", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test("a pro who confirms their email at the phone step is asked for their mobile next, not their email again", async ({ page }) => {
+test("no text code at sign-up: the number is saved, then an email code, then on to their profile", async ({ page }) => {
   const email = `pro${Date.now()}@example.com`;
+  const local = uniquePhone();
   await page.goto("/pro");
   await throughOpening(page);
   await widget(page).getByRole("button", { name: "Add a few photos" }).click();
   // Photos come a little later; say so, so nobody thinks they were skipped.
-  await expect(page.getByText("You'll add them in a couple of steps, right after your number.")).toBeVisible();
+  await expect(page.getByText("You'll add them in a few steps, right after your contact details.")).toBeVisible();
   await widget(page).getByLabel("Your name").fill("Asha Iyer");
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByLabel("City").fill("Fremont");
   await widget(page).getByLabel("Home ZIP").fill("94538");
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
-  await widget(page).getByRole("button", { name: "Use email instead" }).click();
+  await widget(page).getByLabel("Mobile number").fill("12345");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator(".plan-error")).toHaveText(/10-digit number/);
+  await widget(page).getByLabel("Mobile number").fill(local);
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(widget(page).getByRole("button", { name: "Send me a code" })).toBeVisible();
   await widget(page).getByLabel("Email").fill(email);
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
   await widget(page).getByLabel("6-digit code").fill(await latestCode(email));
   await widget(page).getByRole("button", { name: "Confirm" }).click();
 
-  await expect(widget(page).getByLabel("Mobile number")).toBeVisible();
-  await expect(widget(page).getByText("Your email is confirmed. We still need your mobile so clients' job alerts reach you.")).toBeVisible();
-  await expect(widget(page).getByRole("button", { name: "Use email instead" })).toHaveCount(0);
+  await expect(widget(page).getByLabel("Name clients see")).toBeVisible();
+  await expect(page.locator(".vsteps")).toContainText("Step 2 of 5");
+  const [v] = await sql`select phone_verified_at, email_verified_at from vendors where phone = ${`+1${local}`}`;
+  expect(v.phone_verified_at).toBeNull();
+  expect(v.email_verified_at).not.toBeNull();
+  expect(await sql`select 1 from messages where to_address = ${`+1${local}`}`).toHaveLength(0);
 });
 
 test("a pro who leaves part-way and signs in again lands on the question they left, in the same stage", async ({ browser }) => {
@@ -279,19 +287,22 @@ test("a pro who leaves part-way and signs in again lands on the question they le
   await widget(page).getByLabel("City").fill("Fremont");
   await widget(page).getByLabel("Home ZIP").fill("94538");
   await widget(page).getByRole("button", { name: "Continue" }).click();
+  const email = `ravi${Date.now()}@example.com`;
   await widget(page).getByLabel("Mobile number").fill(local);
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("Email").fill(email);
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
-  await widget(page).getByLabel("6-digit code").fill(await latestCode(`+1${local}`));
+  await widget(page).getByLabel("6-digit code").fill(await latestCode(email));
   await widget(page).getByRole("button", { name: "Confirm" }).click();
   await expect(widget(page).getByLabel("Name clients see")).toBeVisible();
 
   // Later, a different phone or browser: sign in, and pick up at the profile draft.
   const later = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await later.goto("/pro/signin");
-  const before = await latestCode(`+1${local}`);
-  await later.getByLabel("Phone number or email").fill(local);
+  const before = await latestCode(email);
+  await later.getByLabel("Phone number or email").fill(email);
   await later.getByRole("button", { name: "Send me a code" }).click();
-  await later.getByLabel("6-digit code").fill(await newCode(`+1${local}`, before));
+  await later.getByLabel("6-digit code").fill(await newCode(email, before));
   await later.getByRole("button", { name: "Sign in" }).click();
   await expect(later.getByRole("region", { name: "Your answer" }).getByLabel("Name clients see")).toBeVisible();
   await expect(later.locator(".vsteps")).toContainText("Step 2 of 5");
