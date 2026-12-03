@@ -487,4 +487,11 @@ describe("terms in plain words, numbers from config", () => {
     expect(t.join(" ")).toContain(`${config.timers.vendor_reply_window_daytime_minutes / 60} daytime hours`);
     expect(t.join(" ")).toMatch(/direct deals/i);
   });
+
+  it("names the founding-pro offer, and the feedback it asks for, while it's on", () => {
+    const t = termsSummary(config).join(" ");
+    expect(t).toContain("Founding pros: if you're one of the first 10 pros we approve, MastiPop keeps 0% of your price for your first 12 months, then 10%.");
+    expect(t).toMatch(/honest feedback/);
+    expect(termsSummary({ ...config, founding_pros: { ...config.founding_pros, enabled: false } }).join(" ")).not.toMatch(/Founding/);
+  });
 });

@@ -22,6 +22,9 @@ export default function VendorPage() {
           commissionPct: config.commission.vendor_pct,
           firstPayoutPct: config.vendor_payouts.first_pct,
           firstPayoutHours: config.vendor_payouts.first_due_hours_after_booked,
+          founding: config.founding_pros.enabled
+            ? { limit: config.founding_pros.limit, months: config.founding_pros.months, pct: config.founding_pros.commission_pct }
+            : null,
         }}
       />
     </div>

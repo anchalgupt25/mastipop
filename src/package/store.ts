@@ -20,6 +20,7 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     displayName: v.displayName ?? v.businessName ?? "A MastiPop Pro",
     sample: v.sample,
     bakerPermit: (v.bakerPermit as BakerPermit | null) ?? null,
+    foundingUntil: v.foundingUntil ?? null,
     cities: v.serviceArea?.cities ?? [],
     areaMiles: v.serviceArea?.miles ?? null,
     travelFeeRule: v.travelFeeRule ?? null,

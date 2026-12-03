@@ -14,6 +14,8 @@ export interface Offer {
   displayName: string;
   sample: boolean;
   bakerPermit: BakerPermit | null;
+  /** Founding pro: no commission while the party is booked before this local date (YYYY-MM-DD). */
+  foundingUntil: string | null;
   /** Cities the pro serves; empty when they gave a distance instead. */
   cities: string[];
   areaMiles: number | null;
@@ -140,7 +142,7 @@ function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity:
   if (quoteAbovePublic(input)) return null;
   const fee = travelFee(o, venueCity);
   const quoteCents = examplePriceCents(input, { kids, hours: ctx.config.package.default_hours }) + fee;
-  const priced = priceLine({ quoteCents, category: o.service === "cake" ? "cake" : o.service, bakerPermit: o.bakerPermit ?? undefined }, ctx.config);
+  const priced = priceLine({ quoteCents, category: o.service === "cake" ? "cake" : o.service, bakerPermit: o.bakerPermit ?? undefined, founding: o.foundingUntil !== null && ctx.today < o.foundingUntil }, ctx.config);
   if (!priced.eligible) return null;
   return {
     area,

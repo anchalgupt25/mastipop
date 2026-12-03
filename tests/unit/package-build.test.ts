@@ -20,6 +20,7 @@ function offer(over: Partial<Offer> & Pick<Offer, "service">, pkg: Partial<Offer
     specialties: [],
     maxKids: null,
     leadTimeDays: null,
+    foundingUntil: null,
     ...over,
     pkg: { id: `p${n}`, name: `Package ${n}`, includes: null, priceRule: "flat", baseCents: 30000, capKids: null, extraPerKidCents: null, rateCents: null, minHours: null, publicPriceCents: null, leadTimeDays: null, ...pkg },
   };
@@ -39,6 +40,20 @@ function brief(over: Partial<Brief> = {}): Brief {
     ...over,
   };
 }
+
+describe("founding pros in the package", () => {
+  it("until their founding date, the pro's offer is their whole quote; after it, the usual commission", () => {
+    const pro = (until: string | null) => offer({ service: "decor", foundingUntil: until }, { baseCents: 30000 });
+    const line = (until: string | null) => {
+      const r = buildPackage(brief(), [pro(until)], ctx);
+      if (r.status !== "ok") throw new Error(r.status);
+      return r.lines[0];
+    };
+    expect(line("2027-06-01")).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 30000 });
+    expect(line("2027-01-01")).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 27000 });
+    expect(line(null)).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 27000 });
+  });
+});
 
 describe("building the one package (§1.4)", () => {
   it("P10: a Class A cake is paid to the baker directly and left out of what MastiPop collects", () => {

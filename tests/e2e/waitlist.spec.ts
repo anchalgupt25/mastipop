@@ -72,7 +72,8 @@ test("pros have their own page; the home page has only the parents' form", async
   await page.goto("/pros");
   await expect(page.locator("body")).not.toContainText("South Bay");
   // The fee isn't the headline: the banner leads with what pros don't pay; the % is in the FAQ, from config.
-  await expect(page.locator(".promise")).toHaveText("Free to join. No lead fees, no subscriptions. MastiPop keeps 10% of your price only when you're booked, and every offer shows exactly what you take home.");
+  await expect(page.locator(".promise").nth(1)).toHaveText("Founding pros: the first 10 pros we approve pay no MastiPop fee for 12 months. All we ask is your honest feedback.");
+  await expect(page.locator(".promise").first()).toHaveText("Free to join. No lead fees, no subscriptions. MastiPop keeps 10% of your price only when you're booked, and every offer shows exactly what you take home.");
   await page.getByText("What does it cost to join?").click();
   await expect(page.getByText(/a 10% service fee on the jobs you take/)).toBeVisible();
   // Parties include bridal showers and corporate events: pros read "clients", not parents or families.

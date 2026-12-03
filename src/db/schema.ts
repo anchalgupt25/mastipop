@@ -72,6 +72,8 @@ export const vendors = pgTable("vendors", {
   openToCustom: boolean("open_to_custom"),
   /** Payout Zelle. Host side: only a Class A baker's, only on Pay your baker after booking. */
   zelle: text("zelle"),
+  /** Founding pro: no commission on parties booked before this local date. Set once, at approval. */
+  foundingUntil: date("founding_until"),
 });
 
 export const bookings = pgTable("bookings", {
