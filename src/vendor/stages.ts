@@ -1,7 +1,7 @@
 // The pro sign-up ribbon: each chat step (src/vendor/steps.ts) belongs to one of five short stages,
 // shown as "Step N of 5" with five segments, as in the vendor prototype.
 export const STAGES = [
-  { title: "About you", steps: ["0", "0b", "1", "1b", "1c", "2", "2b", "2c", "3"] },
+  { title: "About you", steps: ["0", "0b", "1", "1b", "1c", "2", "2b", "2c", "3", "3e"] },
   { title: "Your best work", steps: ["4", "5"] },
   { title: "Your prices", steps: ["6", "6b"] },
   { title: "Where and when", steps: ["7"] },

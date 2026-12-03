@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { MemoryOutbox, createSenders } from "@/adapters";
 import { config } from "@/config";
 import { transitions, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
-import { askPro, approvePro, confirmPage, declinePro, proReply, proReviewThread, reviewDetail, reviewList } from "@/ops/pro-review";
+import { askPro, approvePro, confirmPage, confirmPhoneByCall, declinePro, proReply, proReviewThread, reviewDetail, reviewList } from "@/ops/pro-review";
 import { FakeClock } from "@/time";
 import { testDb } from "./db";
 
@@ -177,6 +177,18 @@ describe("approve, decline, ask for more", () => {
     const [s] = await db.select().from(vendorSources).where(eq(vendorSources.vendorId, pro.id));
     expect(s.ownerCheckedBy).toBe("ops@example.com");
     expect(s.ownerCheckedAt).not.toBeNull();
+  });
+
+  it("Number confirmed by call marks the phone confirmed; until then only email goes", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock);
+    await db.update(vendors).set({ phoneVerifiedAt: null }).where(eq(vendors.id, pro.id));
+    expect((await reviewDetail(db, pro.id))!.phoneConfirmed).toBe(false);
+    // Not confirmed: only email goes.
+    await askPro(deps, { vendorId: pro.id, actor: "ops@example.com", text: "Is now a good time to call?" });
+    expect(outbox.items.some((m) => m.to === pro.phone)).toBe(false);
+    expect(await confirmPhoneByCall(deps, { vendorId: pro.id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    expect((await reviewDetail(db, pro.id))!.phoneConfirmed).toBe(true);
   });
 
   it("a reply from a pro who wasn't asked anything is kept, and their state doesn't change", async () => {

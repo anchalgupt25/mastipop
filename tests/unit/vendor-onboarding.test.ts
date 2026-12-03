@@ -141,7 +141,7 @@ describe("next question (code decides, flow 05 order)", () => {
       [{ serviceArea: null }, "7"],
       [{ weekends: null }, "7"],
       [{ legalName: null }, "8"],
-      [{ emailVerified: false }, "8e"],
+      [{ emailVerified: false }, "3e"],
       [{ ageConfirmed: false }, "8c"],
       [{ contactChannel: null }, "8c"],
       [{}, "9"],
@@ -149,6 +149,40 @@ describe("next question (code decides, flow 05 order)", () => {
       [{ termsAccepted: true, state: "IN_REVIEW", submitted: true }, "11"],
     ];
     for (const [over, step] of order) expect(nextVendorStep({ ...full, ...over }, config).id, JSON.stringify(over)).toBe(step);
+  });
+
+  // Pilot: no text code at sign-up (Twilio can't text until the company is registered). The pro types
+  // their number, it's saved as given, and the founder confirms it with a call. Email gets a code.
+  describe("the mobile number, while sign-up texts are off (vendor_onboarding.phone_code_at_signup)", () => {
+    const at3 = { categories: ["decor"], categoriesConfirmed: true, sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538" };
+    const on = { ...config, vendor_onboarding: { ...config.vendor_onboarding, phone_code_at_signup: true } };
+    const next = (over: Partial<VendorProfile>, cfg = config) => nextVendorStep({ ...emptyProfile("v1"), ...openingAnswered(), ...at3, ...over }, cfg);
+
+    it("is off in config for the pilot", () => {
+      expect(config.vendor_onboarding.phone_code_at_signup).toBe(false);
+    });
+    it("asks for the number only, with no code", () => {
+      const step = next({});
+      expect(step).toMatchObject({ id: "3", widget: "phone", variant: "number_only" });
+      expect(step.question).not.toMatch(/code/i);
+    });
+    it("once the number is saved, asks for email with a code (their way to sign back in), still in About you", () => {
+      const step = next({ phone: "+15105550101" });
+      expect(step).toMatchObject({ id: "3e", widget: "email" });
+      expect(step.question).toMatch(/sign back in/);
+      expect(next({ phone: "+15105550101", email: "m@example.com", emailVerified: true }).id).toBe("4");
+    });
+    it("a saved number counts for P0 without a code; with codes on, it must be confirmed", () => {
+      const unconfirmed = readyForTerms({ phoneVerified: false });
+      expect(missingBeforeTerms(unconfirmed, config)).not.toContain("phone_verified");
+      expect(missingBeforeTerms(readyForTerms({ phone: null, phoneVerified: false }), config)).toContain("phone_verified");
+      expect(missingBeforeTerms(unconfirmed, on)).toContain("phone_verified");
+    });
+    it("with codes on, the phone step asks for a code as before", () => {
+      expect(next({}, on)).toMatchObject({ id: "3", widget: "phone" });
+      expect(next({}, on).variant).toBeUndefined();
+      expect(next({ phone: "+15105550101" }, on).id).toBe("3");
+    });
   });
 
   describe("prices are asked in each area's own words", () => {
@@ -195,7 +229,7 @@ describe("next question (code decides, flow 05 order)", () => {
   });
 
   it("asks a vendor who quit after step 4 only for the next missing item", () => {
-    const back = { ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phoneVerified: true, flags: { profile_ok: true } };
+    const back = { ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phone: "+15105550101", email: "m@example.com", emailVerified: true, flags: { profile_ok: true } };
     const step = nextVendorStep(back, config);
     expect(step.id).toBe("5");
     expect(step.question).toMatch(/photos/i);
@@ -254,7 +288,7 @@ describe("Vendor P0 (business-rules §7) and Submit", () => {
   it.each<[string, Partial<VendorProfile>]>([
     ["legal_name", { legalName: null }],
     ["display_name", { displayName: null }],
-    ["phone_verified", { phoneVerified: false }],
+    ["phone_verified", { phone: null, phoneVerified: false }],
     ["email_verified", { emailVerified: false }],
     ["home_zip", { homeZip: null }],
     ["service_area", { serviceArea: null }],

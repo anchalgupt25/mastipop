@@ -17,6 +17,7 @@ import {
   saveAnswers,
   savePackageAction,
   saveProfileAction,
+  savePhoneAction,
   sendCode,
   sendVendorMessage,
   startOverAction,
@@ -189,7 +190,7 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
     case "city":
       return <CityForm {...props} />;
     case "phone":
-      return <CodeForm {...props} channel="sms" />;
+      return view.step.variant === "number_only" ? <PhoneNumberForm {...props} /> : <CodeForm {...props} channel="sms" />;
     case "email":
       return <CodeForm {...props} channel="email" />;
     case "profile":
@@ -475,7 +476,7 @@ function NameForm({ view, busy, save }: WidgetProps) {
         save(answers, biz.trim() ? `I'm ${name.trim()}, of ${biz.trim()}.` : `I'm ${name.trim()}.`);
       }}
     >
-      {view.profile.sourceChoice === "photos" && <p className="hint">Your photos: you&apos;ll add them in a couple of steps, right after your number.</p>}
+      {view.profile.sourceChoice === "photos" && <p className="hint">Your photos: you&apos;ll add them in a few steps, right after your contact details.</p>}
       <label htmlFor="v-name">Your name</label>
       <input id="v-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="v-biz">
@@ -562,6 +563,27 @@ function StageRibbon({ stage }: { stage: Stage | null }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Sign-up texts off (pilot): just the number, saved as typed. No code. */
+function PhoneNumberForm({ busy, run }: WidgetProps) {
+  const [to, setTo] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => savePhoneAction(to));
+      }}
+    >
+      <label htmlFor="phone-number">Mobile number</label>
+      <input id="phone-number" value={to} onChange={(e) => setTo(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="(408) 555-0142" />
+      <p className="fine">Clients never see it. It&apos;s only for the MastiPop team and your job alerts.</p>
+      <button type="submit" className="primary" disabled={busy || !to.trim()}>
+        Continue
+      </button>
+    </form>
   );
 }
 

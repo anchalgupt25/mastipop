@@ -6,7 +6,7 @@ import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0"
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -146,7 +146,15 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (!p.city || !p.homeZip) {
     return { id: "2c", widget: "city", fields: ["city", "home_zip"], question: "Which city are you based in? Your ZIP helps me find parties close to you." };
   }
-  if (!p.phoneVerified) {
+  if (!cfg.vendor_onboarding.phone_code_at_signup) {
+    // Pilot: no text code. The number is saved as given; the founder confirms it with a call.
+    if (!p.phone && !p.phoneVerified) {
+      return { id: "3", widget: "phone", variant: "number_only", fields: [], question: "What's the best mobile number for you? Someone from the MastiPop team may give you a quick call to say hello." };
+    }
+    if (!p.emailVerified) {
+      return { id: "3e", widget: "email", fields: [], question: "And your email? I'll send a quick code there. It's how you'll sign back in to finish later." };
+    }
+  } else if (!p.phoneVerified) {
     return { id: "3", widget: "phone", fields: [], question: "What's the best mobile number for you? I'll text a quick code to make sure it's really you." };
   }
   if (!p.flags.profile_ok) {
@@ -259,7 +267,8 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "2": "a link to your work, or a few details",
   "2b": "your name",
   "2c": "your city and ZIP",
-  "3": "a quick code to confirm your mobile number",
+  "3": "your mobile number",
+  "3e": "a code to confirm your email",
   "4": "a quick check of your profile",
   "5": "a few photos of your work",
   "6": "your prices",

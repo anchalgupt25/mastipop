@@ -122,6 +122,7 @@ const schema = z.object({
   prevetting: z.object({ min_quality_avg: z.number(), min_photos_per_service: z.number().int(), launch_area: z.string() }),
   vendor_onboarding: z.object({
     terms_version: z.string().min(1),
+    phone_code_at_signup: z.boolean(),
     reminder_after_hours: z.number().positive(),
     max_reminders: z.number().int().nonnegative(),
     photo_max_bytes: z.number().int().positive(),

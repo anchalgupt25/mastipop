@@ -8,6 +8,7 @@ import { opsFlags, portfolioItems, prevettingReports, vendorDocuments, vendorPac
 import { logFunnel } from "@/intake/funnel";
 import { scheduleJob } from "@/jobs";
 import type { ModelLog, ModelProvider } from "@/mia";
+import { normaliseDestination } from "@/auth/vendor";
 import { transition } from "@/state/transition";
 import type { Clock } from "@/time";
 import { categoryOf, SPECIALTIES } from "./categories";
@@ -250,6 +251,25 @@ export async function setFlag(deps: OnboardingDeps, vendorId: string, flag: "pro
     .update(vendors)
     .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ [flag]: on })}::jsonb` })
     .where(eq(vendors.id, vendorId));
+  return after(deps, vendorId, before);
+}
+
+/**
+ * Pilot, with sign-up texts off: the mobile as typed, saved unconfirmed. The founder confirms it with a
+ * call. A number already on another profile is refused (it stays unique); a confirmed one isn't changed here.
+ */
+export async function savePhone(deps: OnboardingDeps, vendorId: string, raw: string): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const number = normaliseDestination("sms", raw);
+  if (!number) return after(deps, vendorId, before, { ok: false, reason: "That doesn't look like a mobile number. Please type the 10-digit number, like (408) 555-0142." });
+  const [me] = await deps.db.select({ phone: vendors.phone, ok: vendors.phoneVerifiedAt }).from(vendors).where(eq(vendors.id, vendorId));
+  if (!me || me.ok) return after(deps, vendorId, before, { ok: false, reason: "Your mobile number is already confirmed. To change it, please ask the MastiPop team." });
+  const [taken] = await deps.db.select({ id: vendors.id }).from(vendors).where(eq(vendors.phone, number));
+  if (taken && taken.id !== vendorId) {
+    return after(deps, vendorId, before, { ok: false, reason: "That number is already on a MastiPop profile. If it's yours, please sign in instead, or use a different number." });
+  }
+  await deps.db.update(vendors).set({ phone: number }).where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
   return after(deps, vendorId, before);
 }
 
