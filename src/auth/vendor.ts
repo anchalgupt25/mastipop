@@ -5,10 +5,10 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
-import { authDevices, vendorCodes, vendors } from "@/db/schema";
+import { authDevices, opsFlags, vendorCodes, vendors } from "@/db/schema";
 import type { Clock } from "@/time";
 import { hmac, newCode, newToken, sameHash } from "./crypto";
-import { logSmsVerifier, type SmsVerifier } from "./verify";
+import { logSmsVerifier, SmsProviderError, type SmsVerifier } from "./verify";
 
 export interface VendorAuthDeps {
   db: Database;
@@ -53,7 +53,9 @@ export type VendorSendResult =
   | { status: "sent"; destination: string; /** Only in log mode, for the dev page and tests. */ logCode?: string }
   | { status: "invalid_destination" }
   | { status: "rate_limited" }
-  | { status: "locked"; minutes: number };
+  | { status: "locked"; minutes: number }
+  /** The text provider refused or was down. The founder gets an ops flag with its reason. */
+  | { status: "send_failed"; providerCode: number | null };
 
 /**
  * Sends a code. The answer is the same whether or not an account exists (no enumeration); verifying an
@@ -101,8 +103,22 @@ export async function sendVendorCode(
     expiresAt: new Date(now.getTime() + minutes(a.otp_ttl_minutes)),
   });
 
-  if (input.channel === "sms") await sms.send(destination, code);
-  else {
+  if (input.channel === "sms") {
+    try {
+      await sms.send(destination, code);
+    } catch (err) {
+      const e = err instanceof SmsProviderError ? err : null;
+      await deps.db.update(vendorCodes).set({ invalidatedAt: now }).where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
+      await deps.db.insert(opsFlags).values({
+        kind: "sms_send_failed",
+        entity: input.vendorId ? "vendor" : null,
+        entityId: input.vendorId ?? null,
+        note: e ? `Twilio ${e.status}${e.code ? ` code ${e.code}` : ""}: ${e.reason}` : "Twilio unreachable",
+      });
+      console.error("sms code send failed", e?.status, e?.code);
+      return { status: "send_failed", providerCode: e?.code ?? null };
+    }
+  } else {
     await deps.send.email({
       to: destination,
       template: "signin_code",

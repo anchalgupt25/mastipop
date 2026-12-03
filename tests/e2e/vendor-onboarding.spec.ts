@@ -211,3 +211,27 @@ test("works at 360 px wide with no sideways scroll", async ({ page }) => {
   await expect(page.locator(".bubble.mia").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("a pro who confirms their email at the phone step is asked for their mobile next, not their email again", async ({ page }) => {
+  const email = `pro${Date.now()}@example.com`;
+  await page.goto("/pro");
+  await throughOpening(page);
+  await widget(page).getByRole("button", { name: "Add a few photos" }).click();
+  // Photos come a little later; say so, so nobody thinks they were skipped.
+  await expect(page.getByText("You'll add them in a couple of steps, right after your number.")).toBeVisible();
+  await widget(page).getByLabel("Your name").fill("Asha Iyer");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("City").fill("Fremont");
+  await widget(page).getByLabel("Home ZIP").fill("94538");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+
+  await widget(page).getByRole("button", { name: "Use email instead" }).click();
+  await widget(page).getByLabel("Email").fill(email);
+  await widget(page).getByRole("button", { name: "Send me a code" }).click();
+  await widget(page).getByLabel("6-digit code").fill(await latestCode(email));
+  await widget(page).getByRole("button", { name: "Confirm" }).click();
+
+  await expect(widget(page).getByLabel("Mobile number")).toBeVisible();
+  await expect(widget(page).getByText("Your email is confirmed. We still need your mobile so clients' job alerts reach you.")).toBeVisible();
+  await expect(widget(page).getByRole("button", { name: "Use email instead" })).toHaveCount(0);
+});

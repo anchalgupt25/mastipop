@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyDbError, settingsStatus } from "@/server/health";
+import { classifyDbError, settingsStatus, twilioCheck } from "@/server/health";
 
 describe("health: database error labels", () => {
   it.each([
@@ -46,5 +46,43 @@ describe("health: which settings are set (names only, never values)", () => {
 
   it("never echoes a value", () => {
     expect(JSON.stringify(settingsStatus(full))).not.toMatch(/sb_secret_x|sk-ant-x|aaaa/);
+  });
+});
+
+describe("health: can we reach Twilio Verify (no text is sent)", () => {
+  const env = { TWILIO_ACCOUNT_SID: "AC1", TWILIO_API_KEY_SID: "SK1", TWILIO_API_KEY_SECRET: "s", TWILIO_VERIFY_SERVICE_SID: "VA1" };
+  const reply = (status: number) => (async () => new Response("{}", { status })) as unknown as typeof fetch;
+
+  it.each([
+    [200, "ok"],
+    [401, "auth_failed"],
+    [404, "service_not_found"],
+    [500, "error"],
+  ])("Twilio answers %i → %s", async (status, label) => {
+    expect(await twilioCheck(env, reply(status))).toBe(label);
+  });
+
+  it("only reads the service: one GET, nothing posted", async () => {
+    const calls: { url: string; method?: string }[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method });
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    await twilioCheck(env, f);
+    expect(calls).toEqual([{ url: "https://verify.twilio.com/v2/Services/VA1", method: "GET" }]);
+  });
+
+  it("is 'missing' without the four settings, and never calls out", async () => {
+    let called = false;
+    const f = (async () => ((called = true), new Response("{}"))) as unknown as typeof fetch;
+    expect(await twilioCheck({ ...env, TWILIO_VERIFY_SERVICE_SID: "" }, f)).toBe("missing");
+    expect(called).toBe(false);
+  });
+
+  it("a network failure is 'unreachable'", async () => {
+    const f = (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch;
+    expect(await twilioCheck(env, f)).toBe("unreachable");
   });
 });

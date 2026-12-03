@@ -20,6 +20,20 @@ export function logSmsVerifier(send: Senders): SmsVerifier {
   };
 }
 
+/** Twilio said no. `code` is Twilio's error number (e.g. 21608 trial, 20003 auth), null when it gave none. */
+export class SmsProviderError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: number | null,
+    readonly reason: string,
+  ) {
+    super(`Twilio Verify refused (${status}${code ? `, ${code}` : ""})`);
+  }
+}
+
+/** Twilio's message, with any phone number in it blanked out. */
+const scrub = (s: string) => s.replace(/\+?\d[\d\s().-]{6,}\d/g, "[number]").slice(0, 200);
+
 /** Twilio Verify over its REST API (https://www.twilio.com/docs/verify/api). Used only when SEND_MODE=live. */
 export function twilioVerifier(opts: { accountSid: string; keySid: string; keySecret: string; serviceSid: string; fetch?: typeof fetch }): SmsVerifier {
   const f = opts.fetch ?? fetch;
@@ -27,7 +41,10 @@ export function twilioVerifier(opts: { accountSid: string; keySid: string; keySe
   const base = `https://verify.twilio.com/v2/Services/${opts.serviceSid}`;
   const post = async (path: string, body: Record<string, string>) => {
     const res = await f(`${base}${path}`, { method: "POST", headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
-    if (!res.ok && res.status !== 404) throw new Error(`Twilio Verify ${path} failed (${res.status})`);
+    if (!res.ok && res.status !== 404) {
+      const err = (await res.json().catch(() => ({}))) as { code?: number; message?: string };
+      throw new SmsProviderError(res.status, typeof err.code === "number" ? err.code : null, scrub(String(err.message ?? "")));
+    }
     return res.status === 404 ? null : ((await res.json()) as { status?: string });
   };
   return {
