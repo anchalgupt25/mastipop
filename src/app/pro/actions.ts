@@ -70,6 +70,8 @@ export interface VendorView {
     weekends: { sat: boolean; sun: boolean } | null;
     bakerPermit: string | null;
     hasLink: boolean;
+    sourceChoice: string | null;
+    emailVerified: boolean;
   };
   packages: { id: string; category: string; categoryLabel: string; name: string; includes: string | null; price: string; confirmed: boolean; priceRule: string; baseCents: number | null; capKids: number | null; extraPerKidCents: number | null; rateCents: number | null; minHours: number | null }[];
   photos: { id: string; url: string }[];
@@ -148,6 +150,8 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
       weekends: p.weekends,
       bakerPermit: p.bakerPermit,
       hasLink: p.hasLink,
+      sourceChoice: p.sourceChoice,
+      emailVerified: p.emailVerified,
     },
     packages: p.packages.map((k) => ({
       id: k.id,
@@ -302,6 +306,7 @@ export async function markDone(flag: "profile_ok" | "prices_done" | "photos_skip
 const SEND_ERRORS: Record<string, string> = {
   invalid_destination: "That doesn't look right. Please check it and try again.",
   rate_limited: "That's a lot of codes in a short time. Please wait a bit and try again.",
+  send_failed: "I couldn't send a text to that number just now. Please check it and try again in a few minutes. The MastiPop team has been told.",
 };
 
 export async function sendCode(channel: CodeChannel, to: string): Promise<VendorView> {
@@ -320,7 +325,13 @@ export async function verifyCode(channel: CodeChannel, to: string, code: string)
   const destination = normaliseDestination(channel, to);
   if (!destination) return view(id, undefined, { error: "Please ask for a new code." });
   const pending = { code: { channel, to: destination, shownAs: channel === "sms" ? maskPhone(destination) : destination } };
-  const r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  let r: Awaited<ReturnType<typeof verifyVendorCode>>;
+  try {
+    r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  } catch (err) {
+    console.error("code check failed", (err as { status?: number }).status, (err as { code?: number }).code);
+    return view(id, undefined, { ...pending, error: "I couldn't check that code just now. Please try again in a minute." });
+  }
   if (r.status !== "verified") {
     await logFunnel(db(), { sessionId: id, event: "otp_failed", props: { channel, result: r.status }, source: "server" });
     const error =
@@ -465,6 +476,7 @@ export async function startSignIn(contact: string): Promise<SignInView> {
   if (r.status === "invalid_destination") return { stage: "contact", contact: raw, error: "Please enter a mobile number or an email address." };
   if (r.status === "rate_limited") return { stage: "contact", contact: raw, error: SEND_ERRORS.rate_limited };
   if (r.status === "locked") return { stage: "contact", contact: raw, error: `Too many tries. Please wait ${r.minutes} minutes and try again.` };
+  if (r.status === "send_failed") return { stage: "contact", contact: raw, error: "I couldn't send a text to that number just now. Please try your email instead, or try again in a few minutes." };
   return {
     stage: "code",
     contact: r.destination,
@@ -478,7 +490,13 @@ export async function finishSignIn(contact: string, code: string): Promise<SignI
   const channel = channelFor(String(contact));
   const destination = normaliseDestination(channel, String(contact)) ?? "";
   const shownAs = channel === "sms" ? maskPhone(destination) : destination;
-  const r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  let r: Awaited<ReturnType<typeof verifyVendorCode>>;
+  try {
+    r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
+  } catch (err) {
+    console.error("code check failed", (err as { status?: number }).status, (err as { code?: number }).code);
+    return { stage: "code", contact: destination, channel, shownAs, error: "I couldn't check that code just now. Please try again in a minute." };
+  }
   if (r.status === "locked") return { stage: "code", contact: destination, channel, shownAs, error: `Too many wrong codes. Please wait ${r.minutes} minutes and try again.` };
   if (r.status === "expired") return { stage: "code", contact: destination, channel, shownAs, error: "That code has expired. Tap Resend for a new one." };
   if (r.status !== "verified") return { stage: "code", contact: destination, channel, shownAs, error: "That code isn't right. Please check it and try again." };

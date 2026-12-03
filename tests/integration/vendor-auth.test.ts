@@ -1,10 +1,10 @@
 // Flow 06 (vendors) acceptance criteria: codes, lockout, expiry, resend, rate limits, no enumeration,
 // 60-day device sessions and a fresh code after 30+ days without use. Numbers come from config.auth.
 import { afterAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { MemoryOutbox, createSenders } from "@/adapters";
 import { config } from "@/config";
-import { vendorCodes } from "@/db/schema";
+import { opsFlags, vendorCodes } from "@/db/schema";
 import { FakeClock } from "@/time";
 import { createVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode } from "@/auth/vendor";
 import { twilioVerifier } from "@/auth/verify";
@@ -123,6 +123,27 @@ describe("live SMS goes through Twilio Verify, which holds the code", () => {
     expect(await verifyVendorCode({ ...deps, sms }, { channel: "sms", to, code: "654321" })).toEqual({ status: "invalid" });
     expect(await verifyVendorCode({ ...deps, sms }, { channel: "sms", to, code: "123456" })).toMatchObject({ status: "verified" });
     expect(calls[0]).toMatch(/verify\.twilio\.com\/v2\/Services\/VA_test\/Verifications/);
+  });
+  it("when Twilio refuses a text, the pro gets a calm answer and the founder sees Twilio's reason (never the number)", async () => {
+    const { deps } = setup();
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ code: 21608, message: "The number +15551234567 is unverified. Trial accounts cannot send messages to unverified numbers", status: 400 }), { status: 400 })) as unknown as typeof fetch;
+    const sms = twilioVerifier({ accountSid: "AC_test", keySid: "SK_test", keySecret: "secret", serviceSid: "VA_test", fetch: fakeFetch });
+    const to = phone();
+    const vendorId = await createVendor({ db, clock: deps.clock, config });
+    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to, ip: `${NET}.61`, purpose: "verify", vendorId })).toEqual({ status: "send_failed", providerCode: 21608 });
+    const [flag] = await db.select().from(opsFlags).where(and(eq(opsFlags.kind, "sms_send_failed"), eq(opsFlags.entityId, vendorId))).orderBy(desc(opsFlags.createdAt));
+    expect(flag.note).toContain("21608");
+    expect(flag.note).toMatch(/trial/i);
+    expect(flag.note).not.toContain(to.slice(2));
+    expect(flag.note).not.toContain("5551234567");
+  });
+
+  it("a Twilio outage is a failed send, not a crash", async () => {
+    const { deps } = setup();
+    const fakeFetch = (async () => new Response("bad gateway", { status: 502 })) as unknown as typeof fetch;
+    const sms = twilioVerifier({ accountSid: "AC_test", keySid: "SK_test", keySecret: "secret", serviceSid: "VA_test", fetch: fakeFetch });
+    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to: phone(), ip: `${NET}.62`, purpose: "signin" })).toEqual({ status: "send_failed", providerCode: null });
   });
 });
 

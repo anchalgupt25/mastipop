@@ -39,3 +39,20 @@ export function settingsStatus(env: Env = process.env) {
     timers: !isSet(env, "CRON_SECRET") ? ("missing" as const) : tooShort(env, "CRON_SECRET") ? ("too_short" as const) : ("set" as const),
   };
 }
+
+export type TwilioStatus = "ok" | "missing" | "auth_failed" | "service_not_found" | "unreachable" | "error";
+
+/** Reads the Verify service (one GET, no text sent) to check the Twilio settings work together. */
+export async function twilioCheck(env: Env = process.env, f: typeof fetch = fetch): Promise<TwilioStatus> {
+  if (!SMS_CODES.every((n) => isSet(env, n))) return "missing";
+  const auth = `Basic ${Buffer.from(`${env.TWILIO_API_KEY_SID!.trim()}:${env.TWILIO_API_KEY_SECRET!.trim()}`).toString("base64")}`;
+  try {
+    const res = await f(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID!.trim()}`, { method: "GET", headers: { Authorization: auth } });
+    if (res.ok) return "ok";
+    if (res.status === 401 || res.status === 403) return "auth_failed";
+    if (res.status === 404) return "service_not_found";
+    return "error";
+  } catch {
+    return "unreachable";
+  }
+}

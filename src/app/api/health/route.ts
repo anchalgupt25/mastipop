@@ -3,7 +3,7 @@
 import { connection } from "next/server";
 import { sql } from "drizzle-orm";
 import { serverDb } from "@/server/db";
-import { classifyDbError, settingsStatus, type DbStatus } from "@/server/health";
+import { classifyDbError, settingsStatus, twilioCheck, type DbStatus } from "@/server/health";
 
 export async function GET() {
   await connection();
@@ -18,5 +18,5 @@ export async function GET() {
     }
   }
   const email = process.env.SEND_MODE === "live" ? (process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? "live" : "live_missing_settings") : "log";
-  return Response.json({ ok: db === "ok", db, email, settings: settingsStatus() }, { status: db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } });
+  return Response.json({ ok: db === "ok", db, email, settings: settingsStatus(), twilio: await twilioCheck() }, { status: db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } });
 }

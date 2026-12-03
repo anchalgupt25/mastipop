@@ -451,7 +451,7 @@ function OneField({ id, label, initial, button, busy, onSave, autoComplete, inpu
   );
 }
 
-function NameForm({ busy, save }: WidgetProps) {
+function NameForm({ view, busy, save }: WidgetProps) {
   const [name, setName] = useState("");
   const [biz, setBiz] = useState("");
   return (
@@ -464,6 +464,7 @@ function NameForm({ busy, save }: WidgetProps) {
         save(answers, biz.trim() ? `I'm ${name.trim()}, of ${biz.trim()}.` : `I'm ${name.trim()}.`);
       }}
     >
+      {view.profile.sourceChoice === "photos" && <p className="hint">Your photos: you&apos;ll add them in a couple of steps, right after your number.</p>}
       <label htmlFor="v-name">Your name</label>
       <input id="v-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="v-biz">
@@ -514,7 +515,10 @@ function CityForm({ busy, save }: WidgetProps) {
 function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { channel: "sms" | "email"; codeTtlMinutes: number }) {
   const [to, setTo] = useState("");
   const [code, setCode] = useState("");
-  const [via, setVia] = useState(channel);
+  const [picked, setVia] = useState(channel);
+  // Email is only a stand-in at the phone step: once it's confirmed, the phone is still needed.
+  const emailDone = channel === "sms" && view.profile.emailVerified;
+  const via = emailDone ? "sms" : picked;
   const sent = view.code && view.code.channel === via ? view.code : null;
   if (!sent) {
     return (
@@ -525,6 +529,7 @@ function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { 
           run(() => sendCode(via, to));
         }}
       >
+        {emailDone && <p className="hint">Your email is confirmed. We still need your mobile so clients&apos; job alerts reach you.</p>}
         <label htmlFor="code-to">{via === "sms" ? "Mobile number" : "Email"}</label>
         <input
           id="code-to"
@@ -537,7 +542,7 @@ function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { 
         <button type="submit" className="primary" disabled={busy || !to.trim()}>
           Send me a code
         </button>
-        {channel === "sms" && via === "sms" && (
+        {channel === "sms" && via === "sms" && !emailDone && (
           <button type="button" className="linkish" onClick={() => setVia("email")}>
             Use email instead
           </button>
