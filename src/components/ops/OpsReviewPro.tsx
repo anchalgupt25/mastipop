@@ -96,6 +96,12 @@ export function OpsReviewPro() {
               </>
             )}
           </dd>
+          {p.foundingUntil && (
+            <>
+              <dt>Founding pro</dt>
+              <dd>No commission on parties booked until {p.foundingUntil}</dd>
+            </>
+          )}
           <dt>Zelle</dt>
           <dd>{p.zelle ? (p.zelle === p.phone ? `${p.zelle} (same as phone)` : p.zelle) : "Not yet"}</dd>
           <dt>Email</dt>

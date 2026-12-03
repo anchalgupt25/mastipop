@@ -1,7 +1,7 @@
 // Times are stored as UTC instants and shown in the business timezone
 // (America/Los_Angeles, from config). Never use the server's local time.
 import { TZDate } from "@date-fns/tz";
-import { addDays, format } from "date-fns";
+import { addDays, addMonths, format } from "date-fns";
 import { config as defaultConfig, type Config } from "@/config";
 
 const TZ = defaultConfig.timezone;
@@ -37,6 +37,18 @@ export function localDate(at: Date, cfg: Config = defaultConfig): string {
 /** Midnight (business timezone) of the day containing `at`. */
 export function startOfLocalDay(at: Date, cfg: Config = defaultConfig): Date {
   return localDateTime(localDate(at, cfg), "00:00", cfg.timezone);
+}
+
+/** A local calendar date shifted by whole months ("2026-12-03", 12 → "2027-12-03"). */
+export function shiftMonths(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return format(addMonths(new Date(Date.UTC(y, m - 1, d, 12)), months), "yyyy-MM-dd");
+}
+
+/** "Dec 3, 2027" for a local calendar date. */
+export function longDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return format(new Date(y, m - 1, d), "MMM d, yyyy");
 }
 
 /** A local calendar date shifted by whole days ("2027-01-16", -3 → "2027-01-13"). */

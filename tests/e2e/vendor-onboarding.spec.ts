@@ -69,6 +69,7 @@ test("the first screen is a warm welcome and one question, never a checklist", a
   const intro = page.getByRole("region", { name: "How MastiPop works for pros" });
   await expect(intro).toContainText("MastiPop keeps 10% of your price");
   await expect(intro).toContainText("Free to join");
+  await expect(intro).toContainText("Founding pros: the first 10 pros we approve pay no MastiPop fee for 12 months. All we ask is your honest feedback.");
   await expect(intro).toContainText("by Zelle: 20% within 24 hours of booking, the rest after the party");
   await expect(intro).toContainText("5 short steps, about 10 minutes");
   await expect(intro.getByRole("listitem").filter({ hasText: /^(About you|Your best work|Your prices|Where and when|Last details)$/ })).toHaveCount(5);

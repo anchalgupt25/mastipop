@@ -3,7 +3,7 @@
 // goes through transition() with the founder as actor. Messages reach the pro the way they chose at
 // sign-up (text or WhatsApp) and by email when they've confirmed one. The founder's words are the
 // founder's; a pro's reply is data, shown to the founder and never acted on by code.
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsEmails } from "@/auth/ops";
 import type { Config } from "@/config";
@@ -11,7 +11,7 @@ import type { Database } from "@/db";
 import { portfolioItems, prevettingReports, vendorDocuments, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
 import { SITE_URL } from "@/site";
 import { transition } from "@/state/transition";
-import type { Clock } from "@/time";
+import { localDate, longDate, shiftMonths, type Clock } from "@/time";
 import { categoryLabel } from "@/vendor/categories";
 import { loadProfile } from "@/vendor/load";
 import { sniffType, type MediaStore } from "@/vendor/media";
@@ -92,6 +92,7 @@ export type ReviewDetail = {
   phone: string | null;
   phoneConfirmed: boolean;
   zelle: string | null;
+  foundingUntil: string | null;
   email: string | null;
   channel: "sms" | "whatsapp" | null;
   signedUpAt: Date;
@@ -135,6 +136,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     phone: v.phone,
     phoneConfirmed: !!v.phoneVerifiedAt,
     zelle: v.zelle,
+    foundingUntil: v.foundingUntil ?? null,
     email: v.email,
     channel: v.contactChannel,
     signedUpAt: v.createdAt,
@@ -243,9 +245,34 @@ export async function approvePro(deps: ReviewDeps, input: { vendorId: string; ac
   }
   const note = clean(input.note) || null;
   await transition(deps.db, { entity: "vendor", id: input.vendorId, to: "APPROVED", actor: "founder", expectedVersion: v.version, reason: note ?? "approved" });
-  const sentVia = await tellPro(deps, input.vendorId, "pro_approved", note);
+  const founding = await grantFounding(deps, input.vendorId);
+  const said = founding
+    ? `You're one of our founding pros: MastiPop keeps ${deps.config.founding_pros.commission_pct}% of your price on parties booked until ${longDate(founding)}. Thank you for your honest feedback along the way.`
+    : null;
+  const sentVia = await tellPro(deps, input.vendorId, "pro_approved", [said, note].filter(Boolean).join(" ") || null);
   await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: "approved", body: note ?? "Approved", sentVia, createdAt: deps.clock.now() });
   return { ok: true };
+}
+
+/**
+ * Founding pros: while the offer is on and spots remain, an approved pro keeps their whole price for
+ * founding_pros.months. A lock makes two approvals at once take spots one after the other.
+ */
+async function grantFounding(deps: ReviewDeps, vendorId: string): Promise<string | null> {
+  const f = deps.config.founding_pros;
+  if (!f.enabled) return null;
+  const until = shiftMonths(localDate(deps.clock.now(), deps.config), f.months);
+  return deps.db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('founding_pros'))`);
+    const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(vendors).where(isNotNull(vendors.foundingUntil));
+    if (n >= f.limit) return null;
+    const r = await tx
+      .update(vendors)
+      .set({ foundingUntil: until })
+      .where(and(eq(vendors.id, vendorId), isNull(vendors.foundingUntil)))
+      .returning({ id: vendors.id });
+    return r.length ? until : null;
+  });
 }
 
 export async function declinePro(deps: ReviewDeps, input: { vendorId: string; actor: string; note?: string }): Promise<Result> {

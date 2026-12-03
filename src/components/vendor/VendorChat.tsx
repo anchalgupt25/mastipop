@@ -55,6 +55,8 @@ export interface ProTerms {
   commissionPct: number;
   firstPayoutPct: number;
   firstPayoutHours: number;
+  /** Founding-pro offer while it's on (config founding_pros). */
+  founding: { limit: number; months: number; pct: number } | null;
 }
 
 export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinutes: number; minPhotos: number; terms: ProTerms }) {
@@ -588,6 +590,12 @@ function ProIntro({ terms }: { terms: ProTerms }) {
         <li>
           <strong>Your own prices.</strong> Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price.
         </li>
+        {terms.founding && (
+          <li>
+            <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no MastiPop fee" : `pay only ${terms.founding.pct}%`} for{" "}
+            {terms.founding.months} months. All we ask is your honest feedback.
+          </li>
+        )}
         <li>
           <strong>Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.</strong>
         </li>

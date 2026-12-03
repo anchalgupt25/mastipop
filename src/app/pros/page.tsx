@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 
 const pct = config.commission.vendor_pct;
 const pay = config.vendor_payouts;
+const founding = config.founding_pros;
 const listCategories = VENDOR_CATEGORIES.join(", ").toLowerCase();
 
 const FAQ = [
@@ -147,6 +148,13 @@ export default function Pros() {
             <Tick size={20} />
             Free to join. No lead fees, no subscriptions. MastiPop keeps {pct}% of your price only when you&apos;re booked, and every offer shows exactly what you take home.
           </p>
+          {founding.enabled && (
+            <p className="promise">
+              <Tick size={20} />
+              Founding pros: the first {founding.limit} pros we approve {founding.commission_pct === 0 ? "pay no MastiPop fee" : `pay only ${founding.commission_pct}%`} for{" "}
+              {founding.months} months. All we ask is your honest feedback.
+            </p>
+          )}
         </section>
 
         <JoinSection kind="vendor" timezone={config.timezone} />

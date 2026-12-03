@@ -7,6 +7,13 @@
     "block_quote_above_public_price": true,
     "class_a_cake_pct": 0
   },
+  "founding_pros": {
+    "_note": "Alpha offer (decisions.md 2026-12-03): the first `limit` pros the founder approves pay `commission_pct` instead of commission.vendor_pct on parties booked in their first `months`. In return we ask for honest feedback. `enabled: false` stops new founding pros and hides the offer; pros who already have it keep it.",
+    "enabled": true,
+    "limit": 10,
+    "months": 12,
+    "commission_pct": 0
+  },
   "planning_fee": {
     "enabled": false,
     "_note": "Off for the pilot and the beta. Bands kept for launch.",
@@ -184,7 +191,7 @@
   },
   "vendor_onboarding": {
     "_note": "Slice 2 (flow 05). Launch area and city list are defaults for the founder to check (decisions.md, Nov 18).",
-    "terms_version": "2026-11-18",
+    "terms_version": "2026-12-03",
     "_phone_code_note": "false while Twilio can't text (company not registered yet): pros type their mobile, it's saved unconfirmed, and the founder confirms it by a call (New pros → Number confirmed by call). Sign-up then asks for email with a code. true brings back the text code.",
     "phone_code_at_signup": false,
     "reminder_after_hours": 24,

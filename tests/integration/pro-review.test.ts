@@ -2,7 +2,7 @@
 // app show with their dates and state; the founder approves, declines or asks for more, and the
 // message reaches the pro the way they chose at sign-up (text or WhatsApp), plus email.
 import { afterAll, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { MemoryOutbox, createSenders } from "@/adapters";
 import { config } from "@/config";
 import { transitions, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
@@ -148,6 +148,25 @@ describe("approve, decline, ask for more", () => {
     expect(await stateOf(no.id)).toBe("DECLINED");
     const msg = outbox.items.find((m) => m.to === no.phone && m.template === "pro_declined")!;
     expect(msg.body).toContain("We have enough decorators in Fremont for now.");
+  });
+
+  it("the first pros approved become founding pros for a year, told so; once the spots are gone, approval is as usual", async () => {
+    const { clock, deps, outbox } = setup();
+    // Earlier runs share this database: leave exactly one founding spot.
+    const [{ n: taken }] = await db.select({ n: sql<number>`count(*)::int` }).from(vendors).where(isNotNull(vendors.foundingUntil));
+    const cfg = { ...config, founding_pros: { ...config.founding_pros, limit: taken + 1 } };
+    const d = { ...deps, config: cfg };
+    const first = await submittedPro(clock);
+    const second = await submittedPro(clock);
+    expect(await approvePro(d, { vendorId: first.id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    expect(await approvePro(d, { vendorId: second.id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    const until = async (id: string) => (await db.select({ u: vendors.foundingUntil }).from(vendors).where(eq(vendors.id, id)))[0].u;
+    expect(await until(first.id)).toBe("2027-12-03");
+    expect(await until(second.id)).toBeNull();
+    const told = outbox.items.find((m) => m.to === first.phone && m.template === "pro_approved")!;
+    expect(told.body).toContain("You're one of our founding pros: MastiPop keeps 0% of your price on parties booked until Dec 3, 2027.");
+    expect(outbox.items.find((m) => m.to === second.phone && m.template === "pro_approved")!.body).not.toMatch(/founding/);
+    expect((await reviewDetail(db, first.id))!.foundingUntil).toBe("2027-12-03");
   });
 
   it("a pro still waiting on their answer can't be approved until they reply (or the founder asks again)", async () => {

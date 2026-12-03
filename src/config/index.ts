@@ -15,6 +15,12 @@ const schema = z.object({
     block_quote_above_public_price: z.boolean(),
     class_a_cake_pct: pct,
   }),
+  founding_pros: z.object({
+    enabled: z.boolean(),
+    limit: z.number().int().nonnegative(),
+    months: z.number().int().positive(),
+    commission_pct: pct,
+  }),
   planning_fee: z.object({
     enabled: z.boolean(),
     bands: z

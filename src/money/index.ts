@@ -25,6 +25,8 @@ export interface QuoteInput {
   publicPriceCents?: number;
   category?: string;
   bakerPermit?: BakerPermit;
+  /** A founding pro inside their founding period: founding_pros.commission_pct instead of vendor_pct. */
+  founding?: boolean;
 }
 
 export type PricedLine =
@@ -49,7 +51,8 @@ export function priceLine(input: QuoteInput, cfg: Config): PricedLine {
       return { eligible: false, flag: "baker_permit_missing" };
     }
   }
-  const vendorOfferCents = quoteCents - pctOf(quoteCents, cfg.commission.vendor_pct);
+  const pct = input.founding ? cfg.founding_pros.commission_pct : cfg.commission.vendor_pct;
+  const vendorOfferCents = quoteCents - pctOf(quoteCents, pct);
   return { eligible: true, hostLineCents, vendorOfferCents };
 }
 
