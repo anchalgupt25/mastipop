@@ -330,6 +330,15 @@ When you're ready, tell Claude. The review needs a working screen recording of t
 
 ---
 
+## Check the live settings
+
+Open `https://mastipop.com/api/health`. It shows names only, never values:
+
+- `settings.pro_signup`: `ready` once `AUTH_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `ANTHROPIC_API_KEY` are set for Production. If not, `missing` and `too_short` list which ones.
+- `settings.sms_codes`: the four Twilio Verify names. `settings.timers`: `CRON_SECRET`.
+
+After changing a setting in Vercel, redeploy before checking again.
+
 ## All `.env` names in one place
 | Name | Service | Slice |
 |---|---|---|

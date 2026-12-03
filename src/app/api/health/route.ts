@@ -1,9 +1,9 @@
 // GET /api/health: is the site configured and can it reach its database?
-// Reports categories only; no addresses, keys or passwords.
+// Reports categories and setting names only; no addresses, keys, passwords or values.
 import { connection } from "next/server";
 import { sql } from "drizzle-orm";
 import { serverDb } from "@/server/db";
-import { classifyDbError, type DbStatus } from "@/server/health";
+import { classifyDbError, settingsStatus, type DbStatus } from "@/server/health";
 
 export async function GET() {
   await connection();
@@ -18,5 +18,5 @@ export async function GET() {
     }
   }
   const email = process.env.SEND_MODE === "live" ? (process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? "live" : "live_missing_settings") : "log";
-  return Response.json({ ok: db === "ok", db, email }, { status: db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } });
+  return Response.json({ ok: db === "ok", db, email, settings: settingsStatus() }, { status: db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } });
 }
