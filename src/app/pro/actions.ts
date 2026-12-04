@@ -13,7 +13,7 @@ import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
 import { logFunnel } from "@/intake/funnel";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
-import { returningLine } from "@/vendor/opening";
+import { dropRepeats, returningLine } from "@/vendor/opening";
 import { recordVendorMessage, vendorChatHistory, vendorChatTurn, vendorOpeningLine, onboardingDeps, vendorMedia, type ChatMessage } from "@/server/vendor-onboarding";
 import { attachReplyFile, proInbox, proReply } from "@/ops/pro-review";
 import { friendlyLocal, systemClock } from "@/time";
@@ -144,7 +144,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
   const req = config.vendor_p0.requires.length + 1;
   const missing = missingBeforeSubmit(p, config).length;
   return {
-    messages: await vendorChatHistory(db(), vendorId),
+    messages: dropRepeats(await vendorChatHistory(db(), vendorId)),
     step: s.step,
     nextMissing: s.nextMissing,
     progress: Math.max(0, Math.min(1, (req - missing) / req)),
