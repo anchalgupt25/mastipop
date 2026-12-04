@@ -34,7 +34,7 @@ export function reminderHandler(deps: { db: Database; clock: Clock; config: Conf
     const step = nextVendorStep(p, deps.config);
     const next = STEP_NEEDS[step.id];
     const hi = v.contactName ? `Hi ${v.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
-    const body = `${hi} Your MastiPop profile is coming along nicely. Whenever you have a minute, the next bit is ${next}. You can pick up right where you left off: ${SITE_URL}/pro`;
+    const body = `${hi} Your MastiPop profile is coming along nicely. Whenever you have a minute, the next bit is ${next}. You can pick up right where you left off: ${SITE_URL}/pro/signin`;
     // Email first when they've confirmed one: it really goes out in live mode, where plain SMS is held.
     if (p.emailVerified && p.email) await deps.send.email({ to: p.email, template: "vendor_onboarding_reminder", subject: "Your MastiPop profile is coming along nicely", body });
     else if (p.phoneVerified && p.phone) await deps.send.sms({ to: p.phone, template: "vendor_onboarding_reminder", body });

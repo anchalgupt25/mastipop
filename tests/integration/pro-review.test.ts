@@ -85,7 +85,8 @@ describe("approve, decline, ask for more", () => {
     const sms = outbox.items.find((m) => m.to === pro.phone)!;
     expect(sms).toMatchObject({ channel: "sms", template: "pro_review_question" });
     expect(sms.body).toContain("Could you add a photo of a full venue setup?");
-    expect(sms.body).toMatch(/\/pro$/);
+    // The link signs them in, so it opens their own profile, not a new sign-up.
+    expect(sms.body).toMatch(/\/pro\/signin$/);
     // Email too, since it really goes out while texting isn't set up.
     expect(outbox.items.find((m) => m.to === pro.email)).toMatchObject({ channel: "email", template: "pro_review_question" });
     const [note] = await proReviewThread(db, pro.id);

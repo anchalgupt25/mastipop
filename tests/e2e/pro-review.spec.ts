@@ -65,9 +65,14 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
   const [sms] = await sql`select body from messages where to_address = ${phone} and template = 'pro_ask_more_photos'`;
   expect(sms.body).toContain("Could you add 2 or 3 more photos of parties you did yourself?");
 
-  // Pro: signs in with a text code and answers in the app.
+  // Pro: opens the link in the message on a phone that once started a blank sign-up. It asks them to
+  // sign in (it doesn't start another new chat), then they answer in the app.
   const pro = await (await browser.newContext()).newPage();
-  await pro.goto("/pro/signin");
+  await pro.goto("/pro");
+  await expect(pro.locator(".bubble.mia").first()).toBeVisible();
+  const link = new URL(sms.body.match(/https?:\/\/\S+$/)![0]);
+  await pro.goto(link.pathname);
+  await expect(pro).toHaveURL(/\/pro\/signin$/);
   const since = new Date(Date.now() - 1000);
   await pro.getByLabel("Phone number or email").fill(phone.slice(2));
   await pro.getByRole("button", { name: "Send me a code" }).click();
@@ -78,6 +83,10 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
   await pro.getByLabel("Your reply to the team").fill("Yes, here is one from a sangeet last month.");
   await pro.getByRole("button", { name: "Send to the team" }).click();
   await expect(pro.getByText("Sent to the MastiPop team.")).toBeVisible();
+  // Signed in on this phone now: the same link goes straight to their profile.
+  await pro.goto(link.pathname);
+  await expect(pro).toHaveURL(/\/pro$/);
+  await expect(pro.locator(".vsteps")).toContainText("Profile sent");
 
   // Founder: the answer is there, and they're back in review; approve.
   await page.reload();
