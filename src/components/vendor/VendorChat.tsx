@@ -582,28 +582,43 @@ function StageRibbon({ stage }: { stage: Stage | null }) {
 function ProIntro({ terms }: { terms: ProTerms }) {
   return (
     <section className="pro-intro" aria-labelledby="pro-intro-title">
+      <p className="pro-intro-kicker">How it works</p>
       <h2 id="pro-intro-title">How MastiPop works for pros</h2>
-      <ul className="pro-intro-how">
+      <ol className="pro-intro-how">
         <li>
-          <strong>Fixed-price jobs near you.</strong> Each offer shows the date, place and what you take home. Accept with a tap, or pass.
+          <span className="pro-intro-num" aria-hidden="true">1</span>
+          <div>
+            <strong>Get party jobs near you</strong>
+            <p>Fixed prices. Each offer shows the date, place and what you take home. Accept with a tap, or pass.</p>
+          </div>
         </li>
         <li>
-          <strong>Your own prices.</strong> Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price.
+          <span className="pro-intro-num" aria-hidden="true">2</span>
+          <div>
+            <strong>Your own prices</strong>
+            <p>Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price.</p>
+          </div>
         </li>
-        {terms.founding && (
-          <li>
-            <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no MastiPop fee" : `pay only ${terms.founding.pct}%`} for{" "}
-            {terms.founding.months} months. All we ask is your honest feedback.
-          </li>
-        )}
         <li>
-          <strong>Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.</strong>
+          <span className="pro-intro-num" aria-hidden="true">3</span>
+          <div>
+            <strong>Get paid</strong>
+            <p>
+              Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.
+            </p>
+          </div>
         </li>
-      </ul>
+      </ol>
+      {terms.founding && (
+        <p className="pro-intro-founding">
+          <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no MastiPop fee" : `pay only ${terms.founding.pct}%`} for{" "}
+          {terms.founding.months} months. All we ask is your honest feedback.
+        </p>
+      )}
       <p className="pro-intro-steps-title">Signing up: 5 short steps, about 10 minutes. Stop anytime and pick up where you left off.</p>
       <ol className="pro-intro-steps">
-        {STAGES.map((s) => (
-          <li key={s.title}>{s.title}</li>
+        {STAGES.map((st) => (
+          <li key={st.title}>{st.title}</li>
         ))}
       </ol>
     </section>
