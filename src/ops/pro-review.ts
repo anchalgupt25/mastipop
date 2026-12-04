@@ -165,7 +165,8 @@ type Template = "pro_review_question" | "pro_review_message" | "pro_approved" | 
 
 function words(template: Template, first: string, text: string | null): { subject: string; body: string } {
   const hi = `Hi ${first}, it's Mia from MastiPop.`;
-  const link = `${SITE_URL}/pro`;
+  // Sign-in first: on a phone with no session, /pro would start a brand-new sign-up.
+  const link = `${SITE_URL}/pro/signin`;
   if (template.startsWith("pro_ask_")) {
     return { subject: "A question about your MastiPop profile", body: `${hi} ${text} You can answer here: ${link}` };
   }

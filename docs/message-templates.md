@@ -32,6 +32,8 @@ Until texting (A2P 10DLC) and WhatsApp templates are live, these are saved in `m
 | `pro_ask_<id>` (ready-made, below) | Hi {{name}}, it's Mia from MastiPop. {{preset text}} You can answer here: {{link}} |
 | `pro_replied` (email to the founder) | {{name}} replied on MastiPop: "{{reply}}" Open their profile: {{ops_link}} |
 
+In the pro review and reminder messages, `{{link}}` is `https://mastipop.com/pro/signin`: the pro signs in with a code and lands on their own profile (already signed in on that phone: straight there). A bare `/pro` would start a new sign-up on a phone with no session.
+
 **Ready-made asks** (`config/pro-review-presets.json`; the founder picks one on the board). Each is its own Utility template with only `{{name}}` and `{{link}}` as variables, so Meta can approve it and it can always be sent. Submit all of these when the WhatsApp sender is Online:
 
 | Name | Text |

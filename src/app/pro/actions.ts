@@ -113,7 +113,17 @@ function smsVerifier(): SmsVerifier | undefined {
 const authDeps = () => ({ db: db(), clock: deps().clock, config, send: serverSenders(db()), sms: smsVerifier() });
 
 async function currentVendor(): Promise<string | null> {
-  return vendorFromSession({ db: db(), clock: deps().clock, config }, (await cookies()).get(SESSION_COOKIE)?.value);
+  // Read the cookie first: it marks the page as per-request before anything reads the clock.
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return vendorFromSession({ db: db(), clock: deps().clock, config }, token);
+}
+
+/** Signed in on this device as a pro with a confirmed phone or email (not just a blank draft). */
+export async function signedInPro(): Promise<boolean> {
+  const id = await currentVendor();
+  if (!id) return false;
+  const [v] = await db().select({ phone: vendors.phoneVerifiedAt, email: vendors.emailVerifiedAt }).from(vendors).where(eq(vendors.id, id));
+  return !!(v?.phone || v?.email);
 }
 
 async function requireVendor(): Promise<string> {
