@@ -69,6 +69,15 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     specialties: Object.fromEntries(services.filter((s) => s.specialties !== null).map((s) => [chipFor(s.category, s.subtype), s.specialties!])),
     sourceChoice: v.sourceChoice,
     hasLink: links.some((l) => ["instagram", "facebook", "website"].includes(l.kind)),
+    noSocial: v.onboardingFlags.no_social === true,
+    noWebsite: v.onboardingFlags.no_website === true,
+    ratecard: links.some((l) => l.kind === "ratecard" && l.url)
+      ? "uploaded"
+      : v.onboardingFlags.prices_on_website === true
+        ? "on_website"
+        : v.onboardingFlags.ratecard_together === true
+          ? "together"
+          : null,
     links: links.filter((l) => ["instagram", "facebook", "website"].includes(l.kind) && l.url).map((l) => ({ kind: l.kind, url: l.url!, ownerChecked: !!l.ownerCheckedAt })),
     contactName: v.contactName,
     businessName: v.businessName,

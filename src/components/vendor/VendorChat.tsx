@@ -11,13 +11,14 @@ import {
   confirmTicksAction,
   loadVendor,
   markDone,
-  pickSource,
   removePackageAction,
   removePhotoAction,
   saveAnswers,
   savePackageAction,
   saveProfileAction,
   savePhoneAction,
+  saveWorkLinksAction,
+  answerWorkAction,
   saveZelleAction,
   sendCode,
   sendVendorMessage,
@@ -193,8 +194,20 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
       return <Specialties key={view.step.variant} {...props} />;
     case "events":
       return <Events {...props} />;
-    case "source":
-      return <Source {...props} />;
+    case "social":
+      return <SocialForm {...props} />;
+    case "website":
+      return <WebsiteForm {...props} />;
+    case "no_page":
+      return (
+        <div className="stack">
+          <button type="button" className="primary" disabled={props.busy} onClick={() => props.run(() => answerWorkAction("have_page_now"))}>
+            I have a page now
+          </button>
+        </div>
+      );
+    case "ratecard":
+      return <RateCardForm {...props} />;
     case "name":
       return <NameForm {...props} />;
     case "city":
@@ -412,29 +425,64 @@ function Events({ busy, save }: WidgetProps) {
   );
 }
 
-function Source({ busy, run }: WidgetProps) {
-  const [link, setLink] = useState("");
+/** Step 2: Instagram and/or Facebook. One is needed, unless they have neither. */
+function SocialForm({ busy, run }: WidgetProps) {
+  const [ig, setIg] = useState("");
+  const [fb, setFb] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveWorkLinksAction({ instagram: ig, facebook: fb }));
+      }}
+    >
+      <label htmlFor="src-ig">Instagram handle</label>
+      <input id="src-ig" value={ig} onChange={(e) => setIg(e.target.value)} placeholder="@yourbusiness" autoComplete="off" autoCapitalize="none" />
+      <label htmlFor="src-fb">Facebook page</label>
+      <input id="src-fb" value={fb} onChange={(e) => setFb(e.target.value)} placeholder="facebook.com/yourbusiness" autoComplete="off" autoCapitalize="none" />
+      <p className="fine">One is enough. Add both if you have them.</p>
+      <button type="submit" className="primary" disabled={busy || !(ig.trim() || fb.trim())}>
+        Save
+      </button>
+      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => answerWorkAction("no_social"))}>
+        I don&apos;t have Instagram or Facebook
+      </button>
+    </form>
+  );
+}
+
+/** Step 2w: their website, or none. */
+function WebsiteForm({ busy, run }: WidgetProps) {
+  const [site, setSite] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveWorkLinksAction({ website: site }));
+      }}
+    >
+      <label htmlFor="src-site">Website</label>
+      <input id="src-site" value={site} onChange={(e) => setSite(e.target.value)} placeholder="yourbusiness.com" inputMode="url" autoComplete="url" autoCapitalize="none" />
+      <button type="submit" className="primary" disabled={busy || !site.trim()}>
+        Save
+      </button>
+      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => answerWorkAction("no_website"))}>
+        No website
+      </button>
+    </form>
+  );
+}
+
+/** Step 2r: upload a rate card, say the website has prices, or make one together. */
+function RateCardForm({ view, busy, run }: WidgetProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="stack">
-      <label htmlFor="src-link">Instagram, Facebook page or website</label>
-      <div className="row">
-        <input id="src-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="@yourbusiness or yoursite.com" autoComplete="url" />
-        <button type="button" className="primary" disabled={busy || !link.trim()} onClick={() => run(() => pickSource("link", link))}>
-          Save
-        </button>
-      </div>
-      <div className="chips">
-        <Chip onClick={() => fileRef.current?.click()} disabled={busy}>
-          Send my rate card
-        </Chip>
-        <Chip onClick={() => run(() => pickSource("photos"))} disabled={busy}>
-          Add a few photos
-        </Chip>
-        <Chip onClick={() => run(() => pickSource("chat"))} disabled={busy}>
-          I&apos;ll just tell you
-        </Chip>
-      </div>
+      <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>
+        Upload my rate card
+      </button>
       <label htmlFor="ratecard-file" className="sr-only">
         Rate card photo or PDF
       </label>
@@ -452,6 +500,16 @@ function Source({ busy, run }: WidgetProps) {
           run(() => uploadRateCard(fd));
         }}
       />
+      <div className="chips">
+        {view.step.variant === "has_website" && (
+          <Chip onClick={() => run(() => answerWorkAction("prices_on_website"))} disabled={busy}>
+            My website has my prices
+          </Chip>
+        )}
+        <Chip onClick={() => run(() => answerWorkAction("ratecard_together"))} disabled={busy}>
+          Not yet, let&apos;s make one together
+        </Chip>
+      </div>
     </div>
   );
 }
@@ -488,7 +546,6 @@ function NameForm({ view, busy, save }: WidgetProps) {
         save(answers, biz.trim() ? `I'm ${name.trim()}, of ${biz.trim()}.` : `I'm ${name.trim()}.`);
       }}
     >
-      {view.profile.sourceChoice === "photos" && <p className="hint">Your photos: you&apos;ll add them in a few steps, right after your contact details.</p>}
       <label htmlFor="v-name">Your name</label>
       <input id="v-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="v-biz">

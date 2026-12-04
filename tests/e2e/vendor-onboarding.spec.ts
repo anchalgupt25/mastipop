@@ -30,6 +30,14 @@ async function throughOpening(page: Page, chip = "Decoration", specialty = "Ball
   await widget(page).getByRole("button", { name: "Continue" }).click();
 }
 
+/** Step 2 (founder 2026-12-04): Instagram, no website, prices made together. */
+async function workOnline(page: Page, handle = "@example.balloons") {
+  await widget(page).getByLabel("Instagram handle").fill(handle);
+  await widget(page).getByRole("button", { name: "Save" }).click();
+  await widget(page).getByRole("button", { name: "No website" }).click();
+  await widget(page).getByRole("button", { name: "Not yet, let's make one together" }).click();
+}
+
 async function latestCode(to: string) {
   for (let i = 0; i < 20; i++) {
     const [row] = await sql`select body, subject from messages where to_address = ${to} and template = 'signin_code' order by created_at desc limit 1`;
@@ -107,7 +115,7 @@ test("the opening: story, what matters, what they offer, then what they've done"
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByRole("button", { name: /Indian festivals/ }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
-  await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
+  await expect(widget(page).getByLabel("Instagram handle")).toBeVisible();
   const [v] = await sql`select v.experience, v.story, v.bio, v.motivations, v.events_done, s.specialties, s.want_to_try from vendors v join vendor_services s on s.vendor_id = v.id where v.sheet_id is null order by v.created_at desc limit 1`;
   expect(v).toEqual({
     experience: "10_plus",
@@ -124,10 +132,11 @@ test("the opening: story, what matters, what they offer, then what they've done"
 test("@petalandpop typed at step 2 is saved as an Instagram link", async ({ page }) => {
   await page.goto("/pro");
   await throughOpening(page);
-  await expect(widget(page).getByRole("button", { name: "I'll just tell you" })).toBeVisible();
+  await expect(widget(page).getByLabel("Instagram handle")).toBeVisible();
   await page.getByLabel("Message Mia").fill("@petalandpop");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(widget(page).getByLabel("Your name")).toBeVisible();
+  // Saved as their Instagram; next, their website.
+  await expect(widget(page).getByLabel("Website")).toBeVisible();
   const [src] = await sql`select s.kind, s.url_or_file from vendor_sources s order by s.created_at desc limit 1`;
   expect(src).toMatchObject({ kind: "instagram", url_or_file: "https://www.instagram.com/petalandpop" });
 });
@@ -140,7 +149,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await page.goto("/pro");
 
   await throughOpening(page);
-  await widget(page).getByRole("button", { name: "I'll just tell you" }).click();
+  await workOnline(page);
 
   await widget(page).getByLabel("Your name").fill("Meena Rao");
   await widget(page).getByLabel(/Business name/).fill("Example Balloons");
@@ -260,9 +269,14 @@ test("no text code at sign-up: the number is saved, then an email code, then on 
   const local = uniquePhone();
   await page.goto("/pro");
   await throughOpening(page);
-  await widget(page).getByRole("button", { name: "Add a few photos" }).click();
-  // Photos come a little later; say so, so nobody thinks they were skipped.
-  await expect(page.getByText("You'll add them in a few steps, right after your contact details.")).toBeVisible();
+  // No Instagram or Facebook: a website is enough, and its prices count as the rate card.
+  await widget(page).getByRole("button", { name: "I don't have Instagram or Facebook" }).click();
+  await widget(page).getByLabel("Website").fill("not a site");
+  await widget(page).getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".plan-error")).toHaveText(/website address/);
+  await widget(page).getByLabel("Website").fill("ashaparties.com");
+  await widget(page).getByRole("button", { name: "Save" }).click();
+  await widget(page).getByRole("button", { name: "My website has my prices" }).click();
   await widget(page).getByLabel("Your name").fill("Asha Iyer");
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByLabel("City").fill("Fremont");
@@ -293,7 +307,7 @@ test("a pro who leaves part-way and signs in again lands on the question they le
   const page = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await page.goto("/pro");
   await throughOpening(page);
-  await widget(page).getByRole("button", { name: "I'll just tell you" }).click();
+  await workOnline(page);
   await widget(page).getByLabel("Your name").fill("Ravi Menon");
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByLabel("City").fill("Fremont");
