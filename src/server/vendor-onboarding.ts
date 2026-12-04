@@ -128,7 +128,7 @@ export async function vendorChatTurn(db: Database, vendorId: string, userText: s
   const history = (await vendorChatHistory(db, vendorId, 20)).map((m) => ({ role: m.from === "mia" ? ("assistant" as const) : ("user" as const), content: m.text }));
   if (opts.recordUser !== false) await recordVendorMessage(db, vendorId, "me", userText);
 
-  const link = ["0", "1", "2"].includes(state.step.id) ? detectSource(userText) : null;
+  const link = ["0", "1", "2", "2w"].includes(state.step.id) ? detectSource(userText) : null;
   const extra: { name: string; result: Record<string, unknown> }[] = [];
   // Anything they write about their work early on is their story, saved by code in their own words (it starts
   // their bio). Mia picks out their areas and what they've done; they confirm those by tap.

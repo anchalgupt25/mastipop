@@ -62,6 +62,12 @@ export interface VendorProfile {
   hasLink: boolean;
   /** Instagram, Facebook or website links they shared, and whether the founder confirmed each is theirs. */
   links: { kind: string; url: string; ownerChecked: boolean }[];
+  /** Step 2: they said they have no Instagram or Facebook page for their work. */
+  noSocial: boolean;
+  /** Step 2w: they said they have no website. */
+  noWebsite: boolean;
+  /** Step 2r: their rate card was uploaded, is on their website, or we'll make one together. */
+  ratecard: "uploaded" | "on_website" | "together" | null;
   contactName: string | null;
   businessName: string | null;
   displayName: string | null;
@@ -110,6 +116,9 @@ export function emptyProfile(id: string): VendorProfile {
     sourceChoice: null,
     hasLink: false,
     links: [],
+    noSocial: false,
+    noWebsite: false,
+    ratecard: null,
     contactName: null,
     businessName: null,
     displayName: null,

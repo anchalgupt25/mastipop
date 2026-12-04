@@ -23,6 +23,8 @@ import {
   createVendor,
   getOnboarding,
   markVerified,
+  saveWorkLinks,
+  answerWorkStep,
   savePhone,
   saveZelle,
   saveVendorField,
@@ -59,11 +61,18 @@ async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categ
   await saveVendorField(deps, id, "events_done", ["kids_birthdays", "baby_showers"]);
 }
 
+/** Step 2 done: an Instagram page, no website, prices made together. */
+async function workOnline(deps: ReturnType<typeof setup>["deps"], id: string) {
+  expect((await saveWorkLinks(deps, id, { instagram: "@example.balloons" })).ok).toBe(true);
+  await answerWorkStep(deps, id, "no_website");
+  await answerWorkStep(deps, id, "ratecard_together");
+}
+
 /** A decorator like the first pilot vendor, all by chat: four flat packages, free inside Fremont, $20 outside. */
 async function throughPrices(deps: ReturnType<typeof setup>["deps"], opts: { categories?: string[]; photos?: number } = {}) {
   const id = await createVendor(deps);
   await opening(deps, id, opts.categories ?? ["decor", "activities"]);
-  await chooseSource(deps, id, { choice: "chat" });
+  await workOnline(deps, id);
   await saveVendorField(deps, id, "contact_name", "Meena Rao");
   await saveVendorField(deps, id, "business_name", "Example Balloons");
   await saveVendorField(deps, id, "city", "Fremont");
@@ -92,6 +101,51 @@ async function throughTicks(deps: ReturnType<typeof setup>["deps"], id: string) 
   await saveZelle(deps, id, { same: true });
 }
 
+describe("their work online (step 2, founder 2026-12-04)", () => {
+  const stepOf = async (deps: ReturnType<typeof setup>["deps"], id: string) => (await getOnboarding(deps, id)).step;
+
+  it("Instagram and Facebook, then website, then rate card made together: on to their name", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    expect((await stepOf(deps, id)).id).toBe("2");
+    expect(await saveWorkLinks(deps, id, { instagram: "petalandpop", facebook: "facebook.com/petalandpop" })).toMatchObject({ ok: true });
+    expect((await stepOf(deps, id)).id).toBe("2w");
+    expect(await saveWorkLinks(deps, id, { website: "petalandpop.com" })).toMatchObject({ ok: true });
+    expect(await stepOf(deps, id)).toMatchObject({ id: "2r", variant: "has_website" });
+    expect(await answerWorkStep(deps, id, "prices_on_website")).toMatchObject({ ok: true });
+    expect((await stepOf(deps, id)).id).toBe("2b");
+    const kinds = (await db.select({ k: vendorSources.kind, u: vendorSources.urlOrFile }).from(vendorSources).where(eq(vendorSources.vendorId, id))).map((r) => [r.k, r.u]);
+    expect(kinds).toEqual(
+      expect.arrayContaining([
+        ["instagram", "https://www.instagram.com/petalandpop"],
+        ["facebook", "https://www.facebook.com/petalandpop"],
+        ["website", "https://petalandpop.com"],
+      ]),
+    );
+  });
+
+  it("a link in the wrong box is refused and nothing is saved", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    expect(await saveWorkLinks(deps, id, { instagram: "@ok.handle", facebook: "petalandpop.com" })).toMatchObject({ ok: false, reason: expect.stringMatching(/Facebook page/) });
+    expect(await db.select().from(vendorSources).where(eq(vendorSources.vendorId, id))).toHaveLength(0);
+  });
+
+  it("no page and no website: on to the rate card (photos come later); prices-on-website needs a website", async () => {
+    const { deps } = setup();
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    await answerWorkStep(deps, id, "no_social");
+    expect(await answerWorkStep(deps, id, "prices_on_website")).toMatchObject({ ok: false });
+    await answerWorkStep(deps, id, "no_website");
+    expect(await stepOf(deps, id)).toMatchObject({ id: "2r" });
+    await answerWorkStep(deps, id, "ratecard_together");
+    expect((await stepOf(deps, id)).id).toBe("2b");
+  });
+});
+
 describe("the page they share (step 2) and the founder's check", () => {
   it("a shared Instagram goes to the top of the review report, with the name to compare, until the founder confirms it", async () => {
     const { deps } = setup();
@@ -117,7 +171,7 @@ describe("the mobile number with sign-up texts off (pilot)", () => {
   async function atPhone(deps: ReturnType<typeof setup>["deps"]) {
     const id = await createVendor(deps);
     await opening(deps, id, ["decor"]);
-    await chooseSource(deps, id, { choice: "chat" });
+    await workOnline(deps, id);
     await saveVendorField(deps, id, "contact_name", "Meena Rao");
     await saveVendorField(deps, id, "city", "Fremont");
     await saveVendorField(deps, id, "home_zip", "94538");
@@ -254,8 +308,8 @@ describe("the I'll just tell you path", () => {
     ]);
     const [report] = await db.select().from(prevettingReports).where(eq(prevettingReports.vendorId, id));
     expect(report.checks.every((c) => ["pass", "flag", "fail"].includes(c.result) && c.evidence)).toBe(true);
-    // The founder's first check: no page was shared on this path, so the report says to check the person.
-    expect(report.checks[0]).toMatchObject({ name: "page_owner", result: "flag", evidence: expect.stringMatching(/No Instagram, Facebook page or website.*Meena Rao, Example Balloons/) });
+    // The founder's first check: the Instagram page they shared is theirs (a page is required now).
+    expect(report.checks[0]).toMatchObject({ name: "page_owner", result: "flag", evidence: expect.stringMatching(/instagram\.com\/example\.balloons.*Meena Rao, Example Balloons/) });
     expect(await db.select().from(opsFlags).where(and(eq(opsFlags.entityId, id), eq(opsFlags.kind, "vendor_review")))).toHaveLength(1);
     const events = await db.select({ e: funnelEvents.event }).from(funnelEvents).where(eq(funnelEvents.sessionId, id));
     expect(events.map((e) => e.e)).toEqual(expect.arrayContaining(["vonb_start", "vonb_source", "vonb_step", "vonb_submit"]));
@@ -285,7 +339,7 @@ describe("the I'll just tell you path", () => {
     const { deps } = setup();
     const id = await createVendor(deps);
     await opening(deps, id, ["activities"], { activities: ["face_painting"] });
-    await chooseSource(deps, id, { choice: "chat" });
+    await workOnline(deps, id);
     await saveVendorField(deps, id, "contact_name", "Asha");
     await saveVendorField(deps, id, "city", "San Jose");
     await saveVendorField(deps, id, "home_zip", "95123");
@@ -311,7 +365,7 @@ describe("the I'll just tell you path", () => {
     const { deps } = setup();
     const id = await createVendor(deps);
     await opening(deps, id, ["cakes"]);
-    await chooseSource(deps, id, { choice: "chat" });
+    await workOnline(deps, id);
     await saveVendorField(deps, id, "contact_name", "Rita");
     await saveVendorField(deps, id, "city", "San Francisco");
     const s = await saveVendorField(deps, id, "home_zip", "95814");
@@ -392,7 +446,7 @@ describe("the one reminder (fake clock)", () => {
     const { deps, clock } = setup();
     const id = await createVendor(deps);
     await opening(deps, id, ["decor"]);
-    await chooseSource(deps, id, { choice: "chat" });
+    await workOnline(deps, id);
     await saveVendorField(deps, id, "contact_name", "Meena Rao");
     await saveVendorField(deps, id, "city", "Fremont");
     await saveVendorField(deps, id, "home_zip", "94538");

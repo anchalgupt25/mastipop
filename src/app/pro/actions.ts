@@ -29,6 +29,8 @@ import {
   createVendor,
   getOnboarding,
   markVerified,
+  saveWorkLinks,
+  answerWorkStep,
   savePhone,
   saveZelle,
   removePackage,
@@ -40,7 +42,6 @@ import {
   type OnboardingState,
   type PackageSave,
   type SaveResult,
-  type SourceChoice,
 } from "@/vendor/onboarding";
 import { missingBeforeSubmit } from "@/vendor/p0";
 import type { DocumentKind } from "@/vendor/profile";
@@ -305,12 +306,26 @@ export async function saveProfileAction(input: { displayName: string; businessNa
   return follow(id, await setFlag(deps(), id, "profile_ok"), "My profile looks good.");
 }
 
-export async function pickSource(choice: SourceChoice, link?: string): Promise<VendorView> {
+/** Step 2 / 2w: their Instagram and/or Facebook page, or their website. */
+export async function saveWorkLinksAction(input: { instagram?: string; facebook?: string; website?: string }): Promise<VendorView> {
   const id = await requireVendor();
-  if (!["link", "photos", "chat"].includes(choice)) return view(id);
-  const r = await chooseSource(deps(), id, { choice, link: String(link ?? "").slice(0, 300) });
-  const label = choice === "link" ? String(link).slice(0, 300) : choice === "photos" ? "I'll add a few photos." : "I'll just tell you.";
-  return follow(id, r, label);
+  const clean = (v: unknown) => String(v ?? "").slice(0, 300);
+  const links = { instagram: clean(input?.instagram), facebook: clean(input?.facebook), website: clean(input?.website) };
+  const label = [links.instagram, links.facebook, links.website].filter((v) => v.trim()).join(" · ");
+  return follow(id, await saveWorkLinks(deps(), id, links), label || "Here's my page.");
+}
+
+const WORK_ANSWERS = {
+  no_social: "I don't have an Instagram or Facebook page.",
+  no_website: "No website.",
+  prices_on_website: "My prices are on my website.",
+  ratecard_together: "Not yet. Let's make one together.",
+} as const;
+
+export async function answerWorkAction(answer: keyof typeof WORK_ANSWERS): Promise<VendorView> {
+  const id = await requireVendor();
+  if (!(answer in WORK_ANSWERS)) return view(id);
+  return follow(id, await answerWorkStep(deps(), id, answer), WORK_ANSWERS[answer]);
 }
 
 export async function uploadRateCard(form: FormData): Promise<VendorView> {

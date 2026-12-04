@@ -16,6 +16,14 @@ import { termsSummary } from "@/vendor/terms";
 const confirmedPackage = { id: "p1", category: "decor", name: "Classic garland", priceRule: "flat" as const, baseCents: 32000, publicPriceCents: 32000, confirmed: true };
 const photos = (setups: string[]) => setups.map((s, i) => ({ id: `ph${i}`, sha256: `hash${i}`, setup: s }));
 
+/** Step 2 done: an Instagram page, no website, prices to be made together. */
+const work: Partial<VendorProfile> = {
+  links: [{ kind: "instagram", url: "https://www.instagram.com/example.balloons", ownerChecked: false }],
+  hasLink: true,
+  noWebsite: true,
+  ratecard: "together",
+};
+
 /** A decorator who has given everything P0 asks for, except terms. */
 function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
   return {
@@ -23,7 +31,7 @@ function readyForTerms(over: Partial<VendorProfile> = {}): VendorProfile {
     ...openingAnswered(),
     state: "PROFILE_DRAFT",
     categories: ["decor"],
-    sourceChoice: "chat",
+    ...work,
     contactName: "Meena Rao",
     businessName: "Example Balloons",
     displayName: "Meena R.",
@@ -109,7 +117,7 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
       seen.push(nextVendorStep(p, config).question);
       p = { ...p, ...f };
     }
-    const later: Partial<VendorProfile>[] = [{ sourceChoice: null }, { contactName: null }, { phoneVerified: false }, { photos: [] }, { packages: [] }, { travelFeeRule: null }, { legalName: null }, { emailVerified: false }, { categories: ["cakes"] }, {}, { termsAccepted: true }, { submitted: true }, { waitlisted: true }];
+    const later: Partial<VendorProfile>[] = [{ links: [], hasLink: false }, { contactName: null }, { phoneVerified: false }, { photos: [] }, { packages: [] }, { travelFeeRule: null }, { legalName: null }, { emailVerified: false }, { categories: ["cakes"] }, {}, { termsAccepted: true }, { submitted: true }, { waitlisted: true }];
     for (const o of later) seen.push(nextVendorStep(readyForTerms(o), config).question);
     for (const q of seen) {
       expect(q).not.toMatch(/vendor/i);
@@ -120,13 +128,51 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
   });
 });
 
+// Founder 2026-12-04: Instagram or Facebook first (handle required if they have one), then website,
+// then rate card. No page at all is fine: their photos (step 5) show their work instead. Prices come from
+// a rate card, the website, or are made together.
+describe("their work online (step 2)", () => {
+  const ig = { kind: "instagram", url: "https://www.instagram.com/x", ownerChecked: false };
+  const site = { kind: "website", url: "https://example.com", ownerChecked: false };
+  const at2 = (over: Partial<VendorProfile>) => nextVendorStep({ ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], categoriesConfirmed: true, ...over }, config);
+
+  it("asks first for their Instagram or Facebook page", () => {
+    const step = at2({});
+    expect(step).toMatchObject({ id: "2", widget: "social" });
+    expect(step.question).toMatch(/Instagram or Facebook/);
+  });
+  it("then their website, whether or not they have a page", () => {
+    expect(at2({ links: [ig], hasLink: true })).toMatchObject({ id: "2w", widget: "website" });
+    expect(at2({ noSocial: true })).toMatchObject({ id: "2w", widget: "website" });
+  });
+  it("with no page and no website they carry on to the rate card, and are told their photos will show their work", () => {
+    const step = at2({ noSocial: true, noWebsite: true });
+    expect(step).toMatchObject({ id: "2r", widget: "ratecard" });
+    expect(step.variant).toBeUndefined();
+    expect(step.question).toMatch(/3 to 5 photos/);
+  });
+  it("then, with no page, photos are required: they can't be skipped", () => {
+    const later = readyForTerms({ links: [], hasLink: false, noSocial: true, ratecard: "together", photos: [], flags: { profile_ok: true, photos_skipped: true } });
+    expect(nextVendorStep(later, config).id).toBe("5");
+  });
+  it("then the rate card; 'my website has my prices' is offered only when there's a website", () => {
+    expect(at2({ links: [ig], hasLink: true, noWebsite: true })).toMatchObject({ id: "2r", widget: "ratecard" });
+    expect(at2({ links: [ig], hasLink: true, noWebsite: true }).variant).toBeUndefined();
+    expect(at2({ links: [ig, site], hasLink: true })).toMatchObject({ id: "2r", variant: "has_website" });
+    expect(at2({ noSocial: true, links: [site], hasLink: true })).toMatchObject({ id: "2r", variant: "has_website" });
+  });
+  it.each(["uploaded", "on_website", "together"] as const)("rate card answered (%s): on to their name", (ratecard) => {
+    expect(at2({ links: [ig, site], hasLink: true, ratecard }).id).toBe("2b");
+  });
+});
+
 describe("next question (code decides, flow 05 order)", () => {
   it.each<[string, Partial<VendorProfile>, string]>([
     ["once the opening is done, they're asked what they do", {}, "1"],
     ["then where to see their work", { categories: ["decor"] }, "2"],
-    ["I'll just tell you → name", { categories: ["decor"], sourceChoice: "chat" }, "2b"],
-    ["then city", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena" }, "2c"],
-    ["then the phone code", { categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538" }, "3"],
+    ["their work online done → name", { categories: ["decor"], ...work }, "2b"],
+    ["then city", { categories: ["decor"], ...work, contactName: "Meena" }, "2c"],
+    ["then the phone code", { categories: ["decor"], ...work, contactName: "Meena", city: "Fremont", homeZip: "94538" }, "3"],
   ])("%s", (_, over, step) => {
     expect(nextVendorStep({ ...emptyProfile("v1"), ...openingAnswered(), categoriesConfirmed: !!over.categories, ...over }, config).id).toBe(step);
   });
@@ -156,7 +202,7 @@ describe("next question (code decides, flow 05 order)", () => {
   // Pilot: no text code at sign-up (Twilio can't text until the company is registered). The pro types
   // their number, it's saved as given, and the founder confirms it with a call. Email gets a code.
   describe("the mobile number, while sign-up texts are off (vendor_onboarding.phone_code_at_signup)", () => {
-    const at3 = { categories: ["decor"], categoriesConfirmed: true, sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538" };
+    const at3 = { categories: ["decor"], categoriesConfirmed: true, ...work, contactName: "Meena", city: "Fremont", homeZip: "94538" };
     const on = { ...config, vendor_onboarding: { ...config.vendor_onboarding, phone_code_at_signup: true } };
     const next = (over: Partial<VendorProfile>, cfg = config) => nextVendorStep({ ...emptyProfile("v1"), ...openingAnswered(), ...at3, ...over }, cfg);
 
@@ -244,7 +290,7 @@ describe("next question (code decides, flow 05 order)", () => {
   });
 
   it("asks a vendor who quit after step 4 only for the next missing item", () => {
-    const back = { ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], sourceChoice: "chat", contactName: "Meena", city: "Fremont", homeZip: "94538", phone: "+15105550101", email: "m@example.com", emailVerified: true, flags: { profile_ok: true } };
+    const back = { ...emptyProfile("v1"), ...openingAnswered(), categories: ["decor"], ...work, contactName: "Meena", city: "Fremont", homeZip: "94538", phone: "+15105550101", email: "m@example.com", emailVerified: true, flags: { profile_ok: true } };
     const step = nextVendorStep(back, config);
     expect(step.id).toBe("5");
     expect(step.question).toMatch(/photos/i);
@@ -308,7 +354,7 @@ describe("Vendor P0 (business-rules §7) and Submit", () => {
     ["home_zip", { homeZip: null }],
     ["service_area", { serviceArea: null }],
     ["one_priced_service", { packages: [{ ...confirmedPackage, confirmed: false }] }],
-    ["work_proof", { photos: photos(["arch", "backdrop"]) }],
+    ["work_proof", { photos: photos(["arch", "backdrop"]), links: [], hasLink: false }],
     ["age_confirmed", { ageConfirmed: false }],
     ["job_alerts", { contactChannel: null }],
   ])("Submit stays off without %s, and Mia names it", (item, over) => {

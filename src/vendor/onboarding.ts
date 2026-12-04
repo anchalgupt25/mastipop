@@ -236,6 +236,65 @@ export async function chooseSource(
   return after(deps, vendorId, before);
 }
 
+const WORK_ERRORS = {
+  instagram: "That doesn't look like an Instagram handle. Try @yourbusiness or instagram.com/yourbusiness.",
+  facebook: "That doesn't look like a Facebook page. Try facebook.com/yourpage.",
+  website: "That doesn't look like a website address. Try yourbusiness.com.",
+} as const;
+
+/**
+ * Step 2 and 2w: their Instagram and/or Facebook page, and their website. Each is checked to be what
+ * its box says; nothing is saved if one is wrong. Saving a page clears an earlier "I don't have one".
+ */
+export async function saveWorkLinks(deps: OnboardingDeps, vendorId: string, input: { instagram?: string; facebook?: string; website?: string }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const found: { kind: "instagram" | "facebook" | "website"; url: string }[] = [];
+  for (const kind of ["instagram", "facebook", "website"] as const) {
+    let raw = String(input[kind] ?? "").trim().slice(0, 300);
+    if (!raw) continue;
+    if (kind === "instagram" && /^[A-Za-z0-9._]{2,30}$/.test(raw)) raw = `@${raw}`;
+    const d = detectSource(raw);
+    if (!d || d.kind !== kind) return after(deps, vendorId, before, { ok: false, reason: WORK_ERRORS[kind] });
+    found.push({ kind, url: d.url });
+  }
+  if (!found.length) return after(deps, vendorId, before, { ok: false, reason: "Please share at least one link." });
+  const have = await deps.db.select({ url: vendorSources.urlOrFile }).from(vendorSources).where(eq(vendorSources.vendorId, vendorId));
+  for (const f of found) {
+    if (have.some((h) => h.url === f.url)) continue;
+    await deps.db.insert(vendorSources).values({ vendorId, kind: f.kind, urlOrFile: f.url });
+    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: f.kind }, source: "server", at: deps.clock.now() });
+  }
+  const clear: Record<string, boolean> = {};
+  if (found.some((f) => f.kind !== "website")) clear.no_social = false;
+  if (found.some((f) => f.kind === "website")) clear.no_website = false;
+  await deps.db
+    .update(vendors)
+    .set({ sourceChoice: "link", onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify(clear)}::jsonb` })
+    .where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+/** Step 2, 2w and 2r answers that aren't a link or a file. */
+export async function answerWorkStep(
+  deps: OnboardingDeps,
+  vendorId: string,
+  answer: "no_social" | "no_website" | "prices_on_website" | "ratecard_together",
+): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (answer === "prices_on_website") {
+    const p = await loadProfile(deps.db, vendorId);
+    if (!p.links.some((l) => l.kind === "website")) return after(deps, vendorId, before, { ok: false, reason: "Please share your website first." });
+  }
+  const set: Record<string, boolean> = { [answer]: true };
+  await deps.db
+    .update(vendors)
+    .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify(set)}::jsonb` })
+    .where(eq(vendors.id, vendorId));
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
 /** A step with no field of its own is done (profile_ok, prices_done, photos_skipped). */
 export async function setFlag(deps: OnboardingDeps, vendorId: string, flag: "profile_ok" | "prices_done" | "photos_skipped" | "categories_ok", on = true): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
