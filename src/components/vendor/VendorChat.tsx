@@ -198,14 +198,6 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
       return <SocialForm {...props} />;
     case "website":
       return <WebsiteForm {...props} />;
-    case "no_page":
-      return (
-        <div className="stack">
-          <button type="button" className="primary" disabled={props.busy} onClick={() => props.run(() => answerWorkAction("have_page_now"))}>
-            I have a page now
-          </button>
-        </div>
-      );
     case "ratecard":
       return <RateCardForm {...props} />;
     case "name":
@@ -533,7 +525,7 @@ function OneField({ id, label, initial, button, busy, onSave, autoComplete, inpu
   );
 }
 
-function NameForm({ view, busy, save }: WidgetProps) {
+function NameForm({ busy, save }: WidgetProps) {
   const [name, setName] = useState("");
   const [biz, setBiz] = useState("");
   return (

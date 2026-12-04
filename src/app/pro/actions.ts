@@ -318,7 +318,6 @@ export async function saveWorkLinksAction(input: { instagram?: string; facebook?
 const WORK_ANSWERS = {
   no_social: "I don't have an Instagram or Facebook page.",
   no_website: "No website.",
-  have_page_now: "I have a page now.",
   prices_on_website: "My prices are on my website.",
   ratecard_together: "Not yet. Let's make one together.",
 } as const;

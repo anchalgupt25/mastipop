@@ -133,19 +133,16 @@ describe("their work online (step 2, founder 2026-12-04)", () => {
     expect(await db.select().from(vendorSources).where(eq(vendorSources.vendorId, id))).toHaveLength(0);
   });
 
-  it("no page and no website stops sign-up until they have one; prices-on-website needs a website", async () => {
+  it("no page and no website: on to the rate card (photos come later); prices-on-website needs a website", async () => {
     const { deps } = setup();
     const id = await createVendor(deps);
     await opening(deps, id, ["decor"]);
     await answerWorkStep(deps, id, "no_social");
     expect(await answerWorkStep(deps, id, "prices_on_website")).toMatchObject({ ok: false });
     await answerWorkStep(deps, id, "no_website");
-    expect((await stepOf(deps, id)).id).toBe("2x");
-    await answerWorkStep(deps, id, "have_page_now");
-    expect((await stepOf(deps, id)).id).toBe("2");
-    await answerWorkStep(deps, id, "no_social");
-    await saveWorkLinks(deps, id, { website: "https://petalandpop.com" });
-    expect((await stepOf(deps, id)).id).toBe("2r");
+    expect(await stepOf(deps, id)).toMatchObject({ id: "2r" });
+    await answerWorkStep(deps, id, "ratecard_together");
+    expect((await stepOf(deps, id)).id).toBe("2b");
   });
 });
 

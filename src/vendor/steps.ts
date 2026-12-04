@@ -6,7 +6,7 @@ import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0"
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2x" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -16,7 +16,6 @@ export type VendorWidget =
   | "events"
   | "social"
   | "website"
-  | "no_page"
   | "ratecard"
   | "name"
   | "city"
@@ -136,8 +135,9 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       question: "And which kinds of events have you done? We plan all sorts of parties across the Bay Area, so this helps me bring you the ones you'll enjoy.",
     };
   }
-  // Step 2 (founder 2026-12-04): their page first, then website, then rate card. A page (Instagram,
-  // Facebook or website) is required; prices come from a rate card, their website, or we make them together.
+  // Step 2 (founder 2026-12-04): their page first, then website, then rate card. If they have a page they
+  // share it; with none, their photos (step 5, can't be skipped) show their work. Prices come from a rate
+  // card, their website, or we make them together.
   const social = p.links.some((l) => l.kind === "instagram" || l.kind === "facebook");
   const website = p.links.some((l) => l.kind === "website");
   if (!social && !p.noSocial) {
@@ -151,15 +151,6 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
   if (!website && !p.noWebsite) {
     return { id: "2w", widget: "website", fields: ["source_link"], question: "Do you have a website too? Share the address below." };
   }
-  if (!social && !website) {
-    return {
-      id: "2x",
-      widget: "no_page",
-      fields: [],
-      question:
-        "To join, we need a place to see your work online: an Instagram, Facebook page or website. Once you have one, come back and we'll pick up right here. Your answers so far are saved.",
-    };
-  }
   if (!p.ratecard) {
     return {
       id: "2r",
@@ -168,7 +159,9 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       fields: [],
       question: website
         ? "Have you made a rate card yet? Upload it here, or tell me if your prices are on your website. No rate card? No problem, we'll make one together in a few steps."
-        : "Have you made a rate card yet? Upload it here. No rate card? No problem, we'll make one together in a few steps.",
+        : social
+          ? "Have you made a rate card yet? Upload it here. No rate card? No problem, we'll make one together in a few steps."
+          : `No page online is fine: in a few steps you'll add ${cfg.vendor_p0.min_work_photos_alpha} to 5 photos of parties you've done, so clients can see your work. Have you made a rate card yet? Upload it here. No rate card? No problem, we'll make one together.`,
     };
   }
   if (!p.contactName) {
@@ -302,7 +295,6 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "1c": "the kinds of events you've done",
   "2": "your Instagram or Facebook page",
   "2w": "your website, if you have one",
-  "2x": "a page where we can see your work",
   "2r": "your rate card, if you have one",
   "2b": "your name",
   "2c": "your city and ZIP",

@@ -275,18 +275,18 @@ export async function saveWorkLinks(deps: OnboardingDeps, vendorId: string, inpu
   return after(deps, vendorId, before);
 }
 
-/** Step 2, 2w, 2x and 2r answers that aren't a link or a file. */
+/** Step 2, 2w and 2r answers that aren't a link or a file. */
 export async function answerWorkStep(
   deps: OnboardingDeps,
   vendorId: string,
-  answer: "no_social" | "no_website" | "have_page_now" | "prices_on_website" | "ratecard_together",
+  answer: "no_social" | "no_website" | "prices_on_website" | "ratecard_together",
 ): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (answer === "prices_on_website") {
     const p = await loadProfile(deps.db, vendorId);
     if (!p.links.some((l) => l.kind === "website")) return after(deps, vendorId, before, { ok: false, reason: "Please share your website first." });
   }
-  const set: Record<string, boolean> = answer === "have_page_now" ? { no_social: false, no_website: false } : { [answer]: true };
+  const set: Record<string, boolean> = { [answer]: true };
   await deps.db
     .update(vendors)
     .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify(set)}::jsonb` })

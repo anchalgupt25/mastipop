@@ -129,8 +129,8 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
 });
 
 // Founder 2026-12-04: Instagram or Facebook first (handle required if they have one), then website,
-// then rate card. A page (IG, FB or website) is required; prices come from a rate card, the website, or
-// are made together.
+// then rate card. No page at all is fine: their photos (step 5) show their work instead. Prices come from
+// a rate card, the website, or are made together.
 describe("their work online (step 2)", () => {
   const ig = { kind: "instagram", url: "https://www.instagram.com/x", ownerChecked: false };
   const site = { kind: "website", url: "https://example.com", ownerChecked: false };
@@ -145,10 +145,15 @@ describe("their work online (step 2)", () => {
     expect(at2({ links: [ig], hasLink: true })).toMatchObject({ id: "2w", widget: "website" });
     expect(at2({ noSocial: true })).toMatchObject({ id: "2w", widget: "website" });
   });
-  it("with no page and no website, sign-up can't go on, and says why", () => {
+  it("with no page and no website they carry on to the rate card, and are told their photos will show their work", () => {
     const step = at2({ noSocial: true, noWebsite: true });
-    expect(step).toMatchObject({ id: "2x", widget: "no_page" });
-    expect(step.question).toMatch(/Instagram, Facebook page or website/);
+    expect(step).toMatchObject({ id: "2r", widget: "ratecard" });
+    expect(step.variant).toBeUndefined();
+    expect(step.question).toMatch(/3 to 5 photos/);
+  });
+  it("then, with no page, photos are required: they can't be skipped", () => {
+    const later = readyForTerms({ links: [], hasLink: false, noSocial: true, ratecard: "together", photos: [], flags: { profile_ok: true, photos_skipped: true } });
+    expect(nextVendorStep(later, config).id).toBe("5");
   });
   it("then the rate card; 'my website has my prices' is offered only when there's a website", () => {
     expect(at2({ links: [ig], hasLink: true, noWebsite: true })).toMatchObject({ id: "2r", widget: "ratecard" });
