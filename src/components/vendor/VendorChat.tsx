@@ -1150,7 +1150,7 @@ function Ticks({ busy, run }: WidgetProps) {
         <input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} />
         I&apos;m 18 or older
       </label>
-      <fieldset className="stack">
+      <fieldset className="choice-group">
         <legend>How should I tell you about new parties?</legend>
         <label className="check">
           <input type="radio" name="alerts" checked={channel === "whatsapp"} onChange={() => setChannel("whatsapp")} />

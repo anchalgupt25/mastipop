@@ -24,8 +24,13 @@
 .mia-line .bubble.mia { max-width: none; }
 .mia-av { width: 30px; height: 30px; border-radius: 999px; background: var(--marigold); flex: none; display: flex; align-items: center; justify-content: center; }
 .mia-av svg { fill: var(--ink); }
-.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500 !important; font-size: 15px !important; min-height: 44px; }
-.check input { width: 22px !important; height: 22px; min-height: 22px !important; flex: none; margin-top: 2px; accent-color: var(--ink); }
+/* A tick or choice row: 44px tall, box and words centred together, so the spare height sits evenly
+   above and below rather than all underneath. */
+.check { display: flex; gap: 12px; align-items: center; font-weight: 500 !important; font-size: 15px !important; line-height: 1.35; min-height: 44px; }
+.check input { width: 22px !important; height: 22px !important; min-height: 22px !important; flex: none; margin: 0; accent-color: var(--ink); }
+/* A group of choices under a heading: rows sit flush (each is already 44px), the heading a little above. */
+.choice-group, .plan-widget .choice-group { display: grid; gap: 0; border: 0; margin: 4px 0 0; padding: 0; min-width: 0; }
+.choice-group legend, .plan-widget .choice-group legend { padding: 0; margin: 0 0 4px; font-weight: 600; font-size: 15px; }
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .photo-grid li { position: relative; }
 .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--line); }
