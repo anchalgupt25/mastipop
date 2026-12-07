@@ -1,50 +1,53 @@
-// mastipop.com waitlist (docs/flows/01-waitlist-site.md), ported from the Nov 9 prototype.
+// mastipop.com: the home page for parents planning a kid's birthday or a baby shower (docs/flows/01-waitlist-site.md).
+// One main button: to the waitlist while planning is off on the live site, to /plan once it's on (src/site.ts).
+// Pros sign up at /pro; the only pro link here is a quiet one in the footer.
 import Link from "next/link";
 import { config } from "@/config";
 import { Wordmark } from "@/components/Wordmark";
 import { ChatDemo } from "@/components/waitlist/ChatDemo";
-import { ExampleJob } from "@/components/waitlist/ExampleJob";
-import { JoinSection } from "@/components/waitlist/JoinSection";
 import { Tick } from "@/components/waitlist/Icons";
-import { CONTACT_EMAIL, PROMISE } from "@/site";
+import { HomeLinks } from "@/components/home/HomeLinks";
+import { CONTACT_EMAIL, PROMISE, hostCta } from "@/site";
 import "./waitlist.css";
 
 const depositPct = config.host_payments.schedule[0].pct;
 
-const FAQ = [
-  {
-    q: "What is MastiPop?",
-    a: "Party planning for kids' birthdays and baby showers in the South Bay. Tell Mia, our planner, about the party, and she builds one package from vetted local pros.",
-  },
-  { q: "What does it cost?", a: `${PROMISE} When you book, you pay a ${depositPct}% deposit.` },
-  {
-    q: "What's included?",
-    a: "Decor, cake, activities, photography, return gifts and rentals. You take care of the venue and food. If you haven't booked a venue yet, Mia suggests a few.",
-  },
-  { q: "Where do you plan parties?", a: "Fremont, San Jose, Milpitas, Sunnyvale and nearby South Bay cities, to start." },
-  {
-    q: "I'm a party pro. How does it work?",
-    a: "MastiPop sends you fixed-price jobs near you, with the date, place and payout clear before you say yes. You only take the jobs you want. Join at mastipop.com/pros.",
-  },
-];
-
-const faqData = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-};
-
 export default function Home() {
+  const cta = hostCta();
+  const open = cta.href === "/plan";
+
+  const FAQ = [
+    {
+      q: "What is MastiPop?",
+      a: "Party planning for kids' birthdays and baby showers in the South Bay. Tell Mia, our planner, about the party, and she builds one package from vetted local pros.",
+    },
+    { q: "What does it cost?", a: `${PROMISE} When you book, you pay a ${depositPct}% deposit.` },
+    {
+      q: "What's included?",
+      a: "Decor, cake, activities, photography, return gifts and rentals. You take care of the venue and food. If you haven't booked a venue yet, Mia suggests a few.",
+    },
+    { q: "Where do you plan parties?", a: "Fremont, San Jose, Milpitas, Sunnyvale and nearby South Bay cities, to start." },
+    open
+      ? { q: "How do I start?", a: "Tap Plan my party. Mia asks a few short questions, one at a time, and puts your package together." }
+      : { q: "When can I start?", a: "We're inviting a small group of families first. Join the waitlist and we'll send your free invite." },
+  ];
+  const faqData = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+
   return (
     <div className="wl">
+      <HomeLinks ctaHref={cta.href} />
       <header>
         <div className="wrap nav-row">
           <Link href="/">
             <Wordmark />
           </Link>
-          <a className="pill pill-pink nav-cta" href="#host">
-            Join the waitlist
-          </a>
+          <Link className="pill pill-pink nav-cta" href={cta.href} data-cta>
+            {cta.label}
+          </Link>
         </div>
       </header>
 
@@ -53,7 +56,7 @@ export default function Home() {
           <div className="hero-copy">
             <span className="soon">
               <i />
-              Launching soon · Free early access
+              {open ? "Kids' birthdays and baby showers · South Bay" : "Launching soon · Free early access"}
             </span>
             <h1 id="hero-title" className="hero-title">
               Tell Mia about the party. <span className="hl">She plans the rest.</span>
@@ -63,12 +66,12 @@ export default function Home() {
               local pros.
             </p>
             <div className="ctas">
-              <a className="pill pill-pink" href="#host">
-                I&apos;m planning a party
-              </a>
-              <Link className="pill pill-ghost" href="/pros">
-                I&apos;m a party pro
+              <Link className="pill pill-pink" href={cta.href} data-cta>
+                {cta.label}
               </Link>
+              <a className="pill pill-ghost" href="#how">
+                How it works
+              </a>
             </div>
             <ul className="proof">
               {["Birthdays and baby showers", "Vetted local pros", "Updates on WhatsApp"].map((p) => (
@@ -114,21 +117,18 @@ export default function Home() {
           </p>
         </section>
 
-        <JoinSection kind="host" timezone={config.timezone} />
-
-        <section className="wrap vendors-wrap" id="pros" aria-labelledby="vendors-title">
-          <div className="vband">
-            <div className="vband-in">
-              <div className="vcopy">
-                <span className="kicker">For MastiPop Pros</span>
-                <h2 id="vendors-title">More bookings. Less chasing.</h2>
-                <p>Fixed-price party jobs near you. No chasing leads, and you only take the jobs you want.</p>
-                <Link className="pill pill-marigold" href="/pros">
-                  Join as a MastiPop Pro
-                </Link>
-              </div>
-              <ExampleJob />
-            </div>
+        <section className="wrap join-wrap" aria-labelledby="start-title">
+          <div className="start-card">
+            <span className="kicker">{open ? "Start planning" : "Early access"}</span>
+            <h2 id="start-title">{open ? "Your party, planned in one chat." : "Be the first to plan with Mia."}</h2>
+            <p>
+              {open
+                ? "A few short questions, then one package and one price."
+                : "We're inviting a small group of families first. Join for a free early invite."}
+            </p>
+            <Link className="pill pill-pink" href={cta.href} data-cta>
+              {cta.label}
+            </Link>
           </div>
         </section>
 
@@ -152,7 +152,7 @@ export default function Home() {
       <footer className="wrap foot">
         <Wordmark className="!text-[22px]" />
         <nav aria-label="Footer">
-          <Link href="/pros">For party pros</Link>
+          <Link href="/pro">Are you a party pro?</Link>
           <Link href="/privacy">Privacy</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>

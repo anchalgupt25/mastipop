@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseWaitlistForm, detectSource, VENDOR_CATEGORIES } from "@/waitlist/schema";
+import { hostCta } from "@/site";
 import { waitlistEmail } from "@/waitlist/emails";
 import { analyticsAllowed } from "@/analytics/policy";
 
@@ -186,5 +187,16 @@ describe("analytics respects Do Not Track", () => {
     [{}, true],
   ])("%j → %s", (nav, allowed) => {
     expect(analyticsAllowed(nav)).toBe(allowed);
+  });
+});
+
+describe("hostCta: where the home page button goes", () => {
+  it.each([
+    [{ VERCEL_ENV: "production" }, "/waitlist", "Join the waitlist"],
+    [{ VERCEL_ENV: "production", HOST_PLANNING: "open" }, "/plan", "Plan my party"],
+    [{ VERCEL_ENV: "preview" }, "/plan", "Plan my party"],
+    [{}, "/plan", "Plan my party"],
+  ])("%o → %s", (env, href, label) => {
+    expect(hostCta(env)).toEqual({ href, label });
   });
 });

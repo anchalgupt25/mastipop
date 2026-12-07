@@ -4,7 +4,7 @@ export const alt = "MastiPop Pros: party jobs that come to you, at your prices."
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// The link preview a pro sees when mastipop.com/pros is shared on WhatsApp, Instagram or elsewhere.
+// The link preview a pro sees when mastipop.com/pro (or the old /pros link) is shared on WhatsApp, Instagram or elsewhere.
 export default function Image() {
   return new ImageResponse(
     (

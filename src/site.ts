@@ -14,3 +14,11 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mastipop.co
 export function hostPlanningOpen(env: Record<string, string | undefined> = process.env): boolean {
   return env.VERCEL_ENV !== "production" || env.HOST_PLANNING === "open";
 }
+
+/**
+ * The parents' main button on the home page. While planning is off on the live site it goes to the
+ * waitlist; once HOST_PLANNING=open (and a redeploy), the same button opens the planning chat.
+ */
+export function hostCta(env: Record<string, string | undefined> = process.env): { href: "/plan" | "/waitlist"; label: string } {
+  return hostPlanningOpen(env) ? { href: "/plan", label: "Plan my party" } : { href: "/waitlist", label: "Join the waitlist" };
+}

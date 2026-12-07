@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/vendor", destination: "/pro", permanent: true },
       { source: "/vendor/:path*", destination: "/pro/:path*", permanent: true },
+      // mastipop.com/pros was the pros' waitlist. Sign-up is live at /pro now, and /pros links already went
+      // out to pros, so they land in the sign-up. Not permanent, so browsers don't hold on to it forever.
+      { source: "/pros", destination: "/pro", permanent: false },
+      { source: "/pros/:path*", destination: "/pro", permanent: false },
     ];
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
