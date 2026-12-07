@@ -1,6 +1,8 @@
 // mastipop.com: the home page for parents planning a kid's birthday or a baby shower (docs/flows/01-waitlist-site.md).
 // One main button: to the waitlist while planning is off on the live site, to /plan once it's on (src/site.ts).
 // Pros sign up at /pro; the only pro link here is a quiet one in the footer.
+// Links into /plan and /pro are plain <a>, not <Link>: a full page load, so this page's styles
+// (waitlist.css, which has names like .mia and .stage) never stay loaded on the chat screens.
 import Link from "next/link";
 import { config } from "@/config";
 import { Wordmark } from "@/components/Wordmark";
@@ -45,9 +47,9 @@ export default function Home() {
           <Link href="/">
             <Wordmark />
           </Link>
-          <Link className="pill pill-pink nav-cta" href={cta.href} data-cta>
+          <a className="pill pill-pink nav-cta" href={cta.href} data-cta>
             {cta.label}
-          </Link>
+          </a>
         </div>
       </header>
 
@@ -66,9 +68,9 @@ export default function Home() {
               local pros.
             </p>
             <div className="ctas">
-              <Link className="pill pill-pink" href={cta.href} data-cta>
+              <a className="pill pill-pink" href={cta.href} data-cta>
                 {cta.label}
-              </Link>
+              </a>
               <a className="pill pill-ghost" href="#how">
                 How it works
               </a>
@@ -126,9 +128,9 @@ export default function Home() {
                 ? "A few short questions, then one package and one price."
                 : "We're inviting a small group of families first. Join for a free early invite."}
             </p>
-            <Link className="pill pill-pink" href={cta.href} data-cta>
+            <a className="pill pill-pink" href={cta.href} data-cta>
               {cta.label}
-            </Link>
+            </a>
           </div>
         </section>
 
@@ -152,7 +154,7 @@ export default function Home() {
       <footer className="wrap foot">
         <Wordmark className="!text-[22px]" />
         <nav aria-label="Footer">
-          <Link href="/pro">Are you a party pro?</Link>
+          <a href="/pro">Are you a party pro?</a>
           <Link href="/privacy">Privacy</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>
