@@ -1034,3 +1034,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Home hero: one quiet line for the other audiences (full cards are in "Also on MastiPop") */
+.also-line {
+  margin: -6px 0 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.also-line a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

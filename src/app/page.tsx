@@ -84,6 +84,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            <p className="also-line">
+              Not planning a party? <a href="/workshops">Teach a class</a>
+              <span aria-hidden="true"> · </span>
+              <a href="/pro">Join as a pro</a>
+            </p>
           </div>
           <ChatDemo />
         </section>
