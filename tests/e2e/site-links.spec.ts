@@ -9,10 +9,13 @@ test("home: for parents, one main button, no pro form or pro section", async ({ 
   await expect(page.getByRole("form")).toHaveCount(0);
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "Plan my party" }).first()).toHaveAttribute("href", "/plan");
-  // No pro sign-up or pro pitch in the page body; the only pro link is in the footer.
-  await expect(main.locator('a[href^="/pro"]')).toHaveCount(0);
-  await expect(main).not.toContainText(/party pro|MastiPop Pros|vendor/i);
+  // Other audiences only in "Also on MastiPop" (after the parents' content) and the footer.
+  await expect(main.locator('a[href="/pro"], a[href="/workshops"]')).toHaveCount(2);
+  await expect(main.locator('#also a[href="/pro"], #also a[href="/workshops"]')).toHaveCount(2);
+  await expect(main).not.toContainText(/vendor/i);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Are you a party pro?" })).toHaveAttribute("href", "/pro");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Teach a class" })).toHaveAttribute("href", "/workshops");
+  if (process.env.SHOT_DIR) await page.locator("#also").screenshot({ path: `${process.env.SHOT_DIR}/also-390.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
@@ -77,9 +80,22 @@ for (const [old, to] of [
   });
 }
 
-test("/workshop is left free: no page, no redirect", async ({ request }) => {
+test("/workshop (no s) goes to the workshops page", async ({ request }) => {
   const res = await request.get("/workshop", { maxRedirects: 0 });
-  expect(res.status()).toBe(404);
+  expect([307, 308]).toContain(res.status());
+  expect(res.headers()["location"]).toBe("/workshops");
+});
+
+test("home → Also on MastiPop: workshops and pro sign-up open, without the home page's styles", async ({ page }) => {
+  for (const [name, url] of [
+    ["MastiPop Workshops", /\/workshops$/],
+    ["Join as a MastiPop Pro", /\/pro$/],
+  ] as const) {
+    await page.goto("/");
+    await page.locator("#also").getByRole("link", { name }).click();
+    await expect(page).toHaveURL(url);
+    expect(await hasRule(page, ".hero-title")).toBe(false);
+  }
 });
 
 // Home page styles (waitlist.css: .mia, .stage...) must never stay loaded on the chat screens, and the chat
