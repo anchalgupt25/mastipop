@@ -2,12 +2,14 @@
 // token from step 1, and answers are saved once.
 import { afterAll, describe, expect, it } from "vitest";
 import { sql as dsql } from "drizzle-orm";
+import { MemoryOutbox, createSenders } from "@/adapters";
 import { workshopSignups } from "@/db/schema";
 import { detailsToken, listWorkshopSignups, saveWorkshopDetails, saveWorkshopSignup } from "@/workshops/save";
 import type { WorkshopSignup } from "@/workshops/schema";
 import { testDb } from "./db";
 
 const { db, close } = testDb();
+const quiet = () => createSenders({ mode: "log", outbox: new MemoryOutbox() });
 afterAll(close);
 
 const unique = () => `w${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`;
@@ -25,9 +27,32 @@ const rowsFor = (email: string) =>
     .where(dsql`lower(${workshopSignups.email}) = ${email.toLowerCase()}`);
 
 describe("workshop sign-ups", () => {
+  it("a new sign-up gets one confirmation email; a repeat gets none", async () => {
+    const outbox = new MemoryOutbox();
+    const send = createSenders({ mode: "log", outbox });
+    const email = unique();
+    await saveWorkshopSignup(db, send, signup(email));
+    await saveWorkshopSignup(db, send, signup(email.toUpperCase()));
+    expect(outbox.items).toEqual([expect.objectContaining({ channel: "email", template: "workshops_signup", to: email, mode: "log" })]);
+  });
+
+  it("if the confirmation email fails, the sign-up is still saved", async () => {
+    const email = unique();
+    const failing = {
+      ...quiet(),
+      email: async () => {
+        throw new Error("Resend rejected the email (403)");
+      },
+    };
+    const errors: unknown[] = [];
+    expect((await saveWorkshopSignup(db, failing, signup(email), { onEmailError: (e) => errors.push(e) })).status).toBe("joined");
+    expect(await rowsFor(email)).toHaveLength(1);
+    expect(errors).toHaveLength(1);
+  });
+
   it("saves step 1 with its source", async () => {
     const email = unique();
-    expect((await saveWorkshopSignup(db, signup(email))).status).toBe("joined");
+    expect((await saveWorkshopSignup(db, quiet(), signup(email))).status).toBe("joined");
     const [row] = await rowsFor(email);
     expect(row).toMatchObject({
       teach: "Baking or cooking",
@@ -41,8 +66,8 @@ describe("workshop sign-ups", () => {
 
   it("a repeat email (any capitals) adds no row and keeps the first answers", async () => {
     const email = unique();
-    const first = await saveWorkshopSignup(db, signup(email));
-    const again = await saveWorkshopSignup(db, {
+    const first = await saveWorkshopSignup(db, quiet(), signup(email));
+    const again = await saveWorkshopSignup(db, quiet(), {
       ...signup(email.toUpperCase()),
       city: "Dublin",
     });
@@ -54,7 +79,7 @@ describe("workshop sign-ups", () => {
 
   it("step 2 fills the same row, once", async () => {
     const email = unique();
-    const { token } = await saveWorkshopSignup(db, signup(email));
+    const { token } = await saveWorkshopSignup(db, quiet(), signup(email));
     expect(
       await saveWorkshopDetails(db, token, {
         stage: "A few classes so far",
@@ -76,7 +101,7 @@ describe("workshop sign-ups", () => {
 
   it("step 2 with a bad or missing token changes nothing", async () => {
     const email = unique();
-    const { token } = await saveWorkshopSignup(db, signup(email));
+    const { token } = await saveWorkshopSignup(db, quiet(), signup(email));
     const id = token.split(".")[0];
     expect(await saveWorkshopDetails(db, `${id}.forged`, { venue: "My home" })).toBe("ignored");
     expect(await saveWorkshopDetails(db, "", { venue: "My home" })).toBe("ignored");
@@ -99,7 +124,7 @@ describe("workshop sign-ups", () => {
 
   it("lists newest first", async () => {
     const a = unique();
-    await saveWorkshopSignup(db, signup(a));
+    await saveWorkshopSignup(db, quiet(), signup(a));
     const list = await listWorkshopSignups(db);
     expect(list[0].email).toBe(a);
   });

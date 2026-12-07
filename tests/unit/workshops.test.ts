@@ -138,3 +138,21 @@ describe("workshopCsvRows", () => {
     expect(body).toEqual(["2026-12-07", "'=cmd@example.com", "Baking or cooking", "Fremont", "ig", "src=ig", "", "", "My home", "+14085550199", ""]);
   });
 });
+
+describe("workshopsEmail", () => {
+  it("HTML and plain text say the same things", async () => {
+    const { workshopsEmail } = await import("@/workshops/email");
+    const m = workshopsEmail();
+    expect(m.template).toBe("workshops_signup");
+    for (const line of [
+      "You're in!",
+      "booking page, WhatsApp flyer and Instagram Reel",
+      "No followers needed",
+      "Just reply and tell us what you teach",
+      "mastipop.com/workshops",
+    ]) {
+      expect(m.body).toContain(line);
+      expect(m.html.replace(/<[^>]+>/g, "")).toContain(line);
+    }
+  });
+});

@@ -93,12 +93,20 @@
   font-weight: 900;
 }
 .ws-swap {
-  display: inline-block;
+  display: inline-grid;
+  justify-items: center;
   color: var(--bg);
   background: var(--sun);
-  padding: 0 0.14em;
+  padding: 0 0.2em;
   border-radius: 0.12em;
   transform: rotate(-2deg);
+}
+.ws-swap > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.ws-swap > .ws-swap-on {
+  visibility: visible;
 }
 .ws-sub {
   font-size: 20px;
@@ -217,6 +225,11 @@
 }
 .ws-done {
   max-width: 560px;
+}
+.ws-done .ws-done-note {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 18px;
 }
 .ws-done h3 {
   font-size: 30px;
@@ -938,5 +951,8 @@
   }
 }
 @media (max-width: 400px) {
-  .ws-pill { padding: 6px 12px; font-size: 14px; }
+  .ws-pill {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
 }

@@ -21,6 +21,7 @@ async function step1(page: Page, email: string) {
   await form.getByLabel("City").selectOption("Fremont");
   await form.getByRole("button", { name: "Get early access, free" }).click();
   await expect(page.getByRole("heading", { name: /You're in/ })).toBeVisible();
+  await expect(page.getByText("You're on the early access list. We'll email you when you can set up your first class.")).toBeVisible();
 }
 
 test("a teacher signs up from an Instagram link, then answers the follow-up", async ({ page }) => {
@@ -37,6 +38,9 @@ test("a teacher signs up from an Instagram link, then answers the follow-up", as
     utm: { utm_source: "instagram", utm_campaign: "launch" },
     stage: null,
   });
+  // The confirmation email: logged (not sent) outside the live site.
+  const [msg] = await sql`select template, mode from messages where to_address = ${email}`;
+  expect(msg).toMatchObject({ template: "workshops_signup", mode: "log" });
 
   const more = page.getByRole("form", { name: "A few quick questions" });
   await more.getByLabel("How much do you teach today?").selectOption("A few classes so far");
@@ -52,6 +56,21 @@ test("a teacher signs up from an Instagram link, then answers the follow-up", as
     venue: "Park or clubhouse",
     phone: "+14085550199",
   });
+});
+
+test("the heading keeps its height while the word changes, and stops once you start typing", async ({ page }) => {
+  await page.goto("/workshops");
+  const h1 = page.getByRole("heading", { level: 1 });
+  const heights = new Set<number>();
+  for (let n = 0; n < 9; n++) {
+    heights.add(Math.round((await h1.boundingBox())!.height));
+    await page.waitForTimeout(400);
+  }
+  expect(heights.size).toBe(1);
+  await page.getByLabel("Email").focus();
+  const word = await page.locator(".ws-swap-on").textContent();
+  await page.waitForTimeout(2200);
+  await expect(page.locator(".ws-swap-on")).toHaveText(word!);
 });
 
 test("step 1 explains what's missing; nothing is saved", async ({ page }) => {

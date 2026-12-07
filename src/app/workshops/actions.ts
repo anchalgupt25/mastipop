@@ -2,6 +2,7 @@
 // The /workshops forms post here. Anyone can call a Server Action directly, so every check
 // happens here, not only in the page.
 import { serverDb } from "@/server/db";
+import { serverSenders } from "@/server/senders";
 import { isBot, parseWorkshopDetails, parseWorkshopSignup } from "@/workshops/schema";
 import { saveWorkshopDetails, saveWorkshopSignup } from "@/workshops/save";
 
@@ -21,7 +22,8 @@ export async function joinWorkshops(_prev: WorkshopJoinState, formData: FormData
   }
   try {
     // "joined" or "already": the visitor sees the same thank-you either way.
-    const r = await saveWorkshopSignup(serverDb(), parsed.value);
+    const db = serverDb();
+    const r = await saveWorkshopSignup(db, serverSenders(db), parsed.value);
     return { status: "joined", token: r.token, source: parsed.value.source };
   } catch (err) {
     console.error("workshops sign-up save failed", err);

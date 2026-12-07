@@ -62,6 +62,7 @@ export function WorkshopsSignup() {
         <h3 tabIndex={-1} ref={doneHeading}>
           You&apos;re in 🎉
         </h3>
+        <p className="ws-done-note">You&apos;re on the early access list. We&apos;ll email you when you can set up your first class.</p>
         <Details token={join.token} />
       </div>
     );

@@ -5,9 +5,11 @@
 // email alone, so nobody can write answers onto someone else's row by typing their email. Answers
 // are saved once: a second step 2 for the same row changes nothing.
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import type { Senders } from "@/adapters";
 import type { Database } from "@/db";
 import { workshopSignups } from "@/db/schema";
 import { hmac, sameHash } from "@/auth/crypto";
+import { workshopsEmail } from "./email";
 import type { WorkshopDetails, WorkshopSignup } from "./schema";
 
 export const detailsToken = (id: string) => `${id}.${hmac(`workshop-details:${id}`)}`;
@@ -28,7 +30,16 @@ export function idFromToken(token: string): string | null {
   return sameHash(sig, hmac(`workshop-details:${id}`)) ? id : null;
 }
 
-export async function saveWorkshopSignup(db: Database, s: WorkshopSignup): Promise<{ status: "joined" | "already"; token: string }> {
+/**
+ * Step 1. A new email gets one confirmation email (logged, not sent, outside the live site); a repeat
+ * sees the same thank-you and gets no second email. A failed email never loses the sign-up.
+ */
+export async function saveWorkshopSignup(
+  db: Database,
+  send: Senders,
+  s: WorkshopSignup,
+  opts: { onEmailError?: (err: unknown) => void } = {},
+): Promise<{ status: "joined" | "already"; token: string }> {
   const email = s.email.toLowerCase();
   const [row] = await db
     .insert(workshopSignups)
@@ -41,7 +52,15 @@ export async function saveWorkshopSignup(db: Database, s: WorkshopSignup): Promi
     })
     .onConflictDoNothing()
     .returning({ id: workshopSignups.id });
-  if (row) return { status: "joined", token: tokenFor(row.id) };
+  if (row) {
+    const mail = workshopsEmail();
+    try {
+      await send.email({ to: email, template: mail.template, subject: mail.subject, body: mail.body, html: mail.html });
+    } catch (err) {
+      (opts.onEmailError ?? ((e) => console.error("workshops confirmation email failed", e)))(err);
+    }
+    return { status: "joined", token: tokenFor(row.id) };
+  }
   const [existing] = await db
     .select({ id: workshopSignups.id })
     .from(workshopSignups)
