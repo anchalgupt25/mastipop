@@ -153,7 +153,7 @@ export function WorkshopsSignup() {
       <button className="ws-go" type="submit" disabled={joining}>
         {joining ? "Saving..." : "Get early access, free"}
       </button>
-      <p className="ws-fine">$0 a month to start. No spam.</p>
+      <p className="ws-fine">Free to start. No spam.</p>
     </form>
   );
 }

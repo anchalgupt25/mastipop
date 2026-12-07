@@ -16,3 +16,4 @@ Each blocks a specific slice. The default in brackets is what Claude Code builds
 | R10 | ~~Vendor launch area ZIP list~~ Decided Nov 20: the whole Bay Area (ZIP prefixes 940, 941, 943 to 951, 954). Pros elsewhere are saved and waitlisted. |
 | R11 | The one onboarding reminder goes by SMS (or email when only email is confirmed) because WhatsApp sending arrives in slice 4. OK, and should it move to WhatsApp then? | 2, 4 | [SMS now, WhatsApp from slice 4] |
 | R12 | ~~Timers in production~~ **Decided Dec 2:** pg_cron + `pg_net` POST `/api/jobs/run` with `CRON_SECRET` (Vault holds the URL and secret). See decisions | 2 (reminder), 4 | done |
+| R13 | Workshops pricing: the Pro price (was "$24 a month when you're busy"), who pays card fees on seats (teacher, family booking fee, or MastiPop's cut), and whether MastiPop takes a share of seat sales. The page says only "Free to start" until decided | workshops | [founder deciding] |
