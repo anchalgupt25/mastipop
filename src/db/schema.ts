@@ -229,6 +229,23 @@ export const waitlist = pgTable("waitlist", {
   consentMarketing: boolean("consent_marketing").notNull().default(false),
 });
 
+/** /workshops sign-ups (supabase/migrations/20261207000000_workshops_signups.sql). */
+export const workshopSignups = pgTable("workshop_signups", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  email: text("email").notNull(),
+  teach: text("teach").notNull(),
+  city: text("city").notNull(),
+  source: text("source").notNull().default("direct"),
+  utm: jsonb("utm").$type<Record<string, string>>().notNull().default({}),
+  stage: text("stage"),
+  blocker: text("blocker"),
+  venue: text("venue"),
+  phone: text("phone"),
+  detailsAt: timestamp("details_at", { withTimezone: true }),
+});
+
 export const intakeSessions = pgTable("intake_sessions", {
   id: id(),
   createdAt: createdAt(),

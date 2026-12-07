@@ -14,6 +14,7 @@
 | Vendor ID | vendors awaiting the alpha ID check | Mark ID checked |
 | Vendors / Hosts | search and detail | edit with an audit row |
 | Pros and prices (slice 7a) | pilot pros with their areas and number of prices; one pro's details and prices, in the rate-card workbook's fields | Add a pro · Add, edit or remove a price · Import the workbook (Vendors and Options tabs as CSV: check first, then Import) · Download both tabs |
+| Workshops (`/ops/workshops`, built Dec 7) | everyone who signed up on /workshops, newest first: email, what they teach, city, source and tags, and the optional answers (teaching today, hardest right now, where they'd host, mobile); counts by source, subject, city and stage | Download CSV |
 | Model config | `model_config` rows | change model or rollout (logged) |
 | Host funnel | where hosts drop off, step by step, and what they did on each screen (see below) | filter · open a host's journey · mark followed up |
 

@@ -72,6 +72,7 @@ The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too l
 |---|---|---|
 | `waitlist_host` | waitlist join | You're in! You'll be first to try MastiPop 🎈 |
 | `waitlist_vendor` | waitlist join | You're on the list, and first in line when MastiPop opens |
+| `workshops_signup` | /workshops step 1, new email only (HTML + text in `src/workshops/email.ts`) | Thanks for joining the MastiPop Workshops list |
 | `signin_code` | sign-in | Your MastiPop code: {{code}} |
 | `package_saved` | Save my package | Your party plan for {{child}} |
 | `package_checkin` | 48 h after save, no hold | {{child}}'s party plan, and invites when you're ready |
