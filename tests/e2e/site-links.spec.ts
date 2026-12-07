@@ -81,3 +81,32 @@ test("/workshop is left free: no page, no redirect", async ({ request }) => {
   const res = await request.get("/workshop", { maxRedirects: 0 });
   expect(res.status()).toBe(404);
 });
+
+// Next keeps a page's CSS loaded on client-side navigation, so the home page's styles must stay inside
+// .wl: unscoped .mia (40px avatar) and .done once squeezed Mia's messages to one word per line on /pro.
+test("home → /pro by link: the home page's styles don't leak into the pro app", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Are you a party pro?" }).click();
+  await expect(page).toHaveURL(/\/pro$/);
+  const bubble = page.locator(".bubble.mia").first();
+  await expect(bubble).toBeVisible();
+  const look = await bubble.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: el.getBoundingClientRect().width, padding: s.padding, textAlign: s.textAlign };
+  });
+  expect(look.width).toBeGreaterThan(120);
+  expect(look.textAlign).not.toBe("center");
+  // A ribbon segment marked done stays a thin bar, not the home page's thank-you box.
+  const done = await page.evaluate(() => {
+    const li = document.createElement("li");
+    li.className = "done";
+    const ol = document.createElement("ol");
+    ol.className = "vsteps-bar";
+    ol.appendChild(li);
+    document.querySelector(".vendor-app")!.appendChild(ol);
+    const h = li.getBoundingClientRect().height;
+    ol.remove();
+    return h;
+  });
+  expect(done).toBeLessThan(10);
+});
