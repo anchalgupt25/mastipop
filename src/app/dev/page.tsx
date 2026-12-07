@@ -13,7 +13,8 @@ const GROUPS: { title: string; note: string; links: [string, string, string][] }
     title: "Parents",
     note: "Sign-in codes show on the page in test builds.",
     links: [
-      ["/", "Waitlist (home page)", "What's live on mastipop.com today"],
+      ["/", "Home page", "What parents see on mastipop.com"],
+      ["/waitlist", "Parents' waitlist", "Where the home page button goes while planning is off on the live site"],
       ["/plan?new=1", "Plan a new party with Mia", "Starts a fresh plan in this browser"],
       ["/plan", "Carry on my plan", "Picks up where this browser left off"],
       ["/plan/package", "My package", "After the plan is done: swap options, Hold my date"],
@@ -25,7 +26,6 @@ const GROUPS: { title: string; note: string; links: [string, string, string][] }
     title: "Pros",
     note: "Text codes show on the page. Use Start over at the top to sign up again with the same phone.",
     links: [
-      ["/pros", "Pros waitlist", "What's live on mastipop.com/pros today"],
       ["/pro", "Join as a pro (chat with Mia)", "The full sign-up"],
       ["/pro/signin", "Pro sign-in", "A returning pro signs in with a code"],
     ],

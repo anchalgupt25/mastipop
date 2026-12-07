@@ -16,6 +16,14 @@
 - Nov 20: the pros page talks about parties all around the Bay Area (kids' birthdays, bridal and baby showers, corporate events and more), so pros see new work, not more of the inquiries they already get. It has its own link preview. The parents' page stays on kids' birthdays and baby showers.
 - Nov 20: the fee isn't in the banner. It reads "Free to join. No lead fees, no subscriptions. Every offer shows exactly what you take home." The percentage (from config) is in the FAQ "What does it cost to join?", and Mia states it again in the terms before **I agree**.
 
+**Dec 6 change: one space per audience.** Supersedes the Nov 19 two-page split where they differ.
+- `mastipop.com` (`/`) is a home page for parents planning a kid's birthday or baby shower: hero, the example chat, How it works, the promise, a closing call to action and the FAQ. No form on it. One main button: "Join the waitlist" → `/waitlist` while planning is off on the live site; "Plan my party" → `/plan` once `HOST_PLANNING=open`. The button keeps `?src=` and `utm_` tags. The only pro link is "Are you a party pro?" in the footer, to `/pro`.
+- `mastipop.com/waitlist` is the parents' form (below), with a short intro. Nothing for pros.
+- The pros' waitlist is gone. Pro sign-up is live at `/pro`, and `/pros` redirects there (outreach messages used both links). The pros' link preview moved to `/pro`.
+- Old links: `/#host` and `/#join` → `/waitlist`; `/#pro` and `/#vendor` → `/pro`.
+- `/workshop` is reserved for a separate page; nothing here links or redirects to it.
+- Events: `waitlist_cta_click {kind: host, to}` on the home button; `waitlist_view` and `waitlist_submit` on `/waitlist`.
+
 **Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.
 
 ## Page
