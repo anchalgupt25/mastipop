@@ -18,6 +18,7 @@ import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
 import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { systemClock } from "@/time";
+import { listWorkshopSignups } from "@/workshops/save";
 
 const OPS_COOKIE = "mp_ops";
 const MAX_FILE = 1_000_000;
@@ -339,4 +340,40 @@ export async function confirmPageAction(sourceId: string): Promise<{ ok: boolean
   if (!/^[0-9a-f-]{36}$/.test(String(sourceId))) return { ok: false, error: "That page wasn't found." };
   const r = await confirmPage(deps(), { sourceId, actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+// ---------- workshops (/workshops sign-ups) ----------
+
+export type OpsWorkshopSignup = {
+  id: string;
+  signedUpText: string;
+  email: string;
+  teach: string;
+  city: string;
+  source: string;
+  utm: string;
+  stage: string | null;
+  blocker: string | null;
+  venue: string | null;
+  phone: string | null;
+};
+
+export async function workshopSignups(): Promise<OpsWorkshopSignup[] | null> {
+  if (!(await me())) return null;
+  const rows = await listWorkshopSignups(serverDb());
+  return rows.map((r) => ({
+    id: r.id,
+    signedUpText: day(r.createdAt),
+    email: r.email,
+    teach: r.teach,
+    city: r.city,
+    source: r.source,
+    utm: Object.entries(r.utm ?? {})
+      .map(([k, v]) => `${k}=${v}`)
+      .join(" "),
+    stage: r.stage,
+    blocker: r.blocker,
+    venue: r.venue,
+    phone: r.phone,
+  }));
 }
