@@ -1,5 +1,6 @@
-// The party's progress as four bunting flags (host prototype, "garland"): before booking it's
-// Plan → Package → Pros → Book; once booked it's Booked → Invites → Headcount → Party.
+// The party's progress as bunting flags (host prototype, "garland"): before booking it's
+// Plan → Package → Pros → Book → Invite (so hosts see invites come right after booking, flow 04);
+// once booked it's Booked → Invites → Headcount → Party.
 import type { Config } from "@/config";
 
 export type FlagState = "done" | "active" | "todo";
@@ -50,6 +51,7 @@ export function partyProgress(p: ProgressInput, cfg: Config): Flag[] {
     },
     { label: "Pros", sub: confirmed ? "Confirmed" : held ? "Confirming" : "When you hold", state: confirmed ? "done" : held ? "active" : "todo" },
     { label: "Book", sub: `Pay ${deposit}`, state: confirmed ? "active" : "todo" },
+    { label: "Invite", sub: "After you book", state: "todo" },
   ];
 }
 
