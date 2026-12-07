@@ -4,7 +4,7 @@ import { z } from "zod";
 import { WORKSHOP_BLOCKERS, WORKSHOP_CITIES, WORKSHOP_STAGES, WORKSHOP_TEACH, WORKSHOP_VENUES } from "./options";
 import { WORKSHOP_UTM_KEYS, cleanSource } from "./source";
 
-export const EMAIL_MESSAGE = "Check your email.";
+export const EMAIL_MESSAGE = "Please enter a valid email, like name@example.com.";
 const email = z
   .string()
   .trim()

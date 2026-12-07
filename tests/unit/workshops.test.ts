@@ -32,7 +32,7 @@ describe("parseWorkshopSignup (step 1)", () => {
   });
 
   it.each([
-    [{ ...good, email: "neha" }, { email: "Check your email." }],
+    [{ ...good, email: "neha" }, { email: "Please enter a valid email, like name@example.com." }],
     [{ ...good, teach: "" }, { teach: "Pick what you teach and where." }],
     [{ ...good, city: "Paris" }, { city: "Pick what you teach and where." }],
   ])("rejects %o", (input, errors) => {
@@ -145,11 +145,9 @@ describe("workshopsEmail", () => {
     const m = workshopsEmail();
     expect(m.template).toBe("workshops_signup");
     for (const line of [
-      "You're in!",
-      "booking page, WhatsApp flyer and Instagram Reel",
-      "No followers needed",
-      "Just reply and tell us what you teach",
-      "mastipop.com/workshops",
+      "Thank you for joining the MastiPop Workshops list!",
+      "You're on the list. We'll be in touch as soon as we're ready to launch.",
+      "Just reply to this email.",
     ]) {
       expect(m.body).toContain(line);
       expect(m.html.replace(/<[^>]+>/g, "")).toContain(line);

@@ -20,8 +20,8 @@ async function step1(page: Page, email: string) {
   await form.getByLabel("What you teach").selectOption("Baking or cooking");
   await form.getByLabel("City").selectOption("Fremont");
   await form.getByRole("button", { name: "Get early access, free" }).click();
-  await expect(page.getByRole("heading", { name: /You're in/ })).toBeVisible();
-  await expect(page.getByText("You're on the early access list. We'll email you when you can set up your first class.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await expect(page.getByText("You're on the list. We'll be in touch as soon as we're ready to launch.")).toBeVisible();
 }
 
 test("a teacher signs up from an Instagram link, then answers the follow-up", async ({ page }) => {
@@ -48,7 +48,7 @@ test("a teacher signs up from an Instagram link, then answers the follow-up", as
   await more.getByLabel("Where would you host?").selectOption("Park or clubhouse");
   await more.getByLabel("Mobile (optional)").fill("(408) 555-0199");
   await more.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Thanks! Know someone talented? Send them this page.")).toBeVisible();
+  await expect(page.getByText("Thanks for the answers. Know someone talented? Send them this page.")).toBeVisible();
   const [after] = await sql`select stage, blocker, venue, phone from workshop_signups where email = ${email}`;
   expect(after).toEqual({
     stage: "A few classes so far",
@@ -58,19 +58,35 @@ test("a teacher signs up from an Instagram link, then answers the follow-up", as
   });
 });
 
-test("the heading keeps its height while the word changes, and stops once you start typing", async ({ page }) => {
+test("the heading keeps its height while the word keeps changing, also while filling in the form", async ({ page }) => {
   await page.goto("/workshops");
+  await page.getByLabel("Email").focus();
   const h1 = page.getByRole("heading", { level: 1 });
   const heights = new Set<number>();
-  for (let n = 0; n < 9; n++) {
+  const words = new Set<string>();
+  for (let n = 0; n < 10; n++) {
     heights.add(Math.round((await h1.boundingBox())!.height));
+    words.add((await page.locator(".ws-swap-on").textContent())!);
     await page.waitForTimeout(400);
   }
   expect(heights.size).toBe(1);
-  await page.getByLabel("Email").focus();
-  const word = await page.locator(".ws-swap-on").textContent();
-  await page.waitForTimeout(2200);
-  await expect(page.locator(".ws-swap-on")).toHaveText(word!);
+  expect(words.size).toBeGreaterThan(1);
+});
+
+test("after a failed try, what they typed is still there", async ({ page }) => {
+  await page.goto("/workshops");
+  const form = page.getByRole("form", { name: "Get early access to MastiPop Workshops" });
+  await form.getByLabel("Email").fill("keep@example.com");
+  await form.getByLabel("What you teach").selectOption("Music or guitar");
+  // A city the server doesn't accept, so the save is refused on the server.
+  await form.getByLabel("City").evaluate((el: HTMLSelectElement) => {
+    el.add(new Option("Mars", "Mars"));
+    el.value = "Mars";
+  });
+  await form.getByRole("button", { name: "Get early access, free" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Pick what you teach and where.");
+  await expect(form.getByLabel("Email")).toHaveValue("keep@example.com");
+  await expect(form.getByLabel("What you teach")).toHaveValue("Music or guitar");
 });
 
 test("step 1 explains what's missing; nothing is saved", async ({ page }) => {
@@ -80,7 +96,7 @@ test("step 1 explains what's missing; nothing is saved", async ({ page }) => {
   });
   await form.getByLabel("Email").fill("nope");
   await form.getByRole("button", { name: "Get early access, free" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Check your email.");
+  await expect(form.getByRole("alert")).toHaveText("Please enter a valid email, like name@example.com.");
   await form.getByLabel("Email").fill("ok@example.com");
   await form.getByRole("button", { name: "Get early access, free" }).click();
   await expect(form.getByRole("alert")).toHaveText("Pick what you teach and where.");

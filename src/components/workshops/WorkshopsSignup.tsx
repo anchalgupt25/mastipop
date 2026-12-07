@@ -3,13 +3,14 @@
 // you teach, what's hardest, where you'd host, mobile) is optional and joins the same row through
 // the token step 1 returns. Both post to Server Actions, so they work before the page's JavaScript
 // has loaded too (the source then reads "direct").
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { joinWorkshops, sendWorkshopDetails, type WorkshopDetailsState, type WorkshopJoinState } from "@/app/workshops/actions";
 import { track } from "@/analytics/client";
 import { WORKSHOP_BLOCKERS, WORKSHOP_CITIES, WORKSHOP_STAGES, WORKSHOP_TEACH, WORKSHOP_VENUES } from "@/workshops/options";
 import { WORKSHOP_UTM_KEYS, workshopSource } from "@/workshops/source";
 
-const AGAIN = "Hmm, that didn't go through. Try again?";
+const AGAIN = "Sorry, we couldn't save that. Please try again in a minute.";
+const BAD_EMAIL = "Please enter a valid email, like name@example.com.";
 
 type Tracking = { source: string; utm: Record<string, string> };
 const DIRECT: Tracking = { source: "direct", utm: {} };
@@ -60,9 +61,9 @@ export function WorkshopsSignup() {
     return (
       <div className="ws-done" aria-live="polite">
         <h3 tabIndex={-1} ref={doneHeading}>
-          You&apos;re in 🎉
+          Thank you!
         </h3>
-        <p className="ws-done-note">You&apos;re on the early access list. We&apos;ll email you when you can set up your first class.</p>
+        <p className="ws-done-note">You&apos;re on the list. We&apos;ll be in touch as soon as we&apos;re ready to launch.</p>
         <Details token={join.token} />
       </div>
     );
@@ -78,19 +79,23 @@ export function WorkshopsSignup() {
       aria-label="Get early access to MastiPop Workshops"
       noValidate
       onSubmit={(e) => {
-        // Quick checks before the round trip; the server checks the same things again.
+        // Quick checks before the round trip; the server checks the same things again. The form is
+        // sent from here (not by the browser), so what they typed stays filled in if something fails.
+        e.preventDefault();
         const f = e.currentTarget;
         const email = (f.elements.namedItem("email") as HTMLInputElement).value.trim();
         const teach = (f.elements.namedItem("teach") as HTMLSelectElement).value;
         const city = (f.elements.namedItem("city") as HTMLSelectElement).value;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          e.preventDefault();
-          setClientError("Check your email.");
+          setClientError(BAD_EMAIL);
           (f.elements.namedItem("email") as HTMLInputElement).focus();
         } else if (!teach || !city) {
-          e.preventDefault();
           setClientError("Pick what you teach and where.");
-        } else setClientError(null);
+        } else {
+          setClientError(null);
+          const data = new FormData(f);
+          startTransition(() => joinAction(data));
+        }
       }}
     >
       <input type="hidden" name="source" value={tracking.source} />
@@ -107,7 +112,7 @@ export function WorkshopsSignup() {
         <label htmlFor="ws-email" className="sr-only">
           Email
         </label>
-        <input id="ws-email" name="email" type="email" autoComplete="email" placeholder="Your email" required aria-invalid={message === "Check your email." || undefined} />
+        <input id="ws-email" name="email" type="email" autoComplete="email" placeholder="Your email" required aria-invalid={message === BAD_EMAIL || undefined} />
       </div>
 
       <div>
@@ -159,18 +164,19 @@ function Details({ token }: { token: string }) {
     if (state.status === "saved") track("workshops_details", answered.current);
   }, [state]);
 
-  if (state.status === "saved") return <p>Thanks! Know someone talented? Send them this page.</p>;
+  if (state.status === "saved") return <p>Thanks for the answers. Know someone talented? Send them this page.</p>;
 
   const error = state.status === "failed" ? AGAIN : state.status === "invalid" ? Object.values(state.errors)[0] : null;
   return (
     <>
-      <p>A few quick questions to help us build it for you:</p>
+      <p>Optional: a few quick questions to help us build it for you.</p>
       <form
         className="ws-form"
         action={action}
         aria-label="A few quick questions"
         noValidate
         onSubmit={(e) => {
+          e.preventDefault();
           const f = e.currentTarget;
           const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value.trim() !== "";
           // Which questions were answered, never the answers' contact details.
@@ -180,6 +186,8 @@ function Details({ token }: { token: string }) {
             venue: v("venue"),
             phone: v("phone"),
           };
+          const data = new FormData(f);
+          startTransition(() => action(data));
         }}
       >
         <input type="hidden" name="token" value={token} />
