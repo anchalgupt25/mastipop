@@ -1,5 +1,6 @@
 // Integration tests run against the local Supabase database in Docker.
 import postgres from "postgres";
+import { hideTestPros } from "../hide-test-pros";
 import { testDatabaseUrl } from "./db";
 
 export default async function setup() {
@@ -15,4 +16,6 @@ export default async function setup() {
   } finally {
     await sql.end();
   }
+  // After the run: hide the test pros it made from the local /ops New pros board.
+  return () => hideTestPros();
 }
