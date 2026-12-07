@@ -10,6 +10,8 @@ import { WORKSHOP_BLOCKERS, WORKSHOP_CITIES, WORKSHOP_STAGES, WORKSHOP_TEACH, WO
 import { WORKSHOP_UTM_KEYS, workshopSource } from "@/workshops/source";
 
 const AGAIN = "Sorry, we couldn't save that. Please try again in a minute.";
+// detail is only ever set on preview links (see actions.ts).
+const withDetail = (detail?: string) => (detail ? `${AGAIN} (Preview: ${detail})` : AGAIN);
 const BAD_EMAIL = "Please enter a valid email, like name@example.com.";
 
 type Tracking = { source: string; utm: Record<string, string> };
@@ -70,7 +72,7 @@ export function WorkshopsSignup() {
   }
 
   const serverErrors = join.status === "invalid" ? join.errors : {};
-  const message = clientError ?? (join.status === "failed" ? AGAIN : (serverErrors.email ?? serverErrors.teach ?? serverErrors.city ?? null));
+  const message = clientError ?? (join.status === "failed" ? withDetail(join.detail) : (serverErrors.email ?? serverErrors.teach ?? serverErrors.city ?? null));
 
   return (
     <form
@@ -166,7 +168,7 @@ function Details({ token }: { token: string }) {
 
   if (state.status === "saved") return <p>Thanks for the answers. Know someone talented? Send them this page.</p>;
 
-  const error = state.status === "failed" ? AGAIN : state.status === "invalid" ? Object.values(state.errors)[0] : null;
+  const error = state.status === "failed" ? withDetail(state.detail) : state.status === "invalid" ? Object.values(state.errors)[0] : null;
   return (
     <>
       <p>Optional: a few quick questions to help us build it for you.</p>

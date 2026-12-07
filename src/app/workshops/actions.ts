@@ -11,7 +11,14 @@ export type WorkshopJoinState =
   | { status: "invalid"; errors: Record<string, string> }
   // token links the optional step 2 to this row; empty for a bot, whose step 2 is then dropped too.
   | { status: "joined"; token: string; source: string }
-  | { status: "failed" };
+  | { status: "failed"; detail?: string };
+
+/** On preview links only, the reason a save failed, so a tester can report it. Never on the live site. */
+function previewDetail(err: unknown): string | undefined {
+  if (process.env.VERCEL_ENV !== "preview") return undefined;
+  const e = err as { message?: string; cause?: { message?: string; code?: string } };
+  return [e?.cause?.code, e?.cause?.message ?? e?.message].filter(Boolean).join(" ").slice(0, 300) || String(err).slice(0, 300);
+}
 
 export async function joinWorkshops(_prev: WorkshopJoinState, formData: FormData): Promise<WorkshopJoinState> {
   const parsed = parseWorkshopSignup(formData);
@@ -27,11 +34,11 @@ export async function joinWorkshops(_prev: WorkshopJoinState, formData: FormData
     return { status: "joined", token: r.token, source: parsed.value.source };
   } catch (err) {
     console.error("workshops sign-up save failed", err);
-    return { status: "failed" };
+    return { status: "failed", detail: previewDetail(err) };
   }
 }
 
-export type WorkshopDetailsState = { status: "idle" } | { status: "invalid"; errors: Record<string, string> } | { status: "saved" } | { status: "failed" };
+export type WorkshopDetailsState = { status: "idle" } | { status: "invalid"; errors: Record<string, string> } | { status: "saved" } | { status: "failed"; detail?: string };
 
 export async function sendWorkshopDetails(_prev: WorkshopDetailsState, formData: FormData): Promise<WorkshopDetailsState> {
   if (isBot(formData)) return { status: "saved" };
@@ -42,6 +49,6 @@ export async function sendWorkshopDetails(_prev: WorkshopDetailsState, formData:
     return { status: "saved" };
   } catch (err) {
     console.error("workshops details save failed", err);
-    return { status: "failed" };
+    return { status: "failed", detail: previewDetail(err) };
   }
 }
