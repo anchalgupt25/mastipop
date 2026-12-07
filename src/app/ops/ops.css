@@ -43,3 +43,10 @@
 .ops-main fieldset { border: 0; margin: 0; padding: 0; gap: 0; }
 .ops-main .check { display: flex; gap: 10px; align-items: center; font-weight: 500; font-size: 15px; min-height: 44px; }
 .ops-main .check input { width: 22px; height: 22px; min-height: 22px; flex: none; margin: 0; accent-color: var(--ink); }
+/* Workshops sign-ups: counts side by side, then the list */
+.ops-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ops-counts .plan-widget { margin-top: 0; }
+.ops-counts h2 { margin: 0 0 4px; font-size: 15px; }
+.ops-counts .ops-table td { padding: 6px 4px; }
+.ops-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.ops a.linkish { display: inline-flex; align-items: center; }
