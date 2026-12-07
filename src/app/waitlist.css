@@ -1021,3 +1021,16 @@
   font-size: clamp(36px, 6vw, 60px);
   font-weight: 800;
 }
+
+/* Home page: "Also on MastiPop" (workshops and pros) */
+.how.also {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.how.also .pill {
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .how.also {
+    grid-template-columns: 1fr;
+  }
+}

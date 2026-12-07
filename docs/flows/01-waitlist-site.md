@@ -21,7 +21,7 @@
 - `mastipop.com/waitlist` is the parents' form (below), with a short intro. Nothing for pros.
 - The pros' waitlist is gone. Pro sign-up is live at `/pro`, and `/pros` redirects there (outreach messages used both links). The pros' link preview moved to `/pro`.
 - Old links: `/#host` and `/#join` → `/waitlist`; `/#pro` and `/#vendor` → `/pro`.
-- `/workshop` is reserved for a separate page; nothing here links or redirects to it.
+- Dec 7: the home page ends with "Also on MastiPop" (after the FAQ): Teach a class → `/workshops`, Do parties for a living? → `/pro`; the footer links both. `/workshop` redirects to `/workshops`.
 - Events: `waitlist_cta_click {kind: host, to}` on the home button; `waitlist_view` and `waitlist_submit` on `/waitlist`.
 
 **Goal:** Capture interest from parents (a free invite to try MastiPop) and vendors (contacted when sign-up opens). It's promoted with QR codes at talks, so it has to load fast on a phone and look well designed and legitimate, not loud or cheap.

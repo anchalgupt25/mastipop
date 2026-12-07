@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       // out to pros, so they land in the sign-up. Not permanent, so browsers don't hold on to it forever.
       { source: "/pros", destination: "/pro", permanent: false },
       { source: "/pros/:path*", destination: "/pro", permanent: false },
+      // The workshops page lives at /workshops; people may type it without the "s".
+      { source: "/workshop", destination: "/workshops", permanent: false },
     ];
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },

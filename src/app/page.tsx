@@ -1,6 +1,7 @@
 // mastipop.com: the home page for parents planning a kid's birthday or a baby shower (docs/flows/01-waitlist-site.md).
 // One main button: to the waitlist while planning is off on the live site, to /plan once it's on (src/site.ts).
-// Pros sign up at /pro; the only pro link here is a quiet one in the footer.
+// Below the FAQ, "Also on MastiPop" points the other audiences to their own pages: people who teach
+// classes to /workshops, party pros to the sign-up at /pro (also linked in the footer).
 // Links into /plan and /pro are plain <a>, not <Link>: a full page load, so this page's styles
 // (waitlist.css, which has names like .mia and .stage) never stay loaded on the chat screens.
 import Link from "next/link";
@@ -149,11 +150,35 @@ export default function Home() {
           </div>
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData) }} />
         </section>
+
+        <section className="wrap block" id="also" aria-labelledby="also-title" style={{ paddingTop: 0 }}>
+          <div className="sec-head">
+            <span className="kicker">Also on MastiPop</span>
+            <h2 id="also-title">Not planning a party?</h2>
+          </div>
+          <ul className="how also">
+            <li className="card">
+              <h3>Teach a class</h3>
+              <p>Baking, crafts, dance or tutoring. Get a booking page for your classes, and we tell MastiPop families about them.</p>
+              <a className="pill pill-ghost" href="/workshops">
+                MastiPop Workshops
+              </a>
+            </li>
+            <li className="card">
+              <h3>Do parties for a living?</h3>
+              <p>Decorators, bakers, face painters and more. Get fixed-price party jobs near you, at your own prices.</p>
+              <a className="pill pill-ghost" href="/pro">
+                Join as a MastiPop Pro
+              </a>
+            </li>
+          </ul>
+        </section>
       </main>
 
       <footer className="wrap foot">
         <Wordmark className="!text-[22px]" />
         <nav aria-label="Footer">
+          <a href="/workshops">Teach a class</a>
           <a href="/pro">Are you a party pro?</a>
           <Link href="/privacy">Privacy</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
