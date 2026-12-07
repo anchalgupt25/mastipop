@@ -1,6 +1,5 @@
 // The host's package (flow 03). The page shell is static; the package loads from the server.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Wordmark } from "@/components/Wordmark";
 import { FlagsProvider, HeaderFlags } from "@/components/plan/PartyFlags";
 import { PackageScreen } from "@/components/plan/PackageScreen";
@@ -18,9 +17,11 @@ export default function PackagePage() {
     <FlagsProvider>
       <div className="plan-page">
         <header className="plan-head">
-          <Link href="/">
+          {/* Plain <a>: a full load, so the chat styles never stay on the home page. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/">
             <Wordmark className="!text-[22px]" />
-          </Link>
+          </a>
           <span className="plan-head-right">
             <span className="plan-head-title">Your package</span>
             <HeaderFlags />

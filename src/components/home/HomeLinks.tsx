@@ -3,12 +3,10 @@
 // /#host and /#join open the parents' waitlist, /#pro and /#vendor open the pros' sign-up at /pro.
 // Taps on the main button are counted (waitlist_cta_click), so the funnel still starts here, and they carry
 // the page's ?src= and utm_ tags along, so a parent who came from a talk QR code is still counted as one.
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { track } from "@/analytics/client";
 
 export function HomeLinks({ ctaHref }: { ctaHref: string }) {
-  const router = useRouter();
   useEffect(() => {
     const forward = () => {
       const h = window.location.hash.slice(1);
@@ -23,7 +21,9 @@ export function HomeLinks({ ctaHref }: { ctaHref: string }) {
       const search = window.location.search;
       if (search && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
         e.preventDefault();
-        router.push(`${ctaHref}${search}`);
+        // A full load on purpose (see src/app/page.tsx): the home page styles must not follow into /plan.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(`${ctaHref}${search}`);
       }
     };
     forward();
@@ -33,6 +33,6 @@ export function HomeLinks({ ctaHref }: { ctaHref: string }) {
       window.removeEventListener("hashchange", forward);
       document.removeEventListener("click", onClick, true);
     };
-  }, [ctaHref, router]);
+  }, [ctaHref]);
   return null;
 }

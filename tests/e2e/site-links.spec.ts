@@ -81,3 +81,34 @@ test("/workshop is left free: no page, no redirect", async ({ request }) => {
   const res = await request.get("/workshop", { maxRedirects: 0 });
   expect(res.status()).toBe(404);
 });
+
+// Home page styles (waitlist.css: .mia, .stage...) must never stay loaded on the chat screens, and the chat
+// styles never on the home page: links between them are full page loads (Dec 6 fix: squashed Mia bubbles on /pro).
+const hasRule = (page: import("@playwright/test").Page, selector: string) =>
+  page.evaluate((sel) => {
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        if (Array.from(sheet.cssRules).some((r) => r instanceof CSSStyleRule && r.selectorText.split(",").map((x) => x.trim()).includes(sel))) return true;
+      } catch {}
+    }
+    return false;
+  }, selector);
+
+test("home footer → /pro: the sign-up chat doesn't keep the home page's styles", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Are you a party pro?" }).click();
+  await expect(page).toHaveURL(/\/pro$/);
+  await expect(page.locator(".pro-welcome, .plan-page").first()).toBeVisible();
+  expect(await hasRule(page, ".hero-title")).toBe(false);
+  expect(await hasRule(page, ".stage")).toBe(false);
+});
+
+test("home button → /plan, and back home: neither page keeps the other's styles", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Plan my party" }).first().click();
+  await expect(page).toHaveURL(/\/plan$/);
+  expect(await hasRule(page, ".hero-title")).toBe(false);
+  await page.getByRole("banner").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await hasRule(page, ".plan-page")).toBe(false);
+});
