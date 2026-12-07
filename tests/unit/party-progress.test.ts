@@ -8,12 +8,12 @@ const states = (over: Partial<ProgressInput>) => at(over).map((f) => `${f.label}
 
 describe("party progress flags", () => {
   it.each([
-    ["just opened", { started: false }, ["Plan:active", "Package:todo", "Pros:todo", "Book:todo"]],
-    ["mid-plan", { stepNumber: 6 }, ["Plan:active", "Package:todo", "Pros:todo", "Book:todo"]],
-    ["plan done", { intakeCompleted: true }, ["Plan:done", "Package:active", "Pros:todo", "Book:todo"]],
-    ["package shown", { intakeCompleted: true, bookingState: "PACKAGE_SHOWN" }, ["Plan:done", "Package:active", "Pros:todo", "Book:todo"]],
-    ["date held", { intakeCompleted: true, bookingState: "SOURCING" }, ["Plan:done", "Package:done", "Pros:active", "Book:todo"]],
-    ["pros confirmed", { intakeCompleted: true, bookingState: "CONFIRMED" }, ["Plan:done", "Package:done", "Pros:done", "Book:active"]],
+    ["just opened", { started: false }, ["Plan:active", "Package:todo", "Pros:todo", "Book:todo", "Invite:todo"]],
+    ["mid-plan", { stepNumber: 6 }, ["Plan:active", "Package:todo", "Pros:todo", "Book:todo", "Invite:todo"]],
+    ["plan done", { intakeCompleted: true }, ["Plan:done", "Package:active", "Pros:todo", "Book:todo", "Invite:todo"]],
+    ["package shown", { intakeCompleted: true, bookingState: "PACKAGE_SHOWN" }, ["Plan:done", "Package:active", "Pros:todo", "Book:todo", "Invite:todo"]],
+    ["date held", { intakeCompleted: true, bookingState: "SOURCING" }, ["Plan:done", "Package:done", "Pros:active", "Book:todo", "Invite:todo"]],
+    ["pros confirmed", { intakeCompleted: true, bookingState: "CONFIRMED" }, ["Plan:done", "Package:done", "Pros:done", "Book:active", "Invite:todo"]],
     ["booked", { intakeCompleted: true, bookingState: "BOOKED", daysToParty: 21 }, ["Booked:done", "Invites:active", "Headcount:todo", "Party:todo"]],
   ])("%s", (_, over, expected) => {
     expect(states(over)).toEqual(expected);
@@ -25,7 +25,11 @@ describe("party progress flags", () => {
     expect(at({ bookingState: "BOOKED", daysToParty: 21 })[3].sub).toBe("21 days");
   });
 
+  it("ends on Invite before booking, so hosts see invites come next", () => {
+    expect(at({}).at(-1)).toEqual({ label: "Invite", sub: "After you book", state: "todo" });
+  });
+
   it("reads well to a screen reader", () => {
-    expect(progressLabel(at({ intakeCompleted: true }))).toBe("Your party: Plan, done; Package, in progress; Pros, to come; Book, to come.");
+    expect(progressLabel(at({ intakeCompleted: true }))).toBe("Your party: Plan, done; Package, in progress; Pros, to come; Book, to come; Invite, to come.");
   });
 });

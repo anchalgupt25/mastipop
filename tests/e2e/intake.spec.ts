@@ -179,8 +179,20 @@ test("the package page without a finished plan sends the host to Mia", async ({ 
 test("the chat opens with the party flags", async ({ page }) => {
   await page.goto("/plan");
   const flags = page.getByRole("region", { name: "Your party so far" });
-  await expect(flags.getByRole("listitem")).toHaveText([/Plan.*1 of 13/, /Package/, /Pros/, /Book.*Pay 20%/]);
+  await expect(flags.getByRole("listitem")).toHaveText([/Plan.*1 of 13/, /Package/, /Pros/, /Book.*Pay 20%/, /Invite.*After you book/]);
   await expect(flags.getByRole("listitem").first()).toHaveAttribute("aria-current", "step");
+});
+
+test("all five flags fit on a 360 px phone, labels not cut off", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/plan");
+  const flags = page.getByRole("region", { name: "Your party so far" });
+  await expect(flags.getByRole("listitem")).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  for (const label of await flags.locator(".garland-label").all()) {
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+  if (process.env.SHOT_DIR) await flags.screenshot({ path: `${process.env.SHOT_DIR}/flags-360.png` });
 });
 
 test("the chat page has no serious accessibility problems", async ({ page }) => {
