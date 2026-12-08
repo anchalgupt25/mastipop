@@ -9,6 +9,7 @@ export const WORKSHOP_TEACH = [
   "Art or painting",
   "Tutoring or languages",
   "Mom social & DIY",
+  "Makeup, hair or beauty",
   "Something else",
 ] as const;
 
