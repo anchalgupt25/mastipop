@@ -11,6 +11,7 @@ import { workshopSignups } from "@/db/schema";
 import { hmac, sameHash } from "@/auth/crypto";
 import { workshopsEmail } from "./email";
 import type { WorkshopDetails, WorkshopSignup } from "./schema";
+import { safeCell } from "@/ops/csv";
 
 export const detailsToken = (id: string) => `${id}.${hmac(`workshop-details:${id}`)}`;
 
@@ -110,8 +111,6 @@ export const WORKSHOP_CSV_HEADERS = [
   "Answered step 2 (Pacific)",
 ];
 
-/** A cell that a spreadsheet would read as a formula gets a leading apostrophe. Phone numbers (+1…) are left alone. */
-const safeCell = (v: string) => (/^[=@\t\r]|^[+-](?!\d)/.test(v) ? `'${v}` : v);
 
 export function workshopCsvRows(rows: WorkshopSignupRow[], when: (d: Date) => string): string[][] {
   return [

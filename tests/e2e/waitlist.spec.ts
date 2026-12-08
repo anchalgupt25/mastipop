@@ -172,3 +172,33 @@ test("funnel events fire: view and submit on /waitlist", async ({ page }) => {
     ]),
   );
 });
+
+test("the founder sees parents' waitlist sign-ups in /ops and downloads them", async ({ page }) => {
+  const email = unique("listed");
+  await page.goto("/waitlist?src=talk-ghc");
+  await joinAsParent(page, email);
+  await expect(page.getByRole("heading", { name: "You're on the list." })).toBeVisible();
+
+  expect((await page.request.get("/ops/export/waitlist.csv")).status()).toBe(401);
+  await page.goto("/ops/signin");
+  const since = new Date(Date.now() - 1000);
+  await page.getByLabel("Email").fill("ops@example.com");
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  let code = "";
+  for (let i = 0; i < 20 && !code; i++) {
+    const [m] =
+      await sql`select subject from messages where to_address = 'ops@example.com' and template = 'signin_code' and created_at > ${since} order by created_at desc limit 1`;
+    if (m) code = String(m.subject).match(/\d{6}/)![0];
+    else await new Promise((r) => setTimeout(r, 250));
+  }
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
+
+  await page.getByRole("link", { name: "Waitlist" }).click();
+  await expect(page.getByRole("heading", { name: /Parents waitlist \(\d+\)/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: email })).toBeVisible();
+  const csv = await (await page.request.get("/ops/export/waitlist.csv")).text();
+  expect(csv.split("\r\n")[0]).toBe("Signed up (Pacific),Name,Email,Mobile,City,Party month,Source,Tags,OK to email news");
+  expect(csv).toContain(`Priya Sharma,${email},,Fremont,,QR code,src=talk-ghc,`);
+});

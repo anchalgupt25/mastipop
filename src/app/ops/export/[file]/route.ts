@@ -1,5 +1,5 @@
 // Download the price table as the rate-card workbook's two tabs (Vendors.csv, Options.csv), and the
-// /workshops sign-ups (workshops.csv). Founder only; sample pros are never included.
+// /workshops sign-ups (workshops.csv), and the parents' waitlist (waitlist.csv). Founder only; sample pros are never included.
 import { cookies } from "next/headers";
 import { config } from "@/config";
 import { opsUser } from "@/auth/ops";
@@ -9,6 +9,7 @@ import { serverDb } from "@/server/db";
 import { formatLocal, systemClock } from "@/time";
 import { toCsv } from "@/ops/csv";
 import { listWorkshopSignups, workshopCsvRows } from "@/workshops/save";
+import { hostWaitlistCsvRows, listHostWaitlist } from "@/waitlist/list";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ file: string }> }) {
   const db = serverDb();
@@ -19,6 +20,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ file: string }
     const body = toCsv(workshopCsvRows(await listWorkshopSignups(db), (d) => formatLocal(d, config)));
     return new Response(body, {
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="MastiPop workshops sign-ups.csv"`, "cache-control": "no-store" },
+    });
+  }
+  if (file === "waitlist.csv") {
+    const body = toCsv(hostWaitlistCsvRows(await listHostWaitlist(db), (d) => formatLocal(d, config)));
+    return new Response(body, {
+      headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="MastiPop parents waitlist.csv"`, "cache-control": "no-store" },
     });
   }
   const rows = await sheetRows(db);
