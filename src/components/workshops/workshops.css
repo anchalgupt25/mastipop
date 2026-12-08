@@ -354,6 +354,10 @@
   color: var(--soft);
   margin: 18px 0 0;
 }
+/* The phone is tilted and its pink shadow sits 24px lower, so the caption starts below both. */
+.ws-phone + .ws-cap {
+  margin-top: 56px;
+}
 
 /* scrolling talent strip */
 .ws-strip {
