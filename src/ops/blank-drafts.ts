@@ -19,6 +19,7 @@ export const isBlankDraft: SQL = and(
   isNull(vendors.removedAt),
   isNull(vendors.phone),
   isNull(vendors.email),
+  isNull(vendors.contactEmail),
   isNull(vendors.contactName),
   isNull(vendors.businessName),
   isNull(vendors.displayName),

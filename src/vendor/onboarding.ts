@@ -105,6 +105,7 @@ async function stepNow(deps: OnboardingDeps, vendorId: string) {
 
 const COLUMNS: Partial<Record<VendorField, keyof typeof vendors.$inferInsert>> = {
   contact_name: "contactName",
+  contact_email: "contactEmail",
   business_name: "businessName",
   display_name: "displayName",
   legal_name: "legalName",
@@ -164,6 +165,7 @@ export async function saveVendorField(deps: OnboardingDeps, vendorId: string, fi
     if (f === "home_zip") set.waitlistedAt = inLaunchArea(v as string, deps.config) ? null : now;
     await deps.db.update(vendors).set(set).where(eq(vendors.id, vendorId));
     if (f === "categories") await syncServices(deps, vendorId, v as string[]);
+    if (f === "contact_email") await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_email", step: "0e", props: {}, source: "server", at: now });
     if (f === "home_zip" && !inLaunchArea(v as string, deps.config)) {
       await deps.db.insert(opsFlags).values({ kind: "vendor_outside_launch_area", entity: "vendor", entityId: vendorId, note: `Home ZIP ${v as string}` });
     }

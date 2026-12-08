@@ -196,6 +196,8 @@
     "phone_code_at_signup": false,
     "reminder_after_hours": 24,
     "max_reminders": 1,
+    "_resume_link_note": "The one reminder to a pro who gave only an early email (step 0e) links straight back to their draft; the link works once, for this many days (decisions.md 2026-12-08).",
+    "resume_link_ttl_days": 7,
     "photo_max_bytes": 3900000,
     "photos_min_distinct_setups": 2,
     "launch_area_zip_prefixes": [

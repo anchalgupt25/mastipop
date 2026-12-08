@@ -16,6 +16,13 @@ export const vendorFieldSchemas = {
   events_done: z.array(shortText(80)).max(15),
   /** One kind of work at a time: what they've done before (SPECIALTIES ids, or their own words). */
   specialties: z.object({ category: z.enum(VENDOR_CATEGORY_IDS), items: z.array(shortText(60)).max(15) }).strict(),
+  /** Step 0e: their email, early and unconfirmed (a code confirms it at step 3e). */
+  contact_email: z
+    .string({ error: "What's your email?" })
+    .trim()
+    .toLowerCase()
+    .max(200, "Please check your email address.")
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "That doesn't look like an email address. Please check it."),
   contact_name: shortText(80, "What's your name?"),
   business_name: z.string().trim().max(120).nullable(),
   display_name: shortText(40, "What name should clients see?"),

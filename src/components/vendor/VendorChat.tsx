@@ -1,6 +1,7 @@
 "use client";
 // The vendor onboarding chat (flow 05): Mia's messages, one small form for the current step, and a text
 // box that's always open. Forms save through code; typed messages go to Mia. Commitments are buttons.
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { STAGES, type Stage } from "@/vendor/stages";
 import {
@@ -186,6 +187,8 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
   switch (view.step.widget) {
     case "experience":
       return <Experience {...props} />;
+    case "early_email":
+      return <EarlyEmail {...props} />;
     case "motivation":
       return <Motivation {...props} />;
     case "categories":
@@ -289,6 +292,30 @@ function Experience({ busy, save }: WidgetProps) {
         </Chip>
       ))}
     </div>
+  );
+}
+
+/** Step 0e: their email, saved unconfirmed (the code comes later). The same reply whether or not the
+ *  email is already on a profile; the Sign in link is always there for anyone who has one. */
+function EarlyEmail({ busy, save }: WidgetProps) {
+  const [v, setV] = useState("");
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim()) save([{ field: "contact_email", value: v.trim() }], v.trim());
+      }}
+    >
+      <label htmlFor="early-email">Email</label>
+      <input id="early-email" type="email" value={v} onChange={(e) => setV(e.target.value)} inputMode="email" autoComplete="email" placeholder="you@example.com" />
+      <button type="submit" className="primary" disabled={busy || !v.trim()}>
+        Save my progress
+      </button>
+      <p className="fine">
+        Already have a MastiPop profile? <Link href="/pro/signin">Sign in</Link>
+      </p>
+    </form>
   );
 }
 
@@ -742,7 +769,8 @@ function PhoneNumberForm({ busy, run }: WidgetProps) {
 }
 
 function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { channel: "sms" | "email"; codeTtlMinutes: number }) {
-  const [to, setTo] = useState("");
+  // The email they gave at step 0e is ready to go: one tap sends the code, and they can still change it.
+  const [to, setTo] = useState(channel === "email" ? (view.profile.contactEmail ?? "") : "");
   const [code, setCode] = useState("");
   const [picked, setVia] = useState(channel);
   // Email is only a stand-in at the phone step: once it's confirmed, the phone is still needed.
