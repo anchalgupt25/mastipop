@@ -4,6 +4,8 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-08 | /workshops end section says "Free to start. A small booking fee only when a seat sells." Proposed pricing (R13): a per-seat fee, not a subscription first | founder: teachers will hesitate to pay a fixed monthly fee up front |
+| 2026-12-08 | /workshops adds "Makeup, hair or beauty" to What you teach (before "Something else"), "makeup" to the rotating heading word, and "Makeup Basics" and "Hair Styling" to the scrolling strip | founder: home makeup and hair pros want to teach classes too |
 | 2026-12-07 | **Founding-pro offer closed: every new pro pays 10%.** `founding_pros.enabled` is false, so the /pro intro, the partner terms and the approval message no longer mention it, and approval grants no founding date. Pros already approved as founding pros keep 0% until their `founding_until` (pricing still honours it; ops still shows "Founding pro" for them). Terms version `2026-12-07` | founder: "keep 10% from all"; asked about pros already approved: "They keep 0%" |
 | 2026-12-07 | The home hero also has one quiet line under the parents' buttons: "Not planning a party? Teach a class · Join as a pro", so workshops and pro sign-up show on a phone's first screen. The full cards stay at the end | founder: the "Also on MastiPop" cards alone sat too far down |
 | 2026-12-07 | /workshops names no Pro price: the end section says "Free to start." and the line under the sign-up button says "Free to start. No spam." The "Pro features" tiles stay, with no price (open question R13) | founder: pricing model for workshops not settled yet |
