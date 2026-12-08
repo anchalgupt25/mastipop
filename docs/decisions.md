@@ -4,6 +4,7 @@ Newest first. One line each: the decision, then why. Add a row whenever a build 
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-07 | The home hero also has one quiet line under the parents' buttons: "Not planning a party? Teach a class · Join as a pro", so workshops and pro sign-up show on a phone's first screen. The full cards stay at the end | founder: the "Also on MastiPop" cards alone sat too far down |
 | 2026-12-07 | /workshops names no Pro price: the end section says "Free to start." and the line under the sign-up button says "Free to start. No spam." The "Pro features" tiles stay, with no price (open question R13) | founder: pricing model for workshops not settled yet |
 | 2026-12-07 | The home page ends with "Also on MastiPop: Not planning a party?", two cards after the FAQ: Teach a class → /workshops, Do parties for a living? → /pro. The footer links both too. `/workshop` redirects to `/workshops`. Parents' content stays first; links are plain `<a>` (full page loads) | founder: people visiting mastipop.com should find workshops and pro sign-up naturally |
 | 2026-12-07 | Before booking, the party flags end with a fifth flag, **Invite** ("After you book"): Plan → Package → Pros → Book → Invite. After booking they stay Booked → Invites → Headcount → Party. The garland fits any number of flags | founder: hosts should see that invites come right after booking |
