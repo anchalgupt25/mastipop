@@ -179,7 +179,7 @@ export default function Workshops() {
           <h2 id="ws-end" className="ws-h2">
             Launch your first class this month, or fill your fiftieth.
           </h2>
-          <p>Free to start. Pro is $24 a month when you&apos;re busy.</p>
+          <p>Free to start.</p>
           <a className={`ws-go ws-end-go`} href="#top">
             Get early access
           </a>
