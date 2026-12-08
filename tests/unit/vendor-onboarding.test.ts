@@ -534,10 +534,13 @@ describe("terms in plain words, numbers from config", () => {
     expect(t.join(" ")).toMatch(/direct deals/i);
   });
 
-  it("names the founding-pro offer, and the feedback it asks for, while it's on", () => {
-    const t = termsSummary(config).join(" ");
+  it("every new pro pays 10%: no founding-pro line now the offer is closed (2026-12-07)", () => {
+    expect(termsSummary(config).join(" ")).not.toMatch(/Founding|\b0% of your price/);
+  });
+
+  it("names the founding-pro offer, and the feedback it asks for, if it's ever switched back on", () => {
+    const t = termsSummary({ ...config, founding_pros: { ...config.founding_pros, enabled: true } }).join(" ");
     expect(t).toContain("Founding pros: if you're one of the first 10 pros we approve, MastiPop keeps 0% of your price for your first 12 months, then 10%.");
     expect(t).toMatch(/honest feedback/);
-    expect(termsSummary({ ...config, founding_pros: { ...config.founding_pros, enabled: false } }).join(" ")).not.toMatch(/Founding/);
-  });
+      });
 });

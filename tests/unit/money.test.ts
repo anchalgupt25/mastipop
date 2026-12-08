@@ -171,7 +171,8 @@ describe("M3–M6: host cancellation", () => {
 // Founding pros (decisions.md 2026-12-03): the first approved pros keep their whole price for a year.
 describe("founding pros", () => {
   it("is on in config: first 10 approved pros, 12 months, 0%", () => {
-    expect(config.founding_pros).toMatchObject({ enabled: true, limit: 10, months: 12, commission_pct: 0 });
+    // Closed to new pros on 2026-12-07; pros approved before then keep it until their date.
+    expect(config.founding_pros).toMatchObject({ enabled: false, limit: 10, months: 12, commission_pct: 0 });
   });
   it("a founding pro's line: the host pays the same, the pro receives all of it", () => {
     expect(priceLine({ quoteCents: $(300), founding: true }, config)).toEqual({ eligible: true, hostLineCents: $(300), vendorOfferCents: $(300) });
