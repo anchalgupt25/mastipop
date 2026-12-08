@@ -59,6 +59,7 @@ function complete(categories: string[]): VendorProfile {
 
 const AT_STEP: Record<string, Partial<VendorProfile>> = {
   "0": { experience: null, story: null, categories: [] },
+  "0e": { contactEmail: null, email: null, emailVerified: false, motivations: [], categories: [] },
   "0b": { motivations: [], categories: [] },
   "1": { categories: [] },
   "1b": { specialties: {}, specialtiesConfirmed: [] },

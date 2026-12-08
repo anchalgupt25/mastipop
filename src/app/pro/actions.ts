@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { config } from "@/config";
 import { vendors } from "@/db/schema";
-import { createVendorSession, endVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode, type CodeChannel } from "@/auth/vendor";
+import { createVendorSession, draftForEmail, endVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode, type CodeChannel } from "@/auth/vendor";
 import { resolveSendMode } from "@/adapters";
 import { twilioVerifier, type SmsVerifier } from "@/auth/verify";
 import { logFunnel } from "@/intake/funnel";
@@ -72,6 +72,8 @@ export interface VendorView {
     city: string | null;
     phoneMasked: string | null;
     email: string | null;
+    /** Step 0e: the email they gave early, unconfirmed (prefills the code step). */
+    contactEmail: string | null;
     serviceArea: { cities?: string[]; miles?: number } | null;
     travelFeeRule: { free_cities?: string[]; free_miles?: number; fee_outside_cents?: number } | null;
     weekends: { sat: boolean; sun: boolean } | null;
@@ -178,6 +180,7 @@ async function view(vendorId: string | null, state?: OnboardingState, extra: Par
       city: p.city,
       phoneMasked: p.phone ? maskPhone(p.phone) : null,
       email: p.email,
+      contactEmail: p.contactEmail,
       serviceArea: p.serviceArea,
       travelFeeRule: p.travelFeeRule,
       weekends: p.weekends,
@@ -555,8 +558,16 @@ export async function finishSignIn(contact: string, code: string): Promise<SignI
   if (r.status === "locked") return { stage: "code", contact: destination, channel, shownAs, error: `Too many wrong codes. Please wait ${r.minutes} minutes and try again.` };
   if (r.status === "expired") return { stage: "code", contact: destination, channel, shownAs, error: "That code has expired. Tap Resend for a new one." };
   if (r.status !== "verified") return { stage: "code", contact: destination, channel, shownAs, error: "That code isn't right. Please check it and try again." };
-  // No account yet: the code proved the number or email, so a new profile starts with it confirmed.
   let vendorId = r.vendorId;
+  // A draft that gave this email at step 0e (on another device): the code proves it's theirs.
+  if (!vendorId && channel === "email") {
+    const draft = await draftForEmail(db(), destination);
+    if (draft) {
+      await markVerified(deps(), draft, "email", destination);
+      vendorId = draft;
+    }
+  }
+  // No account yet: the code proved the number or email, so a new profile starts with it confirmed.
   if (!vendorId) {
     vendorId = await createVendor(deps());
     await markVerified(deps(), vendorId, channel, destination);

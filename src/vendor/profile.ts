@@ -82,6 +82,8 @@ export interface VendorProfile {
   phoneVerified: boolean;
   email: string | null;
   emailVerified: boolean;
+  /** Step 0e: the email they gave early, before any code. Unconfirmed; founder-only. */
+  contactEmail: string | null;
   serviceArea: { cities?: string[]; miles?: number } | null;
   travelFeeRule: { free_cities?: string[]; free_miles?: number; fee_outside_cents?: number; note?: string } | null;
   weekends: { sat: boolean; sun: boolean } | null;
@@ -133,6 +135,7 @@ export function emptyProfile(id: string): VendorProfile {
     phoneVerified: false,
     email: null,
     emailVerified: false,
+    contactEmail: null,
     serviceArea: null,
     travelFeeRule: null,
     weekends: null,
@@ -155,6 +158,7 @@ export function emptyProfile(id: string): VendorProfile {
 export function openingAnswered(categories: string[] = []): Partial<VendorProfile> {
   return {
     experience: "3_10",
+    contactEmail: "pro@example.com",
     story: "I love doing kids' parties.",
     motivations: ["more_bookings"],
     categoriesConfirmed: true,

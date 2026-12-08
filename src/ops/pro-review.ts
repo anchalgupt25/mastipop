@@ -6,7 +6,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsEmails } from "@/auth/ops";
-import type { Config } from "@/config";
+import { config as defaultConfig, type Config } from "@/config";
 import type { Database } from "@/db";
 import { portfolioItems, prevettingReports, vendorDocuments, vendorReviewNotes, vendorSources, vendors } from "@/db/schema";
 import { SITE_URL } from "@/site";
@@ -16,6 +16,7 @@ import { categoryLabel } from "@/vendor/categories";
 import { loadProfile } from "@/vendor/load";
 import { sniffType, type MediaStore } from "@/vendor/media";
 import { describePrice } from "@/vendor/rate-card";
+import { nextVendorStep, STEP_NEEDS } from "@/vendor/steps";
 import { isBlankDraft } from "./blank-drafts";
 import { presetById, presetTemplate } from "./presets";
 import { randomUUID } from "node:crypto";
@@ -37,10 +38,14 @@ export type ReviewRow = {
   lastActiveAt: Date;
   /** The pro wrote last, so it's the founder's turn. */
   proWroteLast: boolean;
+  /** Founder-only: their email, confirmed or as given early (step 0e), so drop-offs can be reached. */
+  email: string | null;
+  /** Still signing up: the next thing they haven't done yet, in a few words. */
+  stoppedAt: string | null;
 };
 
 /** Pros who signed up in the app: not sample pros, not pilot pros added from the workbook. */
-export async function reviewList(db: Database): Promise<ReviewRow[]> {
+export async function reviewList(db: Database, cfg: Config = defaultConfig): Promise<ReviewRow[]> {
   const rows = await db
     .select({
       id: vendors.id,
@@ -54,13 +59,20 @@ export async function reviewList(db: Database): Promise<ReviewRow[]> {
       signedUpAt: vendors.createdAt,
       submittedAt: vendors.submittedAt,
       lastActiveAt: vendors.lastActiveAt,
+      email: vendors.email,
+      contactEmail: vendors.contactEmail,
       lastAuthor: sql<string | null>`(select n.author from vendor_review_notes n where n.vendor_id = "vendors"."id" order by n.created_at desc limit 1)`,
     })
     .from(vendors)
     // Not blank drafts: a /pro visit nobody answered isn't a sign-up (see ops/blank-drafts.ts).
     .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false), isNull(vendors.removedAt), not(isBlankDraft)))
     .orderBy(desc(vendors.createdAt));
-  return rows.map((r) => ({
+  const SIGNING_UP = ["STARTED", "PROFILE_DRAFT", "TERMS_ACCEPTED"];
+  const stopped = async (id: string) => {
+    const p = await loadProfile(db, id);
+    return p.submitted || p.waitlisted ? null : STEP_NEEDS[nextVendorStep(p, cfg).id];
+  };
+  return Promise.all(rows.map(async (r) => ({
     id: r.id,
     name: r.contactName ?? r.displayName ?? "No name yet",
     business: r.business,
@@ -72,7 +84,9 @@ export async function reviewList(db: Database): Promise<ReviewRow[]> {
     submittedAt: r.submittedAt,
     lastActiveAt: r.lastActiveAt,
     proWroteLast: r.lastAuthor === "pro",
-  }));
+    email: r.email ?? r.contactEmail,
+    stoppedAt: SIGNING_UP.includes(r.state) ? await stopped(r.id) : null,
+  })));
 }
 
 export type ThreadNote = { id: string; at: Date; author: "founder" | "pro"; authorEmail: string | null; kind: string; body: string; documentId: string | null; sentVia: string[] };

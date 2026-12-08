@@ -132,7 +132,16 @@ export async function vendorChatTurn(db: Database, vendorId: string, userText: s
   const extra: { name: string; result: Record<string, unknown> }[] = [];
   // Anything they write about their work early on is their story, saved by code in their own words (it starts
   // their bio). Mia picks out their areas and what they've done; they confirm those by tap.
-  if (["0", "0b", "1"].includes(state.step.id) && !link && !state.profile.story && userText.trim().length >= 20) {
+  // Step 0e: an email typed in the chat is saved by code too (unconfirmed, like the form).
+  const typedEmail = state.step.id === "0e" ? userText.match(/[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>().,;:!?]{2,}/)?.[0] : undefined;
+  if (typedEmail) {
+    const saved = await saveVendorField(deps, vendorId, "contact_email", typedEmail);
+    if (saved.ok) {
+      state = saved;
+      extra.push({ name: "save_email", result: { ok: true, note: "Saved their email (not confirmed yet; a code comes later).", next_step: stepOut(state) } });
+    }
+  }
+  if (["0", "0e", "0b", "1"].includes(state.step.id) && !typedEmail && !link && !state.profile.story && userText.trim().length >= 20) {
     state = await saveVendorField(deps, vendorId, "story", userText.trim().slice(0, 800));
     extra.push({ name: "save_story", result: { ok: true, note: "Saved as their story, in their words.", next_step: stepOut(state) } });
   }

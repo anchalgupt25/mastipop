@@ -18,8 +18,11 @@ const uniquePhone = () => `555${String(Date.now()).slice(-7)}`;
 const jpeg = (seed: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Array.from({ length: 200 }, (_, i) => (seed * 17 + i) % 256)]);
 
 /** Steps 0 to 1b: a line about their parties, what matters to them, then what they offer and have done. */
-async function throughOpening(page: Page, chip = "Decoration", specialty = "Balloon garlands and arches") {
+async function throughOpening(page: Page, chip = "Decoration", specialty = "Balloon garlands and arches", early = `early${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`) {
   await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
+  // Step 0e: their email, right after the years (saved unconfirmed; the code comes at step 3e).
+  await widget(page).getByLabel("Email").fill(early);
+  await widget(page).getByRole("button", { name: "Save my progress" }).click();
   await widget(page).getByRole("button", { name: "More bookings" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByRole("button", { name: chip, exact: true }).click();
@@ -72,7 +75,7 @@ test("opening /pro saves nothing; the first answer starts the profile", async ({
   expect((await context.cookies()).some((c) => c.name === "mp_vendor")).toBe(false);
 
   await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
-  await expect(widget(page).getByRole("button", { name: "More bookings" })).toBeVisible();
+  await expect(widget(page).getByLabel("Email")).toBeVisible();
   const cookie = (await context.cookies()).find((c) => c.name === "mp_vendor");
   expect(cookie).toBeTruthy();
   await expect(page.locator(".bubble.mia").first()).toContainText("How long have you been making parties special?");
@@ -115,6 +118,10 @@ test("the opening: story, what matters, what they offer, then what they've done"
   // Everything is a tap; typing is optional. A line typed early on becomes their story and starts their bio.
   await widget(page).getByRole("button", { name: "More than 10 years" }).click();
   await page.getByLabel("Message Mia").fill("I do full venue decor for birthdays.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  // Their email right after the years; typed in the chat, it's saved just like the form.
+  await expect(widget(page).getByLabel("Email")).toBeVisible();
+  await page.getByLabel("Message Mia").fill(`It's opening${Date.now()}@example.com`);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(widget(page).getByRole("button", { name: "Filling quieter weeks" })).toBeVisible();
   await widget(page).getByRole("button", { name: "Bigger, more creative parties" }).click();
@@ -164,7 +171,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   const email = `vendor${Date.now()}@example.com`;
   await page.goto("/pro");
 
-  await throughOpening(page);
+  await throughOpening(page, undefined, undefined, email);
   await workOnline(page);
 
   await widget(page).getByLabel("Your name").fill("Meena Rao");
@@ -178,9 +185,11 @@ test("a decorator completes the profile by chat alone and submits for review", a
   // Mobile number: saved as typed, no text code in the pilot (the founder confirms it by a call).
   await widget(page).getByLabel("Mobile number").fill(local);
   await widget(page).getByRole("button", { name: "Continue" }).click();
-  // Email code: wrong code first, then the right one. Still in About you.
+  // Email code: the email they gave at the start is ready, one tap sends the code. Wrong code first,
+  // then the right one. Still in About you.
   await expect(page.locator(".vsteps")).toContainText("Step 1 of 5");
-  await widget(page).getByLabel("Email").fill(email);
+  await expect(page.locator(".bubble.mia").last()).toContainText(`Now a quick code to ${email}`);
+  await expect(widget(page).getByLabel("Email")).toHaveValue(email);
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
   await expect(widget(page).getByText(`I emailed a 6-digit code to ${email}`, { exact: false })).toBeVisible();
   const code = await latestCode(email);

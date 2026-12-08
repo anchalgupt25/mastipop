@@ -105,10 +105,24 @@ export function OpsReviewBoard() {
                             </>
                           )}
                           {r.city && <span className="fine"> · {r.city}</span>}
+                          {r.email && (
+                            <>
+                              <br />
+                              <a className="fine" href={`mailto:${r.email}`}>
+                                {r.email}
+                              </a>
+                            </>
+                          )}
                         </td>
                         <td>{r.areas.join(", ") || <span className="fine">Not yet</span>}</td>
                         <td>{r.signedUpText}</td>
-                        <td>{r.submittedText ?? <span className="fine">Not yet · last seen {r.lastActiveText}</span>}</td>
+                        <td>
+                          {r.submittedText ?? (
+                            <span className="fine">
+                              Not yet{r.stoppedAt ? ` · next: ${r.stoppedAt}` : ""} · last seen {r.lastActiveText}
+                            </span>
+                          )}
+                        </td>
                         <td>
                           {STATE_WORDS[r.state] ?? r.state}
                           {r.proWroteLast && <strong className="ops-new"> · replied</strong>}
