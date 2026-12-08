@@ -31,6 +31,11 @@ describe("parseWorkshopSignup (step 1)", () => {
     });
   });
 
+  it("accepts makeup and hair teachers", () => {
+    const r = parseWorkshopSignup(fd({ ...good, teach: "Makeup, hair or beauty" }));
+    expect(r.ok && r.value.teach).toBe("Makeup, hair or beauty");
+  });
+
   it.each([
     [{ ...good, email: "neha" }, { email: "Please enter a valid email, like name@example.com." }],
     [{ ...good, teach: "" }, { teach: "Pick what you teach and where." }],
