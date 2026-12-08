@@ -9,7 +9,7 @@ Every number here is mirrored in `config/business-rules.json`. Code reads the co
 ### 1.1 Commission (flat)
 - MastiPop takes a **flat 10% commission from the vendor's price**. There is no tier.
 - **Host's line price = the vendor's quote** (rounded up to the whole dollar). **Vendor is offered = quote − 10%.**
-- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it.
+- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it. **Closed 2026-12-07:** every pro approved from then on pays 10%; pros already approved as founding pros keep 0% until their date.
 - The promise to hosts, shown on the waitlist, the package screen and the Explore view, and said by Mia when asked: **"You pay what pros charge. No MastiPop fees for you."**
 - **Quote guard (keeps the promise true):** a vendor's MastiPop quote may not be above their recorded public price. If it is, the package is not used in any package until the vendor confirms or lowers the quote, or the founder overrides with a reason (`ops_flag: quote_above_public`).
 - Vendors see the commission in their agreement and in each offer. They never see the host's line price breakdown beyond their own job; hosts never see the vendor's rate or the commission.
@@ -190,7 +190,7 @@ STARTED → PROFILE_DRAFT → TERMS_ACCEPTED → PRE_VETTED (Pass · Review · N
 ### 8.1 Onboarding numbers (slice 2, `config.vendor_onboarding`)
 | Rule | Value |
 |---|---|
-| Terms version recorded with I agree | `2026-12-03` (adds the founding-pro line; `2026-11-18` before) |
+| Terms version recorded with I agree | `2026-12-07` (founding-pro line removed; `2026-12-03` added it; `2026-11-18` before) |
 | The one reminder after a quiet spell | 24 h after the last activity, at most 1 |
 | Largest photo or document | 3.9 MB per file (photos are resized on the phone first; Vercel's request limit is 4.5 MB) |
 | Photos showing range | 3+ photos with at least 2 different setups (identical files count once) |

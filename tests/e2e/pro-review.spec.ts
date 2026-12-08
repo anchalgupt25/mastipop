@@ -102,3 +102,27 @@ test("the test links page is never on a built site", async ({ page }) => {
   const res = await page.goto("/dev");
   expect(res?.status()).toBe(404);
 });
+
+test("the founder deletes a test sign-up; the confirm names them and they leave the board", async ({ page }) => {
+  const tail = String(Date.now()).slice(-7);
+  const name = `Remove Pro ${tail}`;
+  const [v] = await sql`
+    insert into vendors (contact_name, city, categories, phone, onboarding_state)
+    values (${name}, 'Fremont', ${["decor"]}, ${`+1555${tail}`}, 'PROFILE_DRAFT')
+    returning id`;
+  await opsSignIn(page);
+  await page.goto(`/ops/review/${v.id}`);
+  await expect(page.getByRole("heading", { name: new RegExp(name) })).toBeVisible();
+  await page.getByRole("button", { name: `Remove ${name}…` }).click();
+  await expect(page.getByText(/has no jobs yet, so everything about them is deleted for good/)).toBeVisible();
+  await page.getByRole("button", { name: `Delete ${name}` }).click();
+  await expect(page.getByText(`${name} is deleted.`)).toBeVisible();
+  expect(await sql`select id from vendors where id = ${v.id}`).toHaveLength(0);
+  const [log] = await sql`select actor from ops_audit where action = 'pro_deleted' and entity_id = ${v.id}`;
+  expect(log.actor).toBe("ops-review@example.com");
+  await expect(page.getByRole("link", { name: "Back to New pros" })).toBeVisible();
+  // A fresh load of the board (earlier /ops pages stay mounted, hidden, after client navigation).
+  await page.goto("/ops/review");
+  await expect(page.getByRole("heading", { name: /New pros/ })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+});

@@ -17,6 +17,8 @@ import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment
 import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
 import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
+import { removalPreview, removePro, type RemovalMode } from "@/ops/remove-pro";
+import { vendorMedia } from "@/server/vendor-onboarding";
 import { systemClock } from "@/time";
 import { listWorkshopSignups } from "@/workshops/save";
 
@@ -287,6 +289,8 @@ export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "repo
   thread: { id: string; atText: string; author: "founder" | "pro"; authorEmail: string | null; kind: string; body: string; documentId: string | null; sentVia: string[] }[];
   textsHeld: boolean;
   presets: { id: string; label: string; text: string }[];
+  /** What Remove would do: delete for good (no jobs yet) or hide (has job history). */
+  removal: RemovalMode | null;
 };
 
 export async function reviewPro(id: string): Promise<ReviewPage | null | "signin"> {
@@ -304,6 +308,7 @@ export async function reviewPro(id: string): Promise<ReviewPage | null | "signin
     // Live texts and WhatsApp are held until they're set up; email always goes.
     textsHeld: process.env.SEND_MODE === "live",
     presets: PRESETS,
+    removal: await removalPreview(serverDb(), id).then((r) => (r.ok ? r.mode : null)),
   };
 }
 
@@ -340,6 +345,12 @@ export async function confirmPageAction(sourceId: string): Promise<{ ok: boolean
   if (!/^[0-9a-f-]{36}$/.test(String(sourceId))) return { ok: false, error: "That page wasn't found." };
   const r = await confirmPage(deps(), { sourceId, actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function removeProAction(vendorId: string): Promise<{ ok: true; mode: RemovalMode; filesLeft: number } | { ok: false; error: string }> {
+  const actor = await requireOps();
+  const r = await removePro({ db: serverDb(), clock: systemClock, media: vendorMedia() }, { vendorId: String(vendorId), actor });
+  return r.ok ? r : { ok: false, error: r.reason };
 }
 
 // ---------- workshops (/workshops sign-ups) ----------

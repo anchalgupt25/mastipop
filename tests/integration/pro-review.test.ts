@@ -151,11 +151,19 @@ describe("approve, decline, ask for more", () => {
     expect(msg.body).toContain("We have enough decorators in Fremont for now.");
   });
 
-  it("the first pros approved become founding pros for a year, told so; once the spots are gone, approval is as usual", async () => {
+  it("with the offer closed (2026-12-07), an approved pro is not made a founding pro and isn't told about it", async () => {
+    const { clock, deps, outbox } = setup();
+    const pro = await submittedPro(clock);
+    expect(await approvePro(deps, { vendorId: pro.id, actor: "ops@example.com" })).toMatchObject({ ok: true });
+    expect((await db.select({ u: vendors.foundingUntil }).from(vendors).where(eq(vendors.id, pro.id)))[0].u).toBeNull();
+    expect(outbox.items.find((m) => m.to === pro.phone && m.template === "pro_approved")!.body).not.toMatch(/founding|\b0%/);
+  });
+
+  it("if the offer is switched on: the first pros approved become founding pros for a year, told so; once the spots are gone, approval is as usual", async () => {
     const { clock, deps, outbox } = setup();
     // Earlier runs share this database: leave exactly one founding spot.
     const [{ n: taken }] = await db.select({ n: sql<number>`count(*)::int` }).from(vendors).where(isNotNull(vendors.foundingUntil));
-    const cfg = { ...config, founding_pros: { ...config.founding_pros, limit: taken + 1 } };
+    const cfg = { ...config, founding_pros: { ...config.founding_pros, enabled: true, limit: taken + 1 } };
     const d = { ...deps, config: cfg };
     const first = await submittedPro(clock);
     const second = await submittedPro(clock);
