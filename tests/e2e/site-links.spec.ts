@@ -10,7 +10,15 @@ test("home: for parents, one main button, no pro form or pro section", async ({ 
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "Plan my party" }).first()).toHaveAttribute("href", "/plan");
   // Other audiences only in "Also on MastiPop" (after the parents' content) and the footer.
-  await expect(main.locator('a[href="/pro"], a[href="/workshops"]')).toHaveCount(2);
+  await expect(main.locator('a[href="/pro"], a[href="/workshops"]')).toHaveCount(4);
+  // One quiet line on the first screen, under the parents' button.
+  const line = main.locator(".also-line");
+  await expect(line).toHaveText(/Not planning a party\? Teach a class · Join as a pro/);
+  await expect(line.getByRole("link", { name: "Teach a class" })).toHaveAttribute("href", "/workshops");
+  await expect(line.getByRole("link", { name: "Join as a pro" })).toHaveAttribute("href", "/pro");
+  expect((await line.boundingBox())!.y + 44).toBeLessThan(844); // visible without scrolling on a 390×844 phone
+  for (const a of await line.getByRole("link").all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/home-first-screen.png` });
   await expect(main.locator('#also a[href="/pro"], #also a[href="/workshops"]')).toHaveCount(2);
   await expect(main).not.toContainText(/vendor/i);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Are you a party pro?" })).toHaveAttribute("href", "/pro");
