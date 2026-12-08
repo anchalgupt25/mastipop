@@ -35,6 +35,8 @@ function complete(categories: string[]): VendorProfile {
     noWebsite: true,
     ratecard: "together",
     studioAddress: "12 Example Ct, Fremont, CA 94538",
+    phone: "+15105550100",
+    zelle: "+15105550100",
     contactName: "Sam Lee",
     displayName: "Sam L.",
     city: "Fremont",
