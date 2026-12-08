@@ -56,7 +56,7 @@ export async function reviewList(db: Database): Promise<ReviewRow[]> {
       lastAuthor: sql<string | null>`(select n.author from vendor_review_notes n where n.vendor_id = "vendors"."id" order by n.created_at desc limit 1)`,
     })
     .from(vendors)
-    .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false)))
+    .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false), isNull(vendors.removedAt)))
     .orderBy(desc(vendors.createdAt));
   return rows.map((r) => ({
     id: r.id,
@@ -113,7 +113,7 @@ export type ReviewDetail = {
 };
 
 export async function reviewDetail(db: Database, vendorId: string): Promise<ReviewDetail | null> {
-  const [v] = await db.select().from(vendors).where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId)));
+  const [v] = await db.select().from(vendors).where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId), isNull(vendors.removedAt)));
   if (!v) return null;
   const p = await loadProfile(db, vendorId);
   const [report] = await db.select().from(prevettingReports).where(eq(prevettingReports.vendorId, vendorId)).orderBy(desc(prevettingReports.createdAt)).limit(1);
@@ -213,7 +213,7 @@ async function current(db: Database, vendorId: string) {
   const [v] = await db
     .select({ state: vendors.onboardingState, version: vendors.version })
     .from(vendors)
-    .where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId)));
+    .where(and(eq(vendors.id, vendorId), eq(vendors.sample, false), isNull(vendors.sheetId), isNull(vendors.removedAt)));
   return v ?? null;
 }
 
