@@ -65,6 +65,7 @@ async function fullPro(clock: FakeClock, media: MemoryMediaStore) {
       emailVerifiedAt: clock.now(),
       zelle: phone,
       story: "I started with my daughter's party.",
+      studioAddress: "12 Lotus Ct, Fremont, CA 94538",
       onboardingState: "APPROVED",
       submittedAt: clock.now(),
     })
@@ -173,7 +174,7 @@ describe("removing a pro with job history", () => {
     const [v] = await db.select().from(vendors).where(eq(vendors.id, p.id));
     expect(v.removedAt).toEqual(clock.now());
     expect(v.removedBy).toBe("ops@example.com");
-    expect([v.phone, v.phoneVerifiedAt, v.email, v.emailVerifiedAt, v.zelle, v.legalName, v.contactName, v.story]).toEqual([null, null, null, null, null, null, null, null]);
+    expect([v.phone, v.phoneVerifiedAt, v.email, v.emailVerifiedAt, v.zelle, v.legalName, v.contactName, v.story, v.studioAddress]).toEqual([null, null, null, null, null, null, null, null, null]);
     expect(v.businessName).toBe("Example Balloons");
 
     expect((await db.select().from(jobs).where(eq(jobs.vendorId, p.id))).length).toBe(1);

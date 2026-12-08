@@ -6,7 +6,7 @@ import type { Brief, Category } from "@/intake/fields";
 import { planningFee, priceLine, splitByRatings, type BakerPermit } from "@/money";
 import { describePrice, examplePriceCents, quoteAbovePublic, type PackageInput } from "@/vendor/rate-card";
 import type { ServiceCategory } from "@/vendor/categories";
-import { ACTIVITY_TO_SPECIALTY, AREA_LABEL, AREA_TO_SERVICE } from "./areas";
+import { ACTIVITY_TO_SPECIALTY, AREA_LABEL, AREA_TO_SERVICE, STUDIO_PACKAGE_AREAS } from "./areas";
 
 /** One priced row a pro offers: their package plus what's needed to check it fits. */
 export interface Offer {
@@ -16,6 +16,8 @@ export interface Offer {
   bakerPermit: BakerPermit | null;
   /** Founding pro: no commission while the party is booked before this local date (YYYY-MM-DD). */
   foundingUntil: string | null;
+  /** The pro's own city. For makeup and hair it's where the family goes. */
+  city: string | null;
   /** Cities the pro serves; empty when they gave a distance instead. */
   cities: string[];
   areaMiles: number | null;
@@ -56,6 +58,8 @@ export interface PricedOption {
   name: string;
   includes: string | null;
   priceWords: string;
+  /** Makeup and hair: the pro's city, where the family goes before the party (never the address). */
+  where: string | null;
   travelFeeCents: number;
   quoteCents: number;
   hostLineCents: number;
@@ -91,7 +95,11 @@ export type BuildResult =
   | { status: "over_budget"; budgetCents: number; gapCents: number; mustHaves: { area: Category; minCents: number }[] }
   | { status: "nothing_asked" };
 
-const AREA_ORDER: Category[] = ["decor", "activities", "cake", "photography", "return_gifts", "rentals"];
+const AREA_ORDER: Category[] = ["decor", "activities", "cake", "photography", "return_gifts", "rentals", "makeup", "hair"];
+const atStudio = (area: Category) => STUDIO_PACKAGE_AREAS.includes(area);
+
+/** How a line is rated and whether it's a must: makeup and hair (step 6d) are a nice-to-have. */
+const priorityOf = (b: Brief, area: Category) => (b.priorities as Partial<Record<Category, { wish: string; rating?: number }>> | undefined)?.[area];
 
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -104,7 +112,11 @@ function areasAsked(b: Brief): { included: Category[]; leftOut: LeftOut[] } {
   const included: Category[] = [];
   const leftOut: LeftOut[] = [];
   for (const area of AREA_ORDER) {
-    const wish = b.priorities?.[area]?.wish;
+    if (atStudio(area)) {
+      if (b.glam?.wanted && b.glam.services.includes(area as "makeup" | "hair")) included.push(area);
+      continue;
+    }
+    const wish = priorityOf(b, area)?.wish;
     if (wish !== "must_have" && wish !== "nice_to_have") continue;
     if (area === "return_gifts" && b.return_gifts?.style === "host_buys") {
       leftOut.push({ area, reason: "host_buys" });
@@ -133,14 +145,16 @@ function travelFee(o: Offer, venueCity: string | null): number {
 
 /** Price one offer for this party, or null if it isn't eligible (§1.4 rule 8, §1.1 quote guard). */
 function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity: string | null, why: string[], mustHave: boolean, fit: number): PricedOption | null {
-  const kids = b.kids ?? 0;
-  if (!servesVenue(o, venueCity)) return null;
-  if (o.maxKids !== null && kids > o.maxKids) return null;
+  const studio = atStudio(area);
+  // Makeup and hair are per person (the glam count), at the pro's place: no venue reach, no travel fee.
+  const kids = studio ? (b.glam?.wanted ? b.glam.people : 1) : (b.kids ?? 0);
+  if (!studio && !servesVenue(o, venueCity)) return null;
+  if (!studio && o.maxKids !== null && kids > o.maxKids) return null;
   const lead = Math.max(o.leadTimeDays ?? 0, o.pkg.leadTimeDays ?? 0);
   if (b.date && lead > daysBetween(ctx.today, b.date)) return null;
   const input: PackageInput = { ...o.pkg };
   if (quoteAbovePublic(input)) return null;
-  const fee = travelFee(o, venueCity);
+  const fee = studio ? 0 : travelFee(o, venueCity);
   const quoteCents = examplePriceCents(input, { kids, hours: ctx.config.package.default_hours }) + fee;
   const priced = priceLine({ quoteCents, category: o.service === "cake" ? "cake" : o.service, bakerPermit: o.bakerPermit ?? undefined, founding: o.foundingUntil !== null && ctx.today < o.foundingUntil }, ctx.config);
   if (!priced.eligible) return null;
@@ -153,7 +167,8 @@ function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity:
     pkgId: o.pkg.id,
     name: o.pkg.name,
     includes: o.pkg.includes,
-    priceWords: describePrice(input) + (fee ? `, plus ${dollarsShort(fee)} travel` : ""),
+    priceWords: describePrice(input, area) + (fee ? `, plus ${dollarsShort(fee)} travel` : ""),
+    where: studio ? o.city : null,
     travelFeeCents: fee,
     quoteCents,
     hostLineCents: priced.hostLineCents,
@@ -176,7 +191,7 @@ function cakeKind(name: string): "cupcakes" | "cake" | "other" {
 
 /** Every eligible, priced option for one area, with its reasons from the brief. Best fit first, then cheapest. */
 function optionsFor(area: Category, offers: Offer[], b: Brief, ctx: BuildContext, venueCity: string | null): PricedOption[] {
-  const mustHave = b.priorities?.[area]?.wish === "must_have";
+  const mustHave = priorityOf(b, area)?.wish === "must_have";
   const service = AREA_TO_SERVICE[area];
   const out: PricedOption[] = [];
   for (const o of offers) {
@@ -209,6 +224,11 @@ function optionsFor(area: Category, offers: Offer[], b: Brief, ctx: BuildContext
       if (theme === (b.return_gifts.style === "theme")) fit += 1;
       if (theme && b.return_gifts.style === "theme" && b.theme) why.push(`${titleCase(b.theme)} theme gifts, one for each kid`);
     }
+    if (atStudio(area) && b.glam?.wanted) {
+      // Closer is easier: a pro in the party's city fits best.
+      if (o.city && venueCity && o.city === venueCity) fit += 1;
+      why.push(`For ${b.glam.people} ${b.glam.people === 1 ? "person" : "people"}, as you asked`);
+    }
     if (mustHave) why.push(`You said ${AREA_LABEL[area].toLowerCase()} is a must`);
     const opt = price(o, area, b, ctx, venueCity, why, mustHave, fit);
     if (opt) out.push(opt);
@@ -231,7 +251,7 @@ function bestFit(options: PricedOption[]): PricedOption[] {
 }
 
 function rating(b: Brief, area: Category): number {
-  const p = b.priorities?.[area];
+  const p = priorityOf(b, area);
   return p?.rating ?? (p?.wish === "must_have" ? 4 : 3);
 }
 
@@ -258,7 +278,7 @@ export function buildPackage(b: Brief, offers: Offer[], ctx: BuildContext): Buil
   }
   const minOf = (area: Category) => Math.min(...bestFit(all.get(area)!).map((o) => o.hostLineCents));
   const areas = [...all.keys()];
-  const must = areas.filter((a) => b.priorities?.[a]?.wish === "must_have");
+  const must = areas.filter((a) => priorityOf(b, a)?.wish === "must_have");
   let extras = areas.filter((a) => !must.includes(a));
 
   // Must-haves first. If they alone break a firm budget, no package is built (P11).

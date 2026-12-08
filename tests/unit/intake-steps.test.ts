@@ -1,7 +1,8 @@
 // Flow 02 step order: code decides the next question with nextStep(brief).
 import { describe, expect, it } from "vitest";
 import { nextStep } from "@/intake/steps";
-import type { Brief } from "@/intake/fields";
+import { validateAnswer, type Brief } from "@/intake/fields";
+import { config } from "@/config";
 
 const noEmail = { hasEmail: false, earlySaveDone: false };
 const step = (brief: Brief, ctx = noEmail) => nextStep(brief, ctx).id;
@@ -83,10 +84,12 @@ describe("priorities before budget", () => {
     expect(step({ ...withIdeas, priorities: { decor: { wish: "must_have", rating: 5 } } }, ctx)).toBe("6a");
   });
   it("skips the return-gift question if they don't want return gifts", () => {
-    expect(step({ ...withIdeas, priorities: { return_gifts: { wish: "dont_want" } } }, ctx)).toBe("7");
+    expect(step({ ...withIdeas, priorities: { return_gifts: { wish: "dont_want" } } }, ctx)).toBe("6d");
   });
   it("then budget, ages, memory, details, people, summary", () => {
     let b: Brief = { ...withIdeas, priorities: { decor: { wish: "must_have" } }, return_gifts: { style: "theme" } };
+    expect(step(b, ctx)).toBe("6d");
+    b = { ...b, glam: { wanted: false } };
     expect(step(b, ctx)).toBe("7");
     b = { ...b, budget_cents: 150000, budget_firm: true };
     expect(step(b, ctx)).toBe("8");
@@ -100,7 +103,7 @@ describe("priorities before budget", () => {
     expect(step(b, ctx)).toBe("13");
   });
   it("baby showers skip the kids' ages question", () => {
-    const b: Brief = { ...withIdeas, occasion: "baby_shower", priorities: { decor: { wish: "must_have" } }, return_gifts: { style: "generic" }, budget_cents: 100000, budget_firm: false };
+    const b: Brief = { ...withIdeas, occasion: "baby_shower", priorities: { decor: { wish: "must_have" } }, return_gifts: { style: "generic" }, glam: { wanted: false }, budget_cents: 100000, budget_firm: false };
     expect(step(b, ctx)).toBe("10");
   });
 });
@@ -135,5 +138,33 @@ describe("cake and activities (founder, Nov 12)", () => {
 describe("'not sure yet'", () => {
   it("a skipped question moves on and is not asked again before the summary", () => {
     expect(step({ venue_status: "booked", venue: { address: "x" }, skipped: ["occasion", "date", "time_of_day"] }, { hasEmail: true, earlySaveDone: true })).toBe("3");
+  });
+});
+
+describe("makeup and hair (step 6d, decisions 2026-12-07)", () => {
+  const ctx = { hasEmail: true, earlySaveDone: true };
+  const b: Brief = { ...throughStep3, theme: "Jungle", loves: ["animals"], priorities: { decor: { wish: "must_have" } }, return_gifts: { style: "generic" } };
+
+  it("after return gifts, asks whether anyone wants party makeup or hair, done at the pro's place before the party", () => {
+    const s = nextStep(b, ctx);
+    expect(s).toMatchObject({ id: "6d", fields: ["glam"], widget: "glam" });
+    expect(s.question).toMatch(/at the pro's place in their city, before the party/);
+    expect(nextStep({ ...b, occasion: "baby_shower" }, ctx).question).toMatch(/mom-to-be/);
+  });
+  it("then the budget, whether they said no, yes, or not sure yet", () => {
+    expect(step({ ...b, glam: { wanted: false } }, ctx)).toBe("7");
+    expect(step({ ...b, glam: { wanted: true, services: ["makeup", "hair"], people: 3, for: ["mom", "family"] } }, ctx)).toBe("7");
+    expect(step({ ...b, skipped: ["glam"] }, ctx)).toBe("7");
+  });
+  it("checks the answer: which services, how many, and for whom", () => {
+    const v = (value: unknown) => validateAnswer("glam", value, { today: "2027-01-01", config });
+    expect(v({ wanted: true, services: ["makeup"], people: 2, for: ["mom"] }).ok).toBe(true);
+    expect(v({ wanted: false }).ok).toBe(true);
+    expect(v({ wanted: true, services: [], people: 2, for: ["mom"] })).toMatchObject({ ok: false, reason: "Makeup, hair or both?" });
+    expect(v({ wanted: true, services: ["makeup"], people: 0, for: ["mom"] })).toMatchObject({ ok: false, reason: "For how many people?" });
+    expect(v({ wanted: true, services: ["nails"], people: 1, for: ["mom"] }).ok).toBe(false);
+  });
+  it("makeup and hair are not one of the six priorities", () => {
+    expect(validateAnswer("priorities", { makeup: { wish: "must_have" } }, { today: "2027-01-01", config }).ok).toBe(false);
   });
 });

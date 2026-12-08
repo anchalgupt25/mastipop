@@ -4,7 +4,7 @@
 // - No jobs, offers or photo checks: deleted for good. Profile, prices, photos, chat, review notes,
 //   pre-vetting reports, sign-ins, codes, funnel events and pending timers all go.
 // - Any job history: hidden. Jobs, offers, payouts, prices and the state log stay, so the money adds
-//   up. Their contact details, story, photos, chat, review notes, sign-ins and codes go.
+//   up. Their contact details (parlor address too), story, photos, chat, review notes, sign-ins and codes go.
 //
 // Either way they leave the boards and the package builder, can't sign in, and their phone or email
 // can sign up again. The ops audit log records who did it, never their contact details.
@@ -138,6 +138,7 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
           contactName: null,
           story: null,
           homeZip: null,
+          studioAddress: null,
           notes: null,
         })
         .where(and(eq(vendors.id, v.id), isNull(vendors.removedAt)));

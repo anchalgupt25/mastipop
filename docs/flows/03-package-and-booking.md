@@ -9,6 +9,7 @@
 - Per category: real vendor photos, what's included, and a **reason from the brief** ("From the photo you picked", "Eggless, as you asked", "You said the magician is a must").
 - Must-haves are marked as such; nothing the host said they don't want appears.
 - Activities picked in place with price differences (games host, face painting, balloon twisting, glitter tattoos, magician, combo).
+- Makeup and hair (step 6d): one line per service, priced per person for the number the host gave, no travel fee, labelled "Makeup artist" or "Hair stylist" with "At their place in {city}, before the party. You'll get the address once you book." After booking, My party shows the pro's name and parlor address; Mia confirms the time with the pro.
 - Return gifts: the host's chosen style and per-gift range, plus one cheaper and one more special option; or "I'll buy them" (removes the cost and shows shopping links). Line shows "Return-gift maker, vetted by MastiPop" and "Delivered to your venue ~{time}"; made, packed per kid and delivered by the vendor, never by MastiPop's team.
 - Cake from a Class A baker is labelled "Home baker, vetted by MastiPop. Paid directly to your baker."
 - Add-on switches; each tap updates the total at once.

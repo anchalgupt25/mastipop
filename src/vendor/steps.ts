@@ -1,12 +1,12 @@
 // Code decides the next onboarding question (flow 05 order); Mia only phrases it.
 // One question at a time, never a checklist.
 import type { Config } from "@/config";
-import { categoryLabel, categoryOf, doesWork, SPECIALTIES } from "./categories";
+import { categoryLabel, categoryOf, doesWork, isStudioArea, SPECIALTIES } from "./categories";
 import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -26,6 +26,7 @@ export type VendorWidget =
   | "travel_fee"
   | "area"
   | "legal_name"
+  | "studio_address"
   | "email"
   | "zelle"
   | "checkboxes"
@@ -216,11 +217,26 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
           : "Is there anything else you'd like to add, or is that everything for now?";
     return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question };
   }
-  if (!p.travelFeeRule) {
+  // Makeup and hair happen at the pro's own place: no travel, so no travel fee to ask about.
+  const studioOnly = p.categories.length > 0 && p.categories.every(isStudioArea);
+  if (!p.travelFeeRule && !studioOnly) {
     return { id: "6b", widget: "travel_fee", fields: ["travel_fee_rule"], question: "Do you charge for travel? Some pros are free inside their city and add a flat fee further out." };
   }
   if (!(p.serviceArea?.cities?.length || p.serviceArea?.miles) || !p.weekends) {
-    return { id: "7", widget: "area", fields: ["service_area", "weekends"], question: "Where are you happy to travel for parties, and do you work weekends?" };
+    return {
+      id: "7",
+      widget: "area",
+      fields: ["service_area", "weekends"],
+      question: studioOnly ? "Which cities do your clients usually come from, and do you work weekends?" : "Where are you happy to travel for parties, and do you work weekends?",
+    };
+  }
+  if (p.categories.some(isStudioArea) && !p.studioAddress) {
+    return {
+      id: "7s",
+      widget: "studio_address",
+      fields: ["studio_address"],
+      question: "Clients come to you for makeup and hair before the party. What's the address of your place? We only share it with a client after they book.",
+    };
   }
   if (!p.legalName) {
     return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private, just for our records. Clients only see your display name." };
@@ -305,6 +321,7 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "6": "your prices",
   "6b": "your travel fee",
   "7": "where you travel and your weekends",
+  "7s": "the address where clients come to you",
   "8": "your full legal name (kept private)",
   "8e": "a code to confirm your email",
   "8c": "two quick taps: your age and how you'd like job alerts",

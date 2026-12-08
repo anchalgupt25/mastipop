@@ -98,14 +98,16 @@ export function quoteAbovePublic(p: PackageInput): boolean {
 export const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 /** The price in words, as the vendor and Mia see it. */
-export function describePrice(p: PackageInput): string {
+export function describePrice(p: PackageInput, area?: string): string {
+  // Makeup and hair are priced per person (a mom, an aunt), not per kid.
+  const who = area === "makeup" || area === "hair" ? "person" : "kid";
   switch (p.priceRule) {
     case "flat":
       return `${dollars(p.baseCents!)} flat${p.capKids ? `, up to ${p.capKids} kids` : ""}`;
     case "tiered":
       return `${dollars(p.baseCents!)} up to ${p.capKids} kids, then ${dollars(p.extraPerKidCents!)} per extra kid`;
     case "per_head":
-      return `${dollars(p.rateCents!)} per kid`;
+      return `${dollars(p.rateCents!)} per ${who}`;
     case "hourly":
       return `${dollars(p.rateCents!)} an hour, ${p.minHours} hour minimum`;
   }

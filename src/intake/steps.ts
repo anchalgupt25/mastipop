@@ -1,7 +1,7 @@
 // Code decides the next question (flow 02 step order). Mia only phrases it.
 import type { Brief, Field } from "./fields";
 
-export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "7" | "8" | "10" | "11" | "12" | "13";
+export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "6d" | "7" | "8" | "10" | "11" | "12" | "13";
 
 export type Widget =
   | "venue_status_chips"
@@ -18,6 +18,7 @@ export type Widget =
   | "cake"
   | "activity_ideas"
   | "return_gifts"
+  | "glam"
   | "budget"
   | "kids_ages"
   | "details"
@@ -119,6 +120,18 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
 
   if (!has(b, "return_gifts") && b.priorities?.return_gifts?.wish !== "dont_want") {
     return { id: "6a", fields: ["return_gifts"], widget: "return_gifts", question: "Return gifts: theme-based, something generic, or will you buy them?" };
+  }
+
+  if (!has(b, "glam")) {
+    return {
+      id: "6d",
+      fields: ["glam"],
+      widget: "glam",
+      question:
+        b.occasion === "baby_shower"
+          ? "Would the mom-to-be or anyone else like party makeup or hair done? It's done at the pro's place in their city, before the party."
+          : "Would you or anyone else like party makeup or hair done? It's done at the pro's place in their city, before the party.",
+    };
   }
 
   if (!has(b, "budget_cents") || !has(b, "budget_firm")) {

@@ -58,6 +58,24 @@ export function PartyScreen() {
         )}
       </div>
 
+      {view.studio.length > 0 && (
+        <section className="pkg-waiting" aria-labelledby="studio-title">
+          <h2 id="studio-title" className="pkg-section-title">
+            Makeup and hair
+          </h2>
+          <p>Done at your pro&apos;s place before the party. Mia will confirm your time with them.</p>
+          {view.studio.map((s) => (
+            <div key={`${s.label}-${s.name}`} className="stack">
+              <div className="pkg-row">
+                <span>{s.label}</span>
+                <strong>{s.name}</strong>
+              </div>
+              <p>{s.address ? <>Address: <strong>{s.address}</strong></> : `In ${s.city ?? "their city"}. Mia will send the address.`}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
       {view.baker && (
         <section className="pkg-waiting" aria-labelledby="baker-title">
           <h2 id="baker-title" className="pkg-section-title">

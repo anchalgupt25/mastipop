@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { config } from "@/config";
 import { checkTransition } from "@/state/machines";
-import { categoryOf, VENDOR_CHIPS } from "@/vendor/categories";
+import { categoryOf, isStudioArea, VENDOR_CHIPS } from "@/vendor/categories";
+import { stageFor } from "@/vendor/stages";
 import { inLaunchArea } from "@/vendor/launch-area";
 import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRange } from "@/vendor/p0";
 import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
@@ -80,7 +81,7 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
   });
 
   it("step 1 asks for areas of expertise, never a flat list of crafts", () => {
-    expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decoration", "Activities and games", "Photo and video", "Cakes and desserts", "Return gifts", "Rentals"]);
+    expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decoration", "Activities and games", "Photo and video", "Cakes and desserts", "Return gifts", "Rentals", "Party makeup", "Party hair styling"]);
     expect(fresh({ experience: "3_10", motivations: ["m"] }).question).toMatch(/Where does your expertise lie\?/);
   });
 
@@ -543,4 +544,49 @@ describe("terms in plain words, numbers from config", () => {
     expect(t).toContain("Founding pros: if you're one of the first 10 pros we approve, MastiPop keeps 0% of your price for your first 12 months, then 10%.");
     expect(t).toMatch(/honest feedback/);
       });
+});
+
+describe("makeup and hair pros (decisions 2026-12-07): clients come to their place", () => {
+  const studio = (over: Partial<VendorProfile> = {}) =>
+    readyForTerms({
+      ...openingAnswered(["makeup", "hair"]),
+      categories: ["makeup", "hair"],
+      packages: [{ id: "m1", category: "makeup", name: "Party makeup", priceRule: "per_head" as const, rateCents: 6000, publicPriceCents: 6000, confirmed: true }],
+      travelFeeRule: null,
+      studioAddress: "12 Lotus Ct, Fremont, CA 94538",
+      ...over,
+    });
+
+  it("offers Party makeup and Party hair styling as areas of expertise, priced per person, as a package or hourly", () => {
+    expect(VENDOR_CHIPS.filter((c) => isStudioArea(c.id)).map((c) => c.label)).toEqual(["Party makeup", "Party hair styling"]);
+    for (const area of ["makeup", "hair"]) {
+      expect(pricingFor(area).rules).toEqual(["per_head", "flat", "hourly"]);
+      expect(pricingFor(area).ruleLabels.per_head).toBe("Price per person");
+      expect(pricingFor(area).question).toMatch(/come to your place/);
+    }
+    expect(describePrice({ priceRule: "per_head", rateCents: 6000 } as never, "makeup")).toBe("$60 per person");
+    expect(describePrice({ priceRule: "per_head", rateCents: 1500 } as never, "activities")).toBe("$15 per kid");
+  });
+
+  it("a makeup and hair pro is never asked for a travel fee", () => {
+    expect(nextVendorStep(studio(), config).id).not.toBe("6b");
+    expect(nextVendorStep(studio({ serviceArea: null }), config)).toMatchObject({ id: "7", question: expect.stringMatching(/clients usually come from/) });
+  });
+
+  it("asks where clients come to them, after the area step, and says it's shared only after booking", () => {
+    const s = nextVendorStep(studio({ studioAddress: null }), config);
+    expect(s).toMatchObject({ id: "7s", widget: "studio_address", fields: ["studio_address"] });
+    expect(s.question).toMatch(/only share it with a client after they book/);
+    expect(stageFor("7s")).toMatchObject({ title: "Where and when" });
+  });
+
+  it("a decorator who also does makeup still gets the travel fee for decor, and the address for makeup", () => {
+    const mixed = readyForTerms({ ...openingAnswered(["makeup"]), categories: ["decor", "makeup"], travelFeeRule: null });
+    expect(nextVendorStep(mixed, config).id).toBe("6b");
+    expect(nextVendorStep({ ...mixed, travelFeeRule: { free_cities: ["Fremont"] } }, config).id).toBe("7s");
+  });
+
+  it("a pro with no makeup or hair is never asked for an address", () => {
+    expect(nextVendorStep(readyForTerms({ legalName: null }), config).id).toBe("8");
+  });
 });

@@ -70,7 +70,7 @@ export function miaView(p: VendorProfile) {
     phone_confirmed: p.phoneVerified,
     email_confirmed: p.emailVerified,
     photos: p.photos.length,
-    packages: p.packages.map((k) => ({ category: categoryLabel(k.category), name: k.name, price: describePrice(k), confirmed: k.confirmed })),
+    packages: p.packages.map((k) => ({ category: categoryLabel(k.category), name: k.name, price: describePrice(k, k.category), confirmed: k.confirmed })),
     travel_fee_rule: p.travelFeeRule,
     service_area: p.serviceArea,
     weekends: p.weekends,
@@ -103,7 +103,7 @@ function handlersFor(db: Database, vendorId: string): VendorToolHandlers {
         const name = String((raw as { name?: unknown }).name ?? "package");
         if (r.ok) {
           const pkg = r.profile.packages.find((k) => k.id === r.packageId)!;
-          saved.push({ name: pkg.name, price: describePrice(pkg) });
+          saved.push({ name: pkg.name, price: describePrice(pkg, pkg.category) });
         } else rejected.push({ name, reason: r.reason });
       }
       return {

@@ -185,7 +185,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
       categoryLabel: categoryLabel(k.category),
       name: k.name,
       includes: k.includes ?? null,
-      price: describePrice(k),
+      price: describePrice(k, k.category),
       confirmed: k.confirmed,
       priceRule: k.priceRule,
       baseCents: k.baseCents ?? null,

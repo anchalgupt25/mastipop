@@ -76,6 +76,7 @@ export interface VendorProfile {
   zelle: string | null;
   city: string | null;
   homeZip: string | null;
+  studioAddress: string | null;
   bio: string | null;
   phone: string | null;
   phoneVerified: boolean;
@@ -126,6 +127,7 @@ export function emptyProfile(id: string): VendorProfile {
     zelle: null,
     city: null,
     homeZip: null,
+    studioAddress: null,
     bio: null,
     phone: null,
     phoneVerified: false,

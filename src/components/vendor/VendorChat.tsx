@@ -232,6 +232,18 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
           autoComplete="name"
         />
       );
+    case "studio_address":
+      return (
+        <OneField
+          id="studio"
+          label="Your address (only shared after a booking)"
+          busy={busy}
+          initial=""
+          button="Save"
+          onSave={(v) => save([{ field: "studio_address", value: v }], "I've added my address.")}
+          autoComplete="street-address"
+        />
+      );
     case "checkboxes":
       return <Ticks {...props} />;
     case "permit":

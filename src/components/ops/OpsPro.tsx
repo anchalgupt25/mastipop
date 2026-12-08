@@ -7,7 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import { getPro, newSheetId, removePrice, saveOption, savePro, setProZelle, type OptionForm, type ProForm } from "@/app/ops/actions";
 import type { RowProblem, SheetOption, SheetPro } from "@/ops/rate-card-sheet";
 
-const CATEGORIES = ["Balloons & decor", "Cakes & desserts", "Kids' activities", "Party games", "Crafts & workshops", "Entertainers", "Face painting & henna", "Photo & video", "Return gifts", "Rentals"];
+const CATEGORIES = ["Balloons & decor", "Cakes & desserts", "Kids' activities", "Party games", "Crafts & workshops", "Entertainers", "Face painting & henna", "Photo & video", "Return gifts", "Rentals", "Party makeup", "Party hair styling"];
 const PERMITS = ["Not a baker", "CFO Class A", "CFO Class B", "Retail or commercial permit", "None yet"];
 const RULES = ["Flat", "Tiered", "Per head", "Hourly"];
 const TIERS = ["", "Simple", "Standard", "Premium", "Grand"];
