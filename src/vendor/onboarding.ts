@@ -101,6 +101,7 @@ const COLUMNS: Partial<Record<VendorField, keyof typeof vendors.$inferInsert>> =
   business_name: "businessName",
   display_name: "displayName",
   legal_name: "legalName",
+  studio_address: "studioAddress",
   city: "city",
   home_zip: "homeZip",
   bio: "bio",

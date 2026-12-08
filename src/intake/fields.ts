@@ -4,7 +4,10 @@ import { z } from "zod";
 import type { Config } from "@/config";
 import { shiftDate } from "@/time";
 
-export const CATEGORIES = ["decor", "cake", "activities", "photography", "return_gifts", "rentals"] as const;
+/** The six areas the host rates at step 6 (priorities). */
+export const PRIORITY_AREAS = ["decor", "cake", "activities", "photography", "return_gifts", "rentals"] as const;
+/** Every package area: the six, plus makeup and hair (asked at step 6d, done at the pro's place). */
+export const CATEGORIES = [...PRIORITY_AREAS, "makeup", "hair"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please pick a date.");
@@ -53,7 +56,7 @@ export const fieldSchemas = {
   ideas: z.object({ text: shortText(500), source: z.enum(["host", "mia"]) }).strict(),
   priorities: z
     .partialRecord(
-      z.enum(CATEGORIES),
+      z.enum(PRIORITY_AREAS),
       z.object({ wish, rating: z.number().int().min(1).max(5).optional() }).strict(),
     )
     .refine((p) => Object.keys(p).length > 0, "Please set at least one priority."),
@@ -76,6 +79,18 @@ export const fieldSchemas = {
         .max(6),
     })
     .strict(),
+  /** Step 6d: party makeup or hair for mom, family or guests, at the pro's place before the party. */
+  glam: z.union([
+    z.object({ wanted: z.literal(false) }).strict(),
+    z
+      .object({
+        wanted: z.literal(true),
+        services: z.array(z.enum(["makeup", "hair"])).min(1, "Makeup, hair or both?").max(2),
+        people: z.number().int().min(1, "For how many people?").max(15),
+        for: z.array(z.enum(["mom", "family", "guests"])).min(1, "Who is it for?").max(3),
+      })
+      .strict(),
+  ]),
   budget_cents: z.number().int().positive().max(5_000_000),
   budget_firm: z.boolean(),
   kids_ages: z.array(z.enum(["0-2", "3-5", "4-6", "6-8", "8-10", "10+"])).min(1),

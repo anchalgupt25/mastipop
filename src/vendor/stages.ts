@@ -4,7 +4,7 @@ export const STAGES = [
   { title: "About you", steps: ["0", "0b", "1", "1b", "1c", "2", "2w", "2r", "2b", "2c", "3", "3e"] },
   { title: "Your best work", steps: ["4", "5"] },
   { title: "Your prices", steps: ["6", "6b"] },
-  { title: "Where and when", steps: ["7"] },
+  { title: "Where and when", steps: ["7", "7s"] },
   { title: "Last details", steps: ["8", "8e", "8c", "8z", "8a", "8b", "9", "10"] },
 ] as const;
 

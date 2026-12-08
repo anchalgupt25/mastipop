@@ -64,6 +64,8 @@ export const SHEET_CATEGORIES: Record<string, { service: ServiceCategory; specia
   "Photo & video": { service: "photography", specialties: [] },
   "Return gifts": { service: "return_gift", specialties: [] },
   Rentals: { service: "rental", specialties: [] },
+  "Party makeup": { service: "makeup", specialties: [] },
+  "Party hair styling": { service: "hair", specialties: [] },
 };
 
 /** The default sheet label for a service category (for rows added in /ops rather than imported). */
@@ -74,6 +76,8 @@ export const SHEET_LABEL_FOR: Record<ServiceCategory, string> = {
   photography: "Photo & video",
   return_gift: "Return gifts",
   rental: "Rentals",
+  makeup: "Party makeup",
+  hair: "Party hair styling",
 };
 
 /** Words in an option's name or what's included → specialties, so a host's asks can match it. */

@@ -102,6 +102,14 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByLabel(/About how much per gift/).fill("10");
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
+  // Makeup and hair: at the pro's place before the party; the address comes after booking.
+  await widget(page).getByRole("button", { name: "Yes, please" }).click();
+  await expect(widget(page)).toContainText("Done at the pro's place in their city, before the party.");
+  await widget(page).getByRole("button", { name: "Makeup" }).click();
+  await widget(page).getByRole("button", { name: "More people" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator(".bubble.me").last()).toContainText("Makeup for 2 people (mom).");
+
   await widget(page).getByLabel(/Rough budget/).fill("1500");
   await widget(page).getByRole("button", { name: "Firm" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();

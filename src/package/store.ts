@@ -21,6 +21,7 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     sample: v.sample,
     bakerPermit: (v.bakerPermit as BakerPermit | null) ?? null,
     foundingUntil: v.foundingUntil ?? null,
+    city: v.city ?? null,
     cities: v.serviceArea?.cities ?? [],
     areaMiles: v.serviceArea?.miles ?? null,
     travelFeeRule: v.travelFeeRule ?? null,

@@ -1,6 +1,6 @@
 // What a pro does, in two layers (flow 05 steps 1 and 1b): first their area of expertise (the chips at
 // step 1, one per data-model service category), then, inside each, what they've done and would love to try.
-export type ServiceCategory = "decor" | "activity" | "photography" | "cake" | "return_gift" | "rental";
+export type ServiceCategory = "decor" | "activity" | "photography" | "cake" | "return_gift" | "rental" | "makeup" | "hair";
 
 export const VENDOR_CHIPS = [
   { id: "decor", label: "Decoration", category: "decor", subtype: "decor" },
@@ -9,7 +9,16 @@ export const VENDOR_CHIPS = [
   { id: "cakes", label: "Cakes and desserts", category: "cake", subtype: "cakes" },
   { id: "return_gifts", label: "Return gifts", category: "return_gift", subtype: "return_gifts" },
   { id: "rentals", label: "Rentals", category: "rental", subtype: "rentals" },
+  { id: "makeup", label: "Party makeup", category: "makeup", subtype: "makeup" },
+  { id: "hair", label: "Party hair styling", category: "hair", subtype: "hair" },
 ] as const satisfies readonly { id: string; label: string; category: ServiceCategory; subtype: string }[];
+
+/**
+ * Areas done at the pro's own place (a home parlor), before the party: the host and family go to them.
+ * No travel fee; the host sees the pro's city in the package and the address only after booking.
+ */
+export const STUDIO_AREAS = ["makeup", "hair"] as const;
+export const isStudioArea = (chip: string) => (STUDIO_AREAS as readonly string[]).includes(chip);
 
 export const VENDOR_CATEGORY_IDS: [string, ...string[]] = VENDOR_CHIPS.map((c) => c.id) as [string, ...string[]];
 
@@ -92,6 +101,21 @@ export const SPECIALTIES: Record<string, readonly { id: string; label: string }[
     { id: "tents", label: "Tents and canopies" },
     { id: "backdrop_stands", label: "Backdrop stands and arches" },
     { id: "props_frames", label: "Props and photo frames" },
+  ],
+  makeup: [
+    { id: "party_makeup", label: "Party makeup" },
+    { id: "festive_makeup", label: "Festive and traditional looks" },
+    { id: "bridal_makeup", label: "Bridal makeup" },
+    { id: "saree_draping", label: "Saree and dupatta draping" },
+    { id: "kids_makeup", label: "Kids' makeup" },
+    { id: "airbrush", label: "Airbrush makeup" },
+  ],
+  hair: [
+    { id: "party_hairstyles", label: "Party hairstyles" },
+    { id: "braids_buns", label: "Braids and buns" },
+    { id: "blowdry_curls", label: "Blow-dry and curls" },
+    { id: "hair_flowers", label: "Flowers and hair accessories" },
+    { id: "kids_hairstyles", label: "Kids' hairstyles" },
   ],
 };
 

@@ -21,6 +21,8 @@ export const vendorFieldSchemas = {
   display_name: shortText(40, "What name should clients see?"),
   legal_name: shortText(120, "What's your full legal name?"),
   city: shortText(60, "Which city do you work from?"),
+  /** Makeup and hair pros: where clients come to them. Shared with a client only after booking. */
+  studio_address: shortText(300, "What's the address where clients come to you?"),
   home_zip: z.string().trim().regex(/^\d{5}$/, "Please share a 5-digit ZIP."),
   bio: z.string().trim().max(400, "Please keep it under 400 characters."),
   service_area: z

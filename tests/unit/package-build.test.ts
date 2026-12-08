@@ -14,6 +14,7 @@ function offer(over: Partial<Offer> & Pick<Offer, "service">, pkg: Partial<Offer
     displayName: `Pro ${n}`,
     sample: false,
     bakerPermit: null,
+    city: "Fremont",
     cities: ["Fremont", "Milpitas"],
     areaMiles: null,
     travelFeeRule: null,
@@ -256,5 +257,38 @@ describe("building the one package (§1.4)", () => {
 
   it("with nothing to include, says so rather than building an empty package", () => {
     expect(buildPackage(brief({ priorities: { decor: { wish: "dont_want" } } }), [], ctx).status).toBe("nothing_asked");
+  });
+});
+
+describe("makeup and hair lines (decisions 2026-12-07)", () => {
+  const glam = { glam: { wanted: true as const, services: ["makeup" as const], people: 3, for: ["mom" as const, "family" as const] } };
+  const artist = (over: Partial<Offer> = {}, pkg: Partial<Offer["pkg"]> = {}) =>
+    offer({ service: "makeup", city: "Fremont", cities: [], travelFeeRule: { fee_outside_cents: 2500 }, ...over }, { name: "Party makeup", priceRule: "per_head", baseCents: null, rateCents: 6000, ...pkg });
+
+  it("adds a makeup line priced per person, with no travel fee, showing the pro's city (never an address)", () => {
+    const r = buildPackage(brief(glam), [offer({ service: "decor" }), artist()], ctx);
+    if (r.status !== "ok") throw new Error(r.status);
+    const line = r.lines.find((l) => l.area === "makeup")!;
+    expect(line).toMatchObject({ label: "Makeup", quoteCents: 18000, hostLineCents: 18000, vendorOfferCents: 16200, travelFeeCents: 0, where: "Fremont", priceWords: "$60 per person", mustHave: false });
+    expect(line.why).toContain("For 3 people, as you asked");
+    expect(r.lines.find((l) => l.area === "decor")!.where).toBeNull();
+  });
+
+  it("the family goes to them, so the pro doesn't have to serve the venue's city; a pro in the party's city is picked first", () => {
+    const far = artist({ city: "San Jose" }, { rateCents: 5000 });
+    const near = artist({ city: "Fremont" }, { rateCents: 7000 });
+    const r = buildPackage(brief(glam), [far, near], ctx);
+    if (r.status !== "ok") throw new Error(r.status);
+    expect(r.lines.find((l) => l.area === "makeup")!.where).toBe("Fremont");
+    expect(r.options.makeup!.map((o) => o.where)).toEqual(["San Jose"]);
+  });
+
+  it("no line when they said no, or asked only for hair and there's no hair stylist yet", () => {
+    const no = buildPackage(brief({ glam: { wanted: false } }), [offer({ service: "decor" }), artist()], ctx);
+    if (no.status !== "ok") throw new Error(no.status);
+    expect(no.lines.map((l) => l.area)).toEqual(["decor"]);
+    const hair = buildPackage(brief({ glam: { ...glam.glam, services: ["hair"] } }), [offer({ service: "decor" }), artist()], ctx);
+    if (hair.status !== "ok") throw new Error(hair.status);
+    expect(hair.leftOut).toContainEqual({ area: "hair", reason: "no_pro" });
   });
 });

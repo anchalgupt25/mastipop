@@ -98,6 +98,30 @@ export const AREA_PRICING: Record<string, AreaPricing> = {
     kidsCap: false,
     question: "Let's talk prices, on your terms. What do your rentals usually cost for a party, like a bounce house or tables and chairs? A rough number is fine for now.",
   },
+  makeup: {
+    noun: "makeup option",
+    withArticle: "a makeup option",
+    nameLabel: "What you offer",
+    namePlaceholder: "Party makeup",
+    includesPlaceholder: "Lashes, touch-up kit, saree draping",
+    rules: ["per_head", "flat", "hourly"],
+    ruleLabels: { per_head: "Price per person", flat: "One price for a package", hourly: "Per hour" },
+    kidsCap: false,
+    question:
+      "Let's talk prices, on your terms. Clients come to your place for makeup before the party. What do you usually charge, per person or for a package, like mom plus two? A rough number is fine for now.",
+  },
+  hair: {
+    noun: "hair option",
+    withArticle: "a hair option",
+    nameLabel: "What you offer",
+    namePlaceholder: "Party hairstyle",
+    includesPlaceholder: "Blow-dry, curls and fresh flowers",
+    rules: ["per_head", "flat", "hourly"],
+    ruleLabels: { per_head: "Price per person", flat: "One price for a package", hourly: "Per hour" },
+    kidsCap: false,
+    question:
+      "Let's talk prices, on your terms. Clients come to your place for their hair before the party. What do you usually charge, per person or for a package? A rough number is fine for now.",
+  },
 };
 
 const GENERIC: AreaPricing = {

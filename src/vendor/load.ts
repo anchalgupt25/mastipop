@@ -86,6 +86,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     zelle: v.zelle,
     city: v.city,
     homeZip: v.homeZip,
+    studioAddress: v.studioAddress,
     bio: v.bio,
     phone: v.phone,
     phoneVerified: !!v.phoneVerifiedAt,

@@ -1,5 +1,5 @@
-// The host side's six party areas (intake priorities) and the pro side's service categories
-// (vendor_services.category) are the same six things under two sets of names.
+// The host side's party areas (the six intake priorities, plus makeup and hair from step 6d) and the pro
+// side's service categories (vendor_services.category) are the same things under two sets of names.
 import type { Category } from "@/intake/fields";
 import type { ServiceCategory } from "@/vendor/categories";
 
@@ -10,6 +10,8 @@ export const AREA_TO_SERVICE: Record<Category, ServiceCategory> = {
   photography: "photography",
   return_gifts: "return_gift",
   rentals: "rental",
+  makeup: "makeup",
+  hair: "hair",
 };
 
 /** What the host reads for each line. */
@@ -20,7 +22,12 @@ export const AREA_LABEL: Record<Category, string> = {
   photography: "Photos",
   return_gifts: "Return gifts",
   rentals: "Rentals",
+  makeup: "Makeup",
+  hair: "Hair",
 };
+
+/** Done at the pro's own place, before the party (decisions 2026-12-07): the family goes to them. */
+export const STUDIO_PACKAGE_AREAS: readonly Category[] = ["makeup", "hair"];
 
 /**
  * Host activity ids (config/activities.json) → the pro specialty that covers them

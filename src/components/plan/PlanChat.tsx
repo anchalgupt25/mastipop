@@ -229,6 +229,8 @@ function StepWidget({ view, busy, save, skip, run, minNoticeDays }: WidgetProps)
       return <ActivityIdeas cards={view.activities} busy={busy} save={save} skip={skip} />;
     case "return_gifts":
       return <ReturnGifts busy={busy} save={save} skip={skip} />;
+    case "glam":
+      return <Glam busy={busy} save={save} skip={skip} baby={brief.occasion === "baby_shower"} />;
     case "budget":
       return <Budget busy={busy} save={save} skip={skip} />;
     case "kids_ages":
@@ -754,6 +756,73 @@ function ReturnGifts({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "
   );
 }
 
+const GLAM_FOR = [
+  ["mom", "Mom"],
+  ["family", "Family"],
+  ["guests", "Guests"],
+] as const;
+
+/** Step 6d: party makeup or hair, done at the pro's place in their city before the party. */
+function Glam({ busy, save, skip, baby }: Pick<WidgetProps, "busy" | "save" | "skip"> & { baby: boolean }) {
+  const [yes, setYes] = useState(false);
+  const [services, setServices] = useState<("makeup" | "hair")[]>([]);
+  const [people, setPeople] = useState(1);
+  const [who, setWho] = useState<("mom" | "family" | "guests")[]>(["mom"]);
+  const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+  const what = services.length === 2 ? "Makeup and hair" : services[0] === "hair" ? "Hair" : "Makeup";
+  const whoWords = who.map((w) => (w === "mom" && baby ? "the mom-to-be" : GLAM_FOR.find(([id]) => id === w)![1].toLowerCase())).join(", ");
+  return (
+    <div className="stack">
+      <div className="chips">
+        <Chip pressed={yes} onClick={() => setYes(true)}>
+          Yes, please
+        </Chip>
+        <Chip disabled={busy} onClick={() => save([{ field: "glam", value: { wanted: false } }], "No makeup or hair, thanks.")}>
+          No, thanks
+        </Chip>
+      </div>
+      {yes && (
+        <>
+          <fieldset className="stack">
+            <legend>What would you like?</legend>
+            <div className="chips">
+              <Chip pressed={services.includes("makeup")} onClick={() => setServices(flip(services, "makeup"))}>
+                Makeup
+              </Chip>
+              <Chip pressed={services.includes("hair")} onClick={() => setServices(flip(services, "hair"))}>
+                Hair
+              </Chip>
+            </div>
+          </fieldset>
+          <fieldset className="stack">
+            <legend>Who is it for?</legend>
+            <div className="chips">
+              {GLAM_FOR.map(([id, label]) => (
+                <Chip key={id} pressed={who.includes(id)} onClick={() => setWho(flip(who, id))}>
+                  {id === "mom" && baby ? "Mom-to-be" : label}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          <Counter id="glam-people" label="People" value={people} onChange={(n) => setPeople(Math.min(15, Math.max(1, n)))} />
+          <p className="fine">Done at the pro&apos;s place in their city, before the party. You&apos;ll see the city in your package, and the address once you book.</p>
+          <button
+            className="primary"
+            type="button"
+            disabled={busy || !services.length || !who.length}
+            onClick={() =>
+              save([{ field: "glam", value: { wanted: true, services, people, for: who } }], `${what} for ${people} ${people === 1 ? "person" : "people"} (${whoWords}).`)
+            }
+          >
+            Continue
+          </button>
+        </>
+      )}
+      <NotSure busy={busy} onClick={() => skip(["glam"])} />
+    </div>
+  );
+}
+
 function Budget({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
   const [dollars, setDollars] = useState("");
   const [firm, setFirm] = useState<boolean | undefined>();
@@ -907,6 +976,7 @@ const SUMMARY_FIELDS: [string, string][] = [
   ["cake", "Cake"],
   ["activities", "Activities, in order"],
   ["return_gifts", "Return gifts"],
+  ["glam", "Makeup and hair"],
   ["budget_cents", "Budget"],
   ["budget_firm", "Budget is"],
   ["kids_ages", "Kids' ages"],
@@ -939,6 +1009,11 @@ function show(field: string, v: unknown): string {
   }
   if (field === "activities") return (v as { ranked: { name: string }[] }).ranked.map((r, i) => `${i + 1}. ${r.name}`).join(", ");
   if (field === "return_gifts") return String((v as { style: string }).style).replace("host_buys", "I'll buy them").replace("theme", "theme-based");
+  if (field === "glam") {
+    const g = v as { wanted: boolean; services?: string[]; people?: number; for?: string[] };
+    if (!g.wanted) return "Not needed";
+    return `${g.services!.map((s) => (s === "makeup" ? "Makeup" : "Hair")).join(" and ")} for ${g.people} (${g.for!.join(", ")}), at the pro's place`;
+  }
   if (field === "people") return (v as { just_me?: boolean; name?: string }).just_me ? "Just me" : String((v as { name: string }).name);
   if (field === "details") {
     const d = v as { allergens?: string[]; cultural_notes?: string; caterer_time?: string; no_gos?: string[] };

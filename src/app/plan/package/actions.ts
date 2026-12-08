@@ -18,7 +18,7 @@ import { chooseOption, openPackage } from "@/server/package";
 import { bookingJobs } from "@/server/booking";
 import { friendlyDate, friendlyLocal, localDate as localDateOf, shiftDate as shiftDateOf, systemClock } from "@/time";
 import { serverSenders } from "@/server/senders";
-import { bakerToPay, book, bookingPayments, holdDate, hostPaidBaker, planFor } from "@/server/booking";
+import { bakerToPay, book, bookingPayments, holdDate, hostPaidBaker, planFor, studioVisits } from "@/server/booking";
 import { answer } from "@/intake/session";
 
 const deps = () => ({ db: serverDb(), clock: systemClock, config });
@@ -36,6 +36,8 @@ export interface HostLine {
   why: string[];
   priceCents: number;
   travelCents: number;
+  /** Makeup and hair: the city the family goes to. The address comes after booking. */
+  where: string | null;
   paidDirect: boolean;
   mustHave: boolean;
 }
@@ -90,6 +92,8 @@ const WHO: Record<Category, string> = {
   photography: "Photographer",
   return_gifts: "Return-gift maker",
   rentals: "Party rentals",
+  makeup: "Makeup artist",
+  hair: "Hair stylist",
 };
 
 function who(l: PricedOption): string {
@@ -158,6 +162,7 @@ async function hostView(state: IntakeState, s: Snapshot, error?: string): Promis
       why: l.why,
       priceCents: l.hostLineCents,
       travelCents: l.travelFeeCents,
+      where: l.where ?? null,
       paidDirect: l.paidDirect,
       mustHave: l.mustHave,
     })),
@@ -316,6 +321,8 @@ export interface PartyView {
   daysToGo: number;
   payments: { kind: string; amountCents: number; whenText: string; status: string }[];
   baker: { name: string; zelle: string | null; amountCents: number; hostPaid: boolean; bakerReceived: boolean } | null;
+  /** Makeup and hair: where the family goes before the party (hard rule 5 exception, after booking only). */
+  studio: { label: string; name: string; city: string | null; address: string | null }[];
   pros: string[];
   steps: { when: string; what: string; k: "done" | "next" | "up" }[];
 }
@@ -344,6 +351,7 @@ export async function loadParty(): Promise<PartyView | PackageView> {
     daysToGo,
     payments: ps.map((p) => ({ kind: p.kind, amountCents: p.amountCents, whenText: dueWords(p.kind, p.dueAt), status: p.status })),
     baker: await bakerToPay(db, state.bookingId),
+    studio: (await studioVisits(db, state.bookingId)).map((v) => ({ label: AREA_LABEL[v.area], name: v.name, city: v.city, address: v.address })),
     pros: js.map((j) => WHO[j.area as Category] ?? j.area),
     steps: [
       { when: "Today", what: dep?.status === "received" ? `Booked. Your ${money(dep.amountCents)} arrived, thank you` : `Booked. I'll confirm your ${money(dep?.amountCents ?? 0)} once it shows up`, k: "done" },

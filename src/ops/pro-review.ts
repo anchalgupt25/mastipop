@@ -148,7 +148,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     serviceCities: p.serviceArea?.cities ?? [],
     weekends: p.weekends,
     bakerPermit: v.bakerPermit,
-    prices: p.packages.map((k) => ({ area: categoryLabel(k.category), name: k.name, price: describePrice(k), confirmed: k.confirmed })),
+    prices: p.packages.map((k) => ({ area: categoryLabel(k.category), name: k.name, price: describePrice(k, k.category), confirmed: k.confirmed })),
     photoIds: photos.map((ph) => ph.id),
     documents: docs,
     sources: sources

@@ -223,6 +223,7 @@ function Line({ line, options, busy, onChoose }: { line: HostLine; options: Host
       <h3 className="pkg-name">{line.name}</h3>
       {line.includes && <p className="pkg-includes">{line.includes}</p>}
       <p className="pkg-who">{line.who}</p>
+      {line.where && <p className="pkg-where">At their place in {line.where}, before the party. You&apos;ll get the address once you book.</p>}
       {line.why.length > 0 && (
         <ul className="pkg-why" aria-label="Why this">
           {line.why.map((w) => (

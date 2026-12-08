@@ -253,10 +253,28 @@ export async function bookingPayments(db: Database, bookingIds: string[]) {
   return db.select().from(payments).where(inArray(payments.bookingId, bookingIds)).orderBy(asc(payments.dueAt));
 }
 
+/**
+ * Makeup and hair pros the family visits before the party: name, city and address. Only once booked
+ * (hard rule 5's second exception, decisions 2026-12-07). Never their phone or email.
+ */
+export async function studioVisits(db: Database, bookingId: string) {
+  const [b] = await db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, bookingId));
+  if (!b || !BOOKED_STATES.includes(b.state)) return [];
+  const rows = await db
+    .select({ area: jobs.category, name: vendors.displayName, business: vendors.businessName, city: vendors.city, address: vendors.studioAddress })
+    .from(jobs)
+    .innerJoin(vendors, eq(vendors.id, jobs.vendorId))
+    .where(and(eq(jobs.bookingId, bookingId), inArray(jobs.category, ["makeup", "hair"]), inArray(jobs.state, ["HELD", "BOOKED"])))
+    .orderBy(asc(jobs.createdAt));
+  return rows.map((r) => ({ area: r.area as "makeup" | "hair", name: r.name ?? r.business ?? "Your pro", city: r.city, address: r.address }));
+}
+
+const BOOKED_STATES = ["BOOKED", "DETAILS_LOCKED", "PARTY_DAY", "COMPLETED", "CLOSED"];
+
 /** A Class A baker's name, amount and Zelle, for Pay your baker. Only once booked (hard rule 5's one exception). */
 export async function bakerToPay(db: Database, bookingId: string) {
   const [b] = await db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, bookingId));
-  if (!b || !["BOOKED", "DETAILS_LOCKED", "PARTY_DAY", "COMPLETED", "CLOSED"].includes(b.state)) return null;
+  if (!b || !BOOKED_STATES.includes(b.state)) return null;
   const [row] = await db
     .select({ name: vendors.displayName, zelle: vendors.zelle, p: payments })
     .from(payments)

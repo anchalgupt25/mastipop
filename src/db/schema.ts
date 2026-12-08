@@ -35,6 +35,8 @@ export const vendors = pgTable("vendors", {
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   city: text("city"),
   homeZip: text("home_zip"),
+  /** Makeup and hair pros: their place, where clients come. Host sees it only after booking. */
+  studioAddress: text("studio_address"),
   bio: text("bio"),
   story: text("story"),
   experience: text("experience"),
@@ -359,7 +361,7 @@ export const vendorServices = pgTable("vendor_services", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
-  category: text("category", { enum: ["decor", "activity", "photography", "cake", "return_gift", "rental"] }).notNull(),
+  category: text("category", { enum: ["decor", "activity", "photography", "cake", "return_gift", "rental", "makeup", "hair"] }).notNull(),
   subtype: text("subtype"),
   includes: jsonb("includes"),
   ages: jsonb("ages").$type<{ min?: number; max?: number }>(),
