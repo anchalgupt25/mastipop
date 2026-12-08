@@ -32,6 +32,8 @@ Until texting (A2P 10DLC) and WhatsApp templates are live, these are saved in `m
 | `pro_ask_<id>` (ready-made, below) | Hi {{name}}, it's Mia from MastiPop. {{preset text}} You can answer here: {{link}} |
 | `pro_replied` (email to the founder) | {{name}} replied on MastiPop: "{{reply}}" Open their profile: {{ops_link}} |
 
+**`vendor_onboarding_reminder` to an early email** (Dec 8): a pro who gave only the step-0e email (not confirmed) gets this one email, never more. Subject "Your MastiPop profile is saved". Text: "Hi, it's Mia from MastiPop. Your MastiPop profile is saved. Whenever you have a minute, the next bit is {{next_item}}. Pick up right where you left off: {{resume_link}}" then "If this wasn't you, just ignore this email. We won't send another." `{{resume_link}}` is `https://mastipop.com/pro/r/{token}`: works once, for `resume_link_ttl_days`; a used or expired link opens sign-in.
+
 In the pro review and reminder messages, `{{link}}` is `https://mastipop.com/pro/signin`: the pro signs in with a code and lands on their own profile (already signed in on that phone: straight there). A bare `/pro` would start a new sign-up on a phone with no session.
 
 **Ready-made asks** (`config/pro-review-presets.json`; the founder picks one on the board). Each is its own Utility template with only `{{name}}` and `{{link}}` as variables, so Meta can approve it and it can always be sent. Submit all of these when the WhatsApp sender is Online:

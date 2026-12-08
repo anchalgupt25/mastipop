@@ -6,10 +6,11 @@ import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0"
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0e" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
+  | "early_email"
   | "motivation"
   | "categories"
   | "specialties"
@@ -97,6 +98,16 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
         "Hi, I'm Mia from MastiPop, and I'm so glad you're here. We plan parties all around the Bay Area, from kids' birthdays to bridal and baby showers and corporate events, and we'd love to have talented pros like you bringing them to life. How long have you been making parties special?",
     };
   }
+  // Step 0e (founder 2026-12-08): their email right after the first tap, so a pro who leaves can be
+  // reached and can finish on any device. Saved unconfirmed; the code comes at step 3e.
+  if (!p.contactEmail && !p.email) {
+    return {
+      id: "0e",
+      widget: "early_email",
+      fields: ["contact_email"],
+      question: "Lovely. What's your email? I'll save your progress, so you can finish anytime, on any device.",
+    };
+  }
   if (!p.motivations.length) {
     return {
       id: "0b",
@@ -177,7 +188,9 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
       return { id: "3", widget: "phone", variant: "number_only", fields: [], question: "What's the best mobile number for you? Someone from the MastiPop team may give you a quick call to say hello." };
     }
     if (!p.emailVerified) {
-      return { id: "3e", widget: "email", fields: [], question: "And your email? I'll send a quick code there. It's how you'll sign back in to finish later." };
+      return p.contactEmail
+        ? { id: "3e", widget: "email", variant: "known", fields: [], question: `Now a quick code to ${p.contactEmail}, to confirm it's yours. It's how you'll sign back in to finish later.` }
+        : { id: "3e", widget: "email", fields: [], question: "And your email? I'll send a quick code there. It's how you'll sign back in to finish later." };
     }
   } else if (!p.phoneVerified) {
     return { id: "3", widget: "phone", fields: [], question: "What's the best mobile number for you? I'll text a quick code to make sure it's really you." };
@@ -242,7 +255,9 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     return { id: "8", widget: "legal_name", fields: ["legal_name"], question: "What's your full legal name? It stays private, just for our records. Clients only see your display name." };
   }
   if (!p.emailVerified) {
-    return { id: "8e", widget: "email", fields: [], question: "And your email? I'll send a code there too, so you always have a backup way to sign in." };
+    return p.contactEmail
+      ? { id: "8e", widget: "email", variant: "known", fields: [], question: `Now a quick code to ${p.contactEmail}, so you always have a backup way to sign in.` }
+      : { id: "8e", widget: "email", fields: [], question: "And your email? I'll send a code there too, so you always have a backup way to sign in." };
   }
   if (!p.ageConfirmed || !p.contactChannel) {
     return {
@@ -305,6 +320,7 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
 /** What a step still needs, in a few words, for the one reminder ("the next bit is …"). */
 export const STEP_NEEDS: Record<VendorStepId, string> = {
   "0": "how long you've been doing parties",
+  "0e": "your email, so you can finish anytime",
   "0b": "what would make MastiPop worth it for you",
   "1": "picking your areas of expertise",
   "1b": "a little more about what you've done",

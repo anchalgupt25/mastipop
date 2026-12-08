@@ -25,6 +25,7 @@ import {
   scheduledJobs,
   vendorCodes,
   vendorDocuments,
+  vendorLinks,
   vendorPackages,
   vendorRequests,
   vendorReviewNotes,
@@ -46,7 +47,7 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 async function find(db: Database | Tx, vendorId: string) {
   if (!UUID.test(vendorId)) return null;
   const [v] = await db
-    .select({ id: vendors.id, contactName: vendors.contactName, displayName: vendors.displayName, business: vendors.businessName, phone: vendors.phone, email: vendors.email, sample: vendors.sample, sheetId: vendors.sheetId, removedAt: vendors.removedAt })
+    .select({ id: vendors.id, contactName: vendors.contactName, displayName: vendors.displayName, business: vendors.businessName, phone: vendors.phone, email: vendors.email, contactEmail: vendors.contactEmail, sample: vendors.sample, sheetId: vendors.sheetId, removedAt: vendors.removedAt })
     .from(vendors)
     .where(eq(vendors.id, vendorId));
   return v ?? null;
@@ -104,10 +105,10 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
     await tx.execute(sql`set local mastipop.erasing_pro = 'on'`);
     const threads = [`vendor:${v.id}`];
     if (v.phone) threads.push(`sms:${v.phone}`, `whatsapp:${v.phone}`);
-    if (v.email) {
+    for (const e of new Set([v.email, v.contactEmail].filter((x): x is string => !!x).map((x) => x.toLowerCase()))) {
       // An email a host also uses keeps its messages: they're the host's too.
-      const [host] = await tx.select({ id: hosts.id }).from(hosts).where(sql`lower(${hosts.email}) = lower(${v.email})`);
-      if (!host) threads.push(`email:${v.email}`);
+      const [host] = await tx.select({ id: hosts.id }).from(hosts).where(sql`lower(${hosts.email}) = ${e}`);
+      if (!host) threads.push(`email:${e}`);
     }
     await tx.delete(messages).where(inArray(messages.thread, threads));
     await tx.delete(prevettingReports).where(eq(prevettingReports.vendorId, v.id));
@@ -120,6 +121,7 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
     await tx.delete(vendorCodes).where(or(eq(vendorCodes.vendorId, v.id), dests.length ? inArray(vendorCodes.destination, dests) : undefined));
     if (v.email) await tx.delete(emailCodes).where(sql`lower(${emailCodes.email}) = lower(${v.email})`);
     await tx.delete(authDevices).where(and(eq(authDevices.userKind, "vendor"), eq(authDevices.userId, v.id)));
+    await tx.delete(vendorLinks).where(eq(vendorLinks.vendorId, v.id));
     await tx.delete(scheduledJobs).where(and(eq(scheduledJobs.entityId, v.id), inArray(scheduledJobs.state, ["pending", "failed"])));
 
     if (mode === "delete") {
@@ -139,6 +141,7 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
           phoneVerifiedAt: null,
           email: null,
           emailVerifiedAt: null,
+          contactEmail: null,
           zelle: null,
           legalName: null,
           contactName: null,

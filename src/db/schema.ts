@@ -33,6 +33,8 @@ export const vendors = pgTable("vendors", {
   phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
   email: text("email"),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  /** Step 0e: the email they gave early, unconfirmed and not unique. Becomes `email` once a code to it is confirmed. */
+  contactEmail: text("contact_email"),
   city: text("city"),
   homeZip: text("home_zip"),
   /** Makeup and hair pros: their place, where clients come. Host sees it only after booking. */
@@ -311,6 +313,19 @@ export const magicLinks = pgTable("magic_links", {
   hostId: uuid("host_id").references(() => hosts.id),
   intakeSessionId: uuid("intake_session_id").references(() => intakeSessions.id),
   prefill: jsonb("prefill").$type<Record<string, string>>().notNull().default({}),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
+/** Single-use links back to a pro's own draft (the one onboarding reminder). Only hashes are stored. */
+export const vendorLinks = pgTable("vendor_links", {
+  id: id(),
+  createdAt: createdAt(),
+  vendorId: uuid("vendor_id")
+    .notNull()
+    .references(() => vendors.id, { onDelete: "cascade" }),
+  purpose: text("purpose", { enum: ["resume"] }).notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
 });

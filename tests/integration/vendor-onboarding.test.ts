@@ -53,6 +53,7 @@ function setup(setups: string[] = ["balloon arch", "backdrop", "table styling", 
 /** Steps 0 to 1c: their story, what matters, their areas (tapped), what they've done in each, and their events. */
 async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categories: string[], done: Record<string, string[]> = {}) {
   await saveVendorField(deps, id, "experience", "3_10");
+  await saveVendorField(deps, id, "contact_email", `pro${Date.now()}${n++}@example.com`);
   await saveVendorField(deps, id, "story", "Balloon garlands and backdrops for first birthdays, mostly in Fremont.");
   await saveVendorField(deps, id, "motivations", ["more_bookings", "less_back_and_forth"]);
   await saveVendorField(deps, id, "categories", categories);
@@ -240,6 +241,8 @@ describe("the opening (steps 0 to 1b)", () => {
     const id = await createVendor(deps);
     expect((await getOnboarding(deps, id)).step.id).toBe("0");
     await saveVendorField(deps, id, "experience", "10_plus");
+    expect((await getOnboarding(deps, id)).step.id).toBe("0e");
+    await saveVendorField(deps, id, "contact_email", `story${Date.now()}@example.com`);
     await saveVendorField(deps, id, "story", "I do full venue decor with entrance boards.");
     await saveVendorField(deps, id, "motivations", ["creative_parties", "Working with other South Asian families"]);
     // Mia picked decor from the story; it waits for their tap.

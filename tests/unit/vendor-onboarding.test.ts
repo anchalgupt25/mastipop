@@ -67,13 +67,23 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
     expect(step.question).toMatch(/How long have you been making parties special\?$/);
   });
 
+  it("then their email, saved unconfirmed, so they can finish anytime (step 0e, founder 2026-12-08)", () => {
+    const step = fresh({ experience: "10_plus" });
+    expect(step).toMatchObject({ id: "0e", widget: "early_email", fields: ["contact_email"] });
+    expect(step.question).toMatch(/What's your email\?/);
+    expect(step.question).toMatch(/finish anytime, on any device/);
+    // Signed in with an email code already: not asked again.
+    expect(fresh({ experience: "10_plus", email: "pro@example.com", emailVerified: true }).id).toBe("0b");
+  });
+
   it("then what matters to them; a typed story is welcome but never required", () => {
-    expect(fresh({ experience: "10_plus" })).toMatchObject({ id: "0b", widget: "motivation" });
-    expect(fresh({ experience: "1_3", story: "Mostly balloon garlands for first birthdays" }).id).toBe("0b");
+    const mail = { contactEmail: "pro@example.com" };
+    expect(fresh({ ...mail, experience: "10_plus" })).toMatchObject({ id: "0b", widget: "motivation" });
+    expect(fresh({ ...mail, experience: "1_3", story: "Mostly balloon garlands for first birthdays" }).id).toBe("0b");
   });
 
   it("then what they bring to a party; kinds Mia picked from their story wait for their tap", () => {
-    const base = { experience: "3_10", motivations: ["more_bookings"] };
+    const base = { experience: "3_10", contactEmail: "pro@example.com", motivations: ["more_bookings"] };
     expect(fresh(base)).toMatchObject({ id: "1", widget: "categories" });
     const prepicked = fresh({ ...base, categories: ["decor"] });
     expect(prepicked.id).toBe("1");
@@ -82,11 +92,11 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
 
   it("step 1 asks for areas of expertise, never a flat list of crafts", () => {
     expect(VENDOR_CHIPS.map((c) => c.label)).toEqual(["Decoration", "Activities and games", "Photo and video", "Cakes and desserts", "Return gifts", "Rentals", "Party makeup", "Party hair styling"]);
-    expect(fresh({ experience: "3_10", motivations: ["m"] }).question).toMatch(/Where does your expertise lie\?/);
+    expect(fresh({ experience: "3_10", contactEmail: "pro@example.com", motivations: ["m"] }).question).toMatch(/Where does your expertise lie\?/);
   });
 
   it("then, one area at a time, what they've done (and would love to try), then the events they've done", () => {
-    const base = { experience: "3_10", motivations: ["more_bookings"], categoriesConfirmed: true };
+    const base = { experience: "3_10", contactEmail: "pro@example.com", motivations: ["more_bookings"], categoriesConfirmed: true };
     const decor = fresh({ ...base, categories: ["decor", "activities"] });
     expect(decor).toMatchObject({ id: "1b", widget: "specialties", variant: "decor" });
     expect(decor.question).toMatch(/balloons, flowers, or a mix/);
@@ -108,6 +118,7 @@ describe("the opening: about them first, then what they offer (flow 05 steps 0 t
     let p: VendorProfile = { ...emptyProfile("v1") };
     const fill: Partial<VendorProfile>[] = [
       { experience: "3_10" },
+      { contactEmail: "pro@example.com" },
       { motivations: ["more_bookings"] },
       { categories: ["decor", "cakes"], categoriesConfirmed: true },
       { specialtiesConfirmed: ["decor"] },

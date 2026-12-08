@@ -5,7 +5,7 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
-import { authDevices, opsFlags, vendorCodes, vendors } from "@/db/schema";
+import { authDevices, opsFlags, vendorCodes, vendorLinks, vendors } from "@/db/schema";
 import type { Clock } from "@/time";
 import { hmac, newCode, newToken, sameHash } from "./crypto";
 import { logSmsVerifier, SmsProviderError, type SmsVerifier } from "./verify";
@@ -199,6 +199,59 @@ export async function destinationTaken(db: Database, channel: CodeChannel, desti
     .from(vendors)
     .where(channel === "sms" ? eq(vendors.phone, destination) : sql`lower(${vendors.email}) = ${destination}`);
   return rows.some((r) => r.id !== vendorId);
+}
+
+// ---------- early email (step 0e): sign-in and the one reminder link ----------
+
+/** A draft that gave this email at step 0e, for signing in on another device: unsubmitted, with no
+ *  confirmed email of its own, and only when no profile has this email confirmed. The code to the
+ *  email proves it's theirs; the caller then confirms the email on the draft. */
+export async function draftForEmail(db: Database, email: string): Promise<string | null> {
+  const e = String(email ?? "").trim().toLowerCase();
+  if (!e) return null;
+  const [owner] = await db.select({ id: vendors.id }).from(vendors).where(sql`lower(${vendors.email}) = ${e}`);
+  if (owner) return null;
+  const [draft] = await db
+    .select({ id: vendors.id })
+    .from(vendors)
+    .where(and(sql`lower(${vendors.contactEmail}) = ${e}`, isNull(vendors.email), isNull(vendors.submittedAt), isNull(vendors.removedAt)))
+    .orderBy(desc(vendors.lastActiveAt))
+    .limit(1);
+  return draft?.id ?? null;
+}
+
+/** A single-use link back to this pro's draft (only its hash is kept). */
+export async function createVendorLink(deps: { db: Database; clock: Clock; config: Config }, vendorId: string): Promise<string> {
+  const token = newToken();
+  const now = deps.clock.now();
+  await deps.db.insert(vendorLinks).values({
+    vendorId,
+    purpose: "resume",
+    tokenHash: hmac(`vendor-link:${token}`),
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + deps.config.vendor_onboarding.resume_link_ttl_days * 86_400_000),
+  });
+  return token;
+}
+
+export type VendorLinkResult = { status: "ok"; vendorId: string } | { status: "invalid" | "used" | "expired" };
+
+export async function redeemVendorLink(deps: { db: Database; clock: Clock }, token: string): Promise<VendorLinkResult> {
+  const t = String(token ?? "");
+  if (!/^[A-Za-z0-9_-]{16,200}$/.test(t)) return { status: "invalid" };
+  const now = deps.clock.now();
+  const [link] = await deps.db.select().from(vendorLinks).where(eq(vendorLinks.tokenHash, hmac(`vendor-link:${t}`)));
+  if (!link) return { status: "invalid" };
+  if (link.usedAt) return { status: "used" };
+  if (link.expiresAt <= now) return { status: "expired" };
+  const claimed = await deps.db
+    .update(vendorLinks)
+    .set({ usedAt: now })
+    .where(and(eq(vendorLinks.id, link.id), isNull(vendorLinks.usedAt)))
+    .returning({ id: vendorLinks.id });
+  if (!claimed.length) return { status: "used" };
+  const [v] = await deps.db.select({ id: vendors.id }).from(vendors).where(and(eq(vendors.id, link.vendorId), isNull(vendors.removedAt)));
+  return v ? { status: "ok", vendorId: v.id } : { status: "invalid" };
 }
 
 // ---------- device sessions (auth_devices) ----------

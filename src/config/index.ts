@@ -131,6 +131,7 @@ const schema = z.object({
     phone_code_at_signup: z.boolean(),
     reminder_after_hours: z.number().positive(),
     max_reminders: z.number().int().nonnegative(),
+    resume_link_ttl_days: z.number().positive(),
     photo_max_bytes: z.number().int().positive(),
     photos_min_distinct_setups: z.number().int().positive(),
     launch_area_zip_prefixes: z.array(z.string().regex(/^\d{3,5}$/)).min(1),

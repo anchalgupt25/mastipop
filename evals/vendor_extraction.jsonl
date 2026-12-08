@@ -18,3 +18,5 @@
 {"id": "VE18", "step": "0", "note": "how long, said in words", "input": "been doing balloon decor for about 6 years now", "expect": {"experience": "3_10", "categories": ["decor"]}}
 {"id": "VE19", "step": "0", "note": "home parlor: makeup and hair, not activities", "input": "I do party makeup and hairstyles from my home parlor in Fremont, 8 years now", "expect": {"experience": "3_10", "categories": ["makeup", "hair"]}}
 {"id": "VE20", "step": "1", "note": "saree draping is makeup; kids' face painting stays an activity", "input": "makeup with saree draping, and face painting at kids parties", "expect": {"categories": ["makeup", "activities"]}}
+{"id": "VE21", "step": "0e", "note": "early email typed in the chat", "input": "sure, it's Meena.Rao@Example.com", "expect": {"contact_email": "meena.rao@example.com"}}
+{"id": "VE22", "step": "0e", "note": "email with a bit of their story", "input": "priya.balloons@example.com - I mostly do balloon arches", "expect": {"contact_email": "priya.balloons@example.com"}}
