@@ -5,7 +5,7 @@
 // Screen readers hear one steady word ("talent"), not a ticker.
 import { useEffect, useState } from "react";
 
-export const TALENTS = ["baking", "crafts", "art", "Zumba", "yoga", "guitar", "tutoring", "dance"];
+export const TALENTS = ["baking", "crafts", "art", "Zumba", "yoga", "guitar", "tutoring", "dance", "makeup"];
 
 export function RotatingWord() {
   const [i, setI] = useState(0);

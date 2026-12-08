@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
 };
 
-const STRIP = ["Cupcake Decorating", "Kids Crafts", "Watercolor", "Bollywood Zumba", "Sensory Play", "Guitar", "Henna", "Baking", "STEM Club", "Yoga", "Pottery", "Piano"];
+const STRIP = ["Cupcake Decorating", "Kids Crafts", "Watercolor", "Bollywood Zumba", "Sensory Play", "Guitar", "Henna", "Makeup Basics", "Baking", "STEM Club", "Yoga", "Pottery", "Hair Styling", "Piano"];
 
 const TILES = [
   {
