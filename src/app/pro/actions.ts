@@ -22,6 +22,7 @@ import {
   addDocument,
   addPhoto,
   agreeTerms,
+  blankOnboarding,
   chooseSource,
   confirmPackage,
   confirmSpecialties,
@@ -127,10 +128,15 @@ export async function signedInPro(): Promise<boolean> {
   return !!(v?.phone || v?.email);
 }
 
+/** The pro on this device. A first-time visitor has no record yet (opening /pro saves nothing), so their
+ *  first answer starts one: the record, its reminder, the session cookie and Mia's opening line. */
 async function requireVendor(): Promise<string> {
   const id = await currentVendor();
-  if (!id) throw new Error("Your session has ended. Please reload the page.");
-  return id;
+  if (id) return id;
+  const created = await createVendor(deps());
+  await startSession(created);
+  await recordVendorMessage(db(), created, "mia", vendorOpeningLine(await getOnboarding(deps(), created), false));
+  return created;
 }
 
 async function startSession(vendorId: string) {
@@ -149,13 +155,14 @@ function safeStage(stepId: string): Stage | null {
   }
 }
 
-async function view(vendorId: string, state?: OnboardingState, extra: Partial<VendorView> = {}): Promise<VendorView> {
-  const s = state ?? (await getOnboarding(deps(), vendorId));
+/** `vendorId` null: a first-time visitor with nothing saved yet (the blank first screen). */
+async function view(vendorId: string | null, state?: OnboardingState, extra: Partial<VendorView> = {}): Promise<VendorView> {
+  const s = state ?? (vendorId ? await getOnboarding(deps(), vendorId) : blankOnboarding(config));
   const p = s.profile;
   const req = config.vendor_p0.requires.length + 1;
   const missing = missingBeforeSubmit(p, config).length;
   return {
-    messages: dropRepeats(await vendorChatHistory(db(), vendorId)),
+    messages: vendorId ? dropRepeats(await vendorChatHistory(db(), vendorId)) : [{ from: "mia", text: vendorOpeningLine(s, false) }],
     step: s.step,
     nextMissing: s.nextMissing,
     progress: Math.max(0, Math.min(1, (req - missing) / req)),
@@ -197,7 +204,7 @@ async function view(vendorId: string, state?: OnboardingState, extra: Partial<Ve
     photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}` })),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
-    ...(s.step.id === "11" ? { inbox: await inboxFor(vendorId) } : {}),
+    ...(vendorId && s.step.id === "11" ? { inbox: await inboxFor(vendorId) } : {}),
     ...(testToolsOn() ? { testTools: true } : {}),
     ...extra,
   };
@@ -218,7 +225,7 @@ async function follow(vendorId: string, r: SaveResult, label: string, extra: Par
 
 // ---------- open and chat ----------
 
-/** Open the vendor app: resume this device's profile, or start a new one. */
+/** Open the vendor app: resume this device's profile, or show Mia's first question with nothing saved. */
 export async function loadVendor(): Promise<VendorView> {
   const existing = await currentVendor();
   if (existing) {
@@ -231,11 +238,7 @@ export async function loadVendor(): Promise<VendorView> {
     }
     return view(existing, s);
   }
-  const id = await createVendor(deps());
-  await startSession(id);
-  const s = await getOnboarding(deps(), id);
-  await recordVendorMessage(db(), id, "mia", vendorOpeningLine(s, false));
-  return view(id, s);
+  return view(null, blankOnboarding(config));
 }
 
 /** Test builds only: put this draft aside, free its phone and email, and start a brand-new sign-up. */
@@ -243,11 +246,10 @@ export async function startOverAction(): Promise<VendorView> {
   if (!testToolsOn()) throw new Error("Start over is only in test builds.");
   const old = await currentVendor();
   if (old) await releaseTestVendor(db(), old, await ip());
-  const id = await createVendor(deps());
-  await startSession(id);
-  const s = await getOnboarding(deps(), id);
-  await recordVendorMessage(db(), id, "mia", vendorOpeningLine(s, false));
-  return view(id, s);
+  const jar = await cookies();
+  await endVendorSession({ db: db(), clock: deps().clock }, jar.get(SESSION_COOKIE)?.value);
+  jar.delete(SESSION_COOKIE);
+  return view(null, blankOnboarding(config));
 }
 
 export async function sendVendorMessage(text: string): Promise<VendorView> {

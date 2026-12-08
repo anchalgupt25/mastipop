@@ -63,6 +63,21 @@ async function noSeriousA11y(page: Page) {
   expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 }
 
+test("opening /pro saves nothing; the first answer starts the profile", async ({ page, context }) => {
+  // Link previews, new browsers and crawlers used to leave a blank "No name yet" pro on every visit.
+  await page.goto("/pro");
+  await expect(page.locator(".bubble.mia").getByText("How long have you been making parties special?", { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(widget(page).getByRole("button", { name: "3 to 10 years" })).toBeVisible();
+  expect((await context.cookies()).some((c) => c.name === "mp_vendor")).toBe(false);
+
+  await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
+  await expect(widget(page).getByRole("button", { name: "More bookings" })).toBeVisible();
+  const cookie = (await context.cookies()).find((c) => c.name === "mp_vendor");
+  expect(cookie).toBeTruthy();
+  await expect(page.locator(".bubble.mia").first()).toContainText("How long have you been making parties special?");
+});
+
 test("the first screen is a warm welcome and one question, never a checklist", async ({ page }) => {
   await page.goto("/pro");
   await expect(page.locator(".bubble.mia").getByText("How long have you been making parties special?", { exact: false })).toBeVisible();

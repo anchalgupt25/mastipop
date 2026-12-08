@@ -16,6 +16,7 @@ import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
 import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
+import { blankDraftCount, clearBlankDrafts } from "@/ops/blank-drafts";
 import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { removalPreview, removePro, type RemovalMode } from "@/ops/remove-pro";
 import { vendorMedia } from "@/server/vendor-onboarding";
@@ -276,10 +277,21 @@ export async function setProZelle(sheetId: string, zelle: string): Promise<void>
 export type BoardRow = Omit<ReviewRow, "signedUpAt" | "submittedAt" | "lastActiveAt"> & { signedUpText: string; submittedText: string | null; lastActiveText: string };
 const day = (d: Date) => friendlyLocal(d, config);
 
-export async function reviewBoard(): Promise<BoardRow[] | null> {
+/** `blank`: /pro visits nobody answered, hidden from the board; `clearable` are older than a day. */
+export type Board = { rows: BoardRow[]; blank: { total: number; clearable: number } };
+
+export async function reviewBoard(): Promise<Board | null> {
   if (!(await me())) return null;
   const rows = await reviewList(serverDb());
-  return rows.map(({ signedUpAt, submittedAt, lastActiveAt, ...r }) => ({ ...r, signedUpText: day(signedUpAt), submittedText: submittedAt ? day(submittedAt) : null, lastActiveText: day(lastActiveAt) }));
+  return {
+    rows: rows.map(({ signedUpAt, submittedAt, lastActiveAt, ...r }) => ({ ...r, signedUpText: day(signedUpAt), submittedText: submittedAt ? day(submittedAt) : null, lastActiveText: day(lastActiveAt) })),
+    blank: await blankDraftCount(serverDb(), systemClock),
+  };
+}
+
+export async function clearBlankDraftsAction(): Promise<{ removed: number }> {
+  const actor = await requireOps();
+  return clearBlankDrafts({ db: serverDb(), clock: systemClock, media: vendorMedia() }, { actor });
 }
 
 export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "report" | "thread"> & {

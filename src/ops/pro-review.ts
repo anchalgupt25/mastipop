@@ -3,7 +3,7 @@
 // goes through transition() with the founder as actor. Messages reach the pro the way they chose at
 // sign-up (text or WhatsApp) and by email when they've confirmed one. The founder's words are the
 // founder's; a pro's reply is data, shown to the founder and never acted on by code.
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsEmails } from "@/auth/ops";
 import type { Config } from "@/config";
@@ -16,6 +16,7 @@ import { categoryLabel } from "@/vendor/categories";
 import { loadProfile } from "@/vendor/load";
 import { sniffType, type MediaStore } from "@/vendor/media";
 import { describePrice } from "@/vendor/rate-card";
+import { isBlankDraft } from "./blank-drafts";
 import { presetById, presetTemplate } from "./presets";
 import { randomUUID } from "node:crypto";
 
@@ -56,7 +57,8 @@ export async function reviewList(db: Database): Promise<ReviewRow[]> {
       lastAuthor: sql<string | null>`(select n.author from vendor_review_notes n where n.vendor_id = "vendors"."id" order by n.created_at desc limit 1)`,
     })
     .from(vendors)
-    .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false), isNull(vendors.removedAt)))
+    // Not blank drafts: a /pro visit nobody answered isn't a sign-up (see ops/blank-drafts.ts).
+    .where(and(eq(vendors.sample, false), isNull(vendors.sheetId), eq(vendors.testData, false), isNull(vendors.removedAt), not(isBlankDraft)))
     .orderBy(desc(vendors.createdAt));
   return rows.map((r) => ({
     id: r.id,
