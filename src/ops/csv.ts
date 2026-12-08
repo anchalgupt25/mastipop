@@ -57,3 +57,6 @@ export function withHeaders(rows: string[][]): { headers: string[]; records: Rec
   const headers = head.map((h) => h.trim());
   return { headers, records: body.map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? "").trim()]))) };
 }
+
+/** A cell that a spreadsheet would read as a formula gets a leading apostrophe. Phone numbers (+1…) are left alone. */
+export const safeCell = (v: string) => (/^[=@\t\r]|^[+-](?!\d)/.test(v) ? `'${v}` : v);

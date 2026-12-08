@@ -67,3 +67,19 @@ describe("saveWaitlistEntry", () => {
     expect((rows as unknown as { n: number }[])[0].n).toBe(0);
   });
 });
+
+describe("listHostWaitlist", () => {
+  it("lists parents newest first and leaves out the old pros' waitlist", async () => {
+    const { listHostWaitlist } = await import("@/waitlist/list");
+    const quiet = createSenders({ mode: "log", outbox: new MemoryOutbox() });
+    const a = unique();
+    const b = unique();
+    await saveWaitlistEntry(db, quiet, host(a));
+    await saveWaitlistEntry(db, quiet, host(b));
+    const pro = unique();
+    await saveWaitlistEntry(db, quiet, { kind: "vendor", name: "Asha", email: pro, phone: "+14085550100", businessName: "Asha Decor", categories: ["Balloons & decor"], source: "direct", utm: {} } as WaitlistEntry);
+    const emails = (await listHostWaitlist(db)).map((r) => r.email);
+    expect(emails).not.toContain(pro);
+    expect(emails.indexOf(b)).toBeLessThan(emails.indexOf(a));
+  });
+});

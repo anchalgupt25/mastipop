@@ -22,6 +22,7 @@ import { removalPreview, removePro, type RemovalMode } from "@/ops/remove-pro";
 import { vendorMedia } from "@/server/vendor-onboarding";
 import { systemClock } from "@/time";
 import { listWorkshopSignups } from "@/workshops/save";
+import { hostWaitlistView, listHostWaitlist, type HostWaitlistView } from "@/waitlist/list";
 
 const OPS_COOKIE = "mp_ops";
 const MAX_FILE = 1_000_000;
@@ -399,4 +400,13 @@ export async function workshopSignups(): Promise<OpsWorkshopSignup[] | null> {
     venue: r.venue,
     phone: r.phone,
   }));
+}
+
+// ---------- parents' waitlist (/waitlist sign-ups) ----------
+
+export type OpsWaitlistEntry = HostWaitlistView;
+
+export async function hostWaitlist(): Promise<OpsWaitlistEntry[] | null> {
+  if (!(await me())) return null;
+  return (await listHostWaitlist(serverDb())).map((r) => hostWaitlistView(r, day));
 }
