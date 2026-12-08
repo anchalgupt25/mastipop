@@ -74,6 +74,9 @@ export const vendors = pgTable("vendors", {
   zelle: text("zelle"),
   /** Founding pro: no commission on parties booked before this local date. Set once, at approval. */
   foundingUntil: date("founding_until"),
+  /** Removed in /ops with job history: hidden everywhere, contact details wiped (src/ops/remove-pro.ts). */
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+  removedBy: text("removed_by"),
 });
 
 export const bookings = pgTable("bookings", {

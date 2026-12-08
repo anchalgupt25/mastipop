@@ -1,12 +1,14 @@
 // Where vendor photos and permit documents are kept: the private Supabase bucket "vendor-media", or a
 // local folder for development and end-to-end tests. Files are served only through the app, which
 // checks who is asking first (src/app/vendor/media).
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 
 export interface MediaStore {
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   get(path: string): Promise<Uint8Array | null>;
+  /** Deletes the files; a path that isn't there is fine. */
+  remove(paths: string[]): Promise<void>;
 }
 
 export const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"] as const;
@@ -26,6 +28,9 @@ export class MemoryMediaStore implements MediaStore {
   async get(path: string) {
     return this.files.get(safe(path)) ?? null;
   }
+  async remove(paths: string[]) {
+    for (const p of paths) this.files.delete(safe(p));
+  }
 }
 
 export class FileMediaStore implements MediaStore {
@@ -41,6 +46,9 @@ export class FileMediaStore implements MediaStore {
     } catch {
       return null;
     }
+  }
+  async remove(paths: string[]) {
+    for (const p of paths) await rm(join(this.root, safe(p)), { force: true });
   }
 }
 
@@ -68,6 +76,15 @@ export class SupabaseMediaStore implements MediaStore {
     if (res.status === 404 || res.status === 400) return null;
     if (!res.ok) throw new Error(`storage read failed (${res.status})`);
     return new Uint8Array(await res.arrayBuffer());
+  }
+  async remove(paths: string[]) {
+    if (!paths.length) return;
+    const res = await this.f(`${this.url}/storage/v1/object/${this.bucket}`, {
+      method: "DELETE",
+      headers: this.headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ prefixes: paths.map(safe) }),
+    });
+    if (!res.ok) throw new Error(`storage delete failed (${res.status})`);
   }
 }
 

@@ -1,5 +1,5 @@
 // Reading pros' price rows for the builder, and saving each version of a host's package.
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Database } from "@/db";
 import { packageSnapshots, vendorPackages, vendorServices, vendors } from "@/db/schema";
 import type { BakerPermit } from "@/money";
@@ -14,7 +14,7 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     .from(vendorPackages)
     .innerJoin(vendorServices, eq(vendorServices.id, vendorPackages.serviceId))
     .innerJoin(vendors, eq(vendors.id, vendorServices.vendorId))
-    .where(and(inArray(vendors.onboardingState, BOOKABLE), isNotNull(vendorPackages.confirmedAt), ...(opts.includeSample ? [] : [eq(vendors.sample, false)])));
+    .where(and(inArray(vendors.onboardingState, BOOKABLE), isNull(vendors.removedAt), isNotNull(vendorPackages.confirmedAt), ...(opts.includeSample ? [] : [eq(vendors.sample, false)])));
   return rows.map(({ v, s, p }) => ({
     vendorId: v.id,
     displayName: v.displayName ?? v.businessName ?? "A MastiPop Pro",

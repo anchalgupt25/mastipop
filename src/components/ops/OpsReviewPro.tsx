@@ -11,6 +11,7 @@ import {
   confirmPageAction,
   confirmPhoneAction,
   declineProAction,
+  removeProAction,
   reviewPro,
   type ReviewPage,
 } from "@/app/ops/actions";
@@ -44,6 +45,7 @@ export function OpsReviewPro() {
   );
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   const load = useCallback(
@@ -75,6 +77,16 @@ export function OpsReviewPro() {
       </p>
     );
   if (page === "signin") return <p className="plan-loading">Please sign in.</p>;
+  if (removed) {
+    return (
+      <div className="stack">
+        <p className="ops-ok" role="status">
+          {removed}
+        </p>
+        <Link href="/ops/review">Back to New pros</Link>
+      </div>
+    );
+  }
   if (page === null) {
     return (
       <div className="stack">
@@ -398,7 +410,79 @@ export function OpsReviewPro() {
                 : null
         }
       />
+      {p.removal && (
+        <Remove
+          name={p.name}
+          mode={p.removal}
+          busy={pending}
+          onRemove={() =>
+            start(async () => {
+              const r = await removeProAction(p.id);
+              if (!r.ok) {
+                setError(r.error);
+                return;
+              }
+              const what =
+                r.mode === "delete"
+                  ? `${p.name} is deleted.`
+                  : `${p.name} is removed. Their contact details, photos and chat are gone; their past jobs and payouts stay in the ledger.`;
+              setRemoved(
+                r.filesLeft
+                  ? `${what} ${r.filesLeft} photo files couldn't be deleted yet; there's a note in ops flags.`
+                  : what,
+              );
+            })
+          }
+        />
+      )}
     </div>
+  );
+}
+
+/** Remove a pro: a first tap opens the confirm, and the confirm button names the pro. */
+function Remove({
+  name,
+  mode,
+  busy,
+  onRemove,
+}: {
+  name: string;
+  mode: "delete" | "hide";
+  busy: boolean;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="plan-widget stack" aria-labelledby="remove-title">
+      <h2 id="remove-title" className="ops-option-name">
+        Remove this pro
+      </h2>
+      <p className="fine">
+        For test sign-ups, a pro who asked to leave, or a sign-up you won&apos;t
+        work with.
+      </p>
+      {!open ? (
+        <button type="button" className="chip" disabled={busy} onClick={() => setOpen(true)}>
+          Remove {name}…
+        </button>
+      ) : (
+        <>
+          <p role="alert">
+            {mode === "delete"
+              ? `${name} has no jobs yet, so everything about them is deleted for good: profile, photos, prices, chat and sign-ins. This can't be undone. They can sign up again with the same number later.`
+              : `${name} has past jobs, so those jobs and payouts stay in the ledger. Their phone, email, Zelle, photos, chat and sign-ins are deleted, and they disappear from every board. This can't be undone.`}
+          </p>
+          <div className="chips">
+            <button type="button" className="primary" disabled={busy} onClick={onRemove}>
+              {mode === "delete" ? `Delete ${name}` : `Remove ${name}`}
+            </button>
+            <button type="button" className="chip" disabled={busy} onClick={() => setOpen(false)}>
+              Keep them
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
