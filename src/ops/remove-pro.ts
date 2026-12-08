@@ -8,7 +8,7 @@
 //
 // Either way they leave the boards and the package builder, can't sign in, and their phone or email
 // can sign up again. The ops audit log records who did it, never their contact details.
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/db";
 import {
   authDevices,
@@ -78,7 +78,9 @@ export async function removalPreview(db: Database, vendorId: string): Promise<Pr
   return { ok: true, name: nameOf(v), business: v.business, mode: (await hasHistory(db, v.id)) ? "hide" : "delete" };
 }
 
-export async function removePro(deps: RemoveDeps, input: { vendorId: string; actor: string }): Promise<RemoveResult> {
+/** `onlyIf`: an extra condition on the vendors row, checked under the lock (clearing blank drafts uses it).
+ *  `quiet`: no audit row per pro, for a batch that writes its own. */
+export async function removePro(deps: RemoveDeps, input: { vendorId: string; actor: string; onlyIf?: SQL; quiet?: boolean }): Promise<RemoveResult> {
   const vendorId = String(input.vendorId);
   const outcome = await deps.db.transaction(async (tx) => {
     // Lock the row so two removals (or a removal and a sign-in) can't interleave.
@@ -87,6 +89,10 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
     const v = await find(tx, vendorId);
     const no = refusal(v);
     if (no || !v) return { ok: false as const, reason: no ?? "That pro isn't here." };
+    if (input.onlyIf) {
+      const [still] = await tx.select({ id: vendors.id }).from(vendors).where(and(eq(vendors.id, v.id), input.onlyIf));
+      if (!still) return { ok: false as const, reason: "This pro has changed since. Please look again." };
+    }
     const mode: RemovalMode = (await hasHistory(tx, v.id)) ? "hide" : "delete";
 
     const files = [
@@ -144,7 +150,7 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
         .where(and(eq(vendors.id, v.id), isNull(vendors.removedAt)));
     }
 
-    await tx.insert(opsAudit).values({
+    if (!input.quiet) await tx.insert(opsAudit).values({
       actor: input.actor,
       action: mode === "delete" ? "pro_deleted" : "pro_hidden",
       entity: "vendor",

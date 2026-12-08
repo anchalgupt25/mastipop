@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { reviewBoard, type BoardRow } from "@/app/ops/actions";
+import { clearBlankDraftsAction, reviewBoard, type Board, type BoardRow } from "@/app/ops/actions";
 
 export const STATE_WORDS: Record<string, string> = {
   STARTED: "Signing up",
@@ -28,19 +28,49 @@ const GROUPS: { title: string; empty: string; pick: (r: BoardRow) => boolean }[]
 ];
 
 export function OpsReviewBoard() {
-  const [rows, setRows] = useState<BoardRow[] | null | undefined>(undefined);
-  const [, start] = useTransition();
+  const [board, setBoard] = useState<Board | null | undefined>(undefined);
+  const [cleared, setCleared] = useState<number | null>(null);
+  const [busy, start] = useTransition();
   const router = useRouter();
-  useEffect(() => start(async () => setRows(await reviewBoard())), []);
+  useEffect(() => start(async () => setBoard(await reviewBoard())), []);
   useEffect(() => {
-    if (rows === null) router.replace("/ops/signin");
-  }, [rows, router]);
-  if (rows === undefined) return <p className="plan-loading" role="status">Loading…</p>;
-  if (rows === null) return <p className="plan-loading">Please sign in.</p>;
+    if (board === null) router.replace("/ops/signin");
+  }, [board, router]);
+  if (board === undefined) return <p className="plan-loading" role="status">Loading…</p>;
+  if (board === null) return <p className="plan-loading">Please sign in.</p>;
+  const { rows, blank } = board;
+  const clear = () =>
+    start(async () => {
+      const r = await clearBlankDraftsAction();
+      setCleared(r.removed);
+      setBoard(await reviewBoard());
+    });
 
   return (
     <div className="stack">
       <h1 className="ops-title">New pros ({rows.length})</h1>
+      {(blank.total > 0 || cleared !== null) && (
+        <div className="stack" aria-label="Blank sign-ups">
+          {blank.total > 0 && (
+            <p className="fine">
+              Not shown: {blank.total} {blank.total === 1 ? "visit" : "visits"} to the pro page where nobody answered Mia yet.
+              {blank.clearable < blank.total && " Ones from the last day stay, in case they're still on the page."}
+            </p>
+          )}
+          {blank.clearable > 0 && (
+            <div className="chips">
+              <button type="button" className="chip" disabled={busy} onClick={clear}>
+                Clear {blank.clearable} older than a day
+              </button>
+            </div>
+          )}
+          {cleared !== null && (
+            <p role="status" className="fine">
+              Cleared {cleared} blank {cleared === 1 ? "sign-up" : "sign-ups"}.
+            </p>
+          )}
+        </div>
+      )}
       {GROUPS.map((g) => {
         const list = rows.filter(g.pick);
         return (

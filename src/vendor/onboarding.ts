@@ -14,7 +14,7 @@ import type { Clock } from "@/time";
 import { categoryOf, SPECIALTIES } from "./categories";
 import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
 import { inLaunchArea } from "./launch-area";
-import { loadProfile } from "./load";
+import { blankProfile, loadProfile } from "./load";
 import { PHOTO_TYPES, sniffType, type MediaStore } from "./media";
 import { missingBeforeSubmit, MISSING_LABELS, nextMissingLabel } from "./p0";
 import { tagPhoto } from "./photo-tag";
@@ -50,7 +50,14 @@ export async function getOnboarding(deps: Pick<OnboardingDeps, "db" | "config">,
   return { profile, step: nextVendorStep(profile, deps.config), nextMissing: nextMissingLabel(profile, deps.config) };
 }
 
-/** A new vendor draft (STARTED), with its one reminder timer. */
+/** The first screen of /pro before anything is saved: no record yet, so a visit alone (a new browser,
+ *  a link preview, a crawler) leaves nothing behind. The record starts at the first answer. */
+export function blankOnboarding(config: Config): OnboardingState {
+  const profile = blankProfile();
+  return { profile, step: nextVendorStep(profile, config), nextMissing: nextMissingLabel(profile, config) };
+}
+
+/** A new vendor draft (STARTED), with its one reminder timer. Made at the first answer or code. */
 export async function createVendor(deps: OnboardingDeps, init: { phone?: string } = {}): Promise<string> {
   const now = deps.clock.now();
   const [v] = await deps.db

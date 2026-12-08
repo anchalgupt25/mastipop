@@ -6,7 +6,7 @@
 | Screen | Shows | Actions |
 |---|---|---|
 | Today | promises at risk, photo checks waiting, payouts due, flags | jump to item |
-| Vendor approvals (**New pros**, `/ops/review`, built Dec 3) | every pro who signed up in the app: sign-up date, sent-for-review date, status, WhatsApp or text; grouped Waiting for you · Asked for more · Still signing up · Approved · Declined. One pro: contact details, shared page, photos and documents (open to reverse-search), story, areas, prices, Mia's report, the message thread | Page is theirs · Ask for more (pick a ready-made message from `config/pro-review-presets.json`, or write your own; to the pro by their channel plus email; they answer in the app, which puts them back in review) · Approve · Decline (with an optional note) · Remove this pro (Dec 7: delete if no jobs yet, else hide and wipe contact details; the confirm names the pro) |
+| Vendor approvals (**New pros**, `/ops/review`, built Dec 3) | every pro who signed up in the app: sign-up date, sent-for-review date, status, WhatsApp or text; grouped Waiting for you · Asked for more · Still signing up · Approved · Declined. Visits nobody answered (blank drafts) aren't listed; a line gives their count, with **Clear N older than a day** (Dec 8). One pro: contact details, shared page, photos and documents (open to reverse-search), story, areas, prices, Mia's report, the message thread | Page is theirs · Ask for more (pick a ready-made message from `config/pro-review-presets.json`, or write your own; to the pro by their channel plus email; they answer in the app, which puts them back in review) · Approve · Decline (with an optional note) · Remove this pro (Dec 7: delete if no jobs yet, else hide and wipe contact details; the confirm names the pro) |
 | Package approvals | held package as the host sees it, plus vendor cost, commission, fee, ranked vendors per category | Approve and send asks · Edit · Reject with note |
 | Inbox | unclassified free text, photo-check rounds past 24 h, change requests | Reply as Mia (reviewed) · Tap outcome |
 | Booking timeline | every transition, message, approval and model call, in order | Override (through `transition()`, reason required) |
@@ -55,6 +55,7 @@ One row per intake: host name or "Anonymous", source, furthest stage, last activ
 **Privacy:** events never carry a child's name, the address or free text beyond the 20 masked messages above; anonymous sessions are kept for 90 days, then deleted unless an email was added.
 
 ## Acceptance criteria
+- Blank drafts: opening /pro saves nothing, so no row appears until the first answer; older blank drafts (STARTED, no name, phone or email, nothing typed to Mia) are hidden from the board, and Clear removes those older than a day.
 - Remove a pro: with no jobs, offers or photo checks, the pro and everything about them is deleted, photos included; with any, they're hidden, contact details, photos, chat and sign-ins are deleted, and jobs, payouts and the state log stay. Either way they leave the board and the package builder, their sign-ins stop working, the same phone can sign up again, and `ops_audit` records the founder.
 - Every action writes an `approvals` or `transitions` row with the founder as actor.
 - An override can't skip the transition table unless "force" is ticked and a reason is given; both are logged.
