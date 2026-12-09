@@ -1,10 +1,10 @@
 // Vendor onboarding on the server (flow 05): every answer is checked and saved here, the next question
 // is worked out by code, and state changes go through transition(). Mia and the screens both call in.
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
-import { opsFlags, portfolioItems, prevettingReports, vendorDocuments, vendorPackages, vendorServices, vendorSources, vendors } from "@/db/schema";
+import { opsFlags, portfolioItems, prevettingReports, vendorDocuments, vendorPackages, vendorReviewNotes, vendorServices, vendorSources, vendors } from "@/db/schema";
 import { logFunnel } from "@/intake/funnel";
 import { scheduleJob } from "@/jobs";
 import type { ModelLog, ModelProvider } from "@/mia";
@@ -16,6 +16,7 @@ import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fi
 import { inLaunchArea } from "./launch-area";
 import { blankProfile, loadProfile } from "./load";
 import { PHOTO_TYPES, sniffType, type MediaStore } from "./media";
+import { canEditPhotos, isInReview, isLive, LIVE_ADD_NOTE, photoShortfallNote } from "./photo-rules";
 import { missingBeforeSubmit, MISSING_LABELS, nextMissingLabel } from "./p0";
 import { tagPhoto } from "./photo-tag";
 import { runPrevetting, type PrevettingReport } from "./prevetting";
@@ -39,7 +40,7 @@ export interface OnboardingState {
   nextMissing: string | null;
 }
 
-export type SaveResult = ({ ok: true } | { ok: false; reason: string }) & OnboardingState;
+export type SaveResult = ({ ok: true; notice?: string } | { ok: false; reason: string }) & OnboardingState;
 
 const mb = (cfg: Config) => Math.floor(cfg.vendor_onboarding.photo_max_bytes / 1_000_000);
 const EDITABLE = ["STARTED", "PROFILE_DRAFT", "TERMS_ACCEPTED", "NEEDS_INFO"];
@@ -475,6 +476,8 @@ export async function removePackage(deps: OnboardingDeps, vendorId: string, pack
 export async function addPhoto(deps: OnboardingDeps, vendorId: string, input: { bytes: Uint8Array; ownWork: boolean }): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (!deps.media) throw new Error("no media store");
+  const who = await photoState(deps, vendorId);
+  if (!who.canEdit) return after(deps, vendorId, before, { ok: false, reason: PHOTOS_LOCKED });
   if (!input.ownWork) return after(deps, vendorId, before, { ok: false, reason: "Please tick that these are your own work and OK to show clients." });
   if (input.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That photo is too big. Please try one under ${mb(deps.config)} MB.` });
   const type = sniffType(input.bytes);
@@ -495,18 +498,55 @@ export async function addPhoto(deps: OnboardingDeps, vendorId: string, input: { 
     source: "upload",
     tags: tag ? { setup: tag.setup, kind: tag.place } : null,
     confirmedOwnWorkAt: now,
+    // Live pros: a new photo waits for the founder's check before clients see it.
+    needsCheckAt: isLive(who.state) ? now : null,
   });
   await ensureDraft(deps, vendorId);
-  return after(deps, vendorId, before);
+  await notePhotoChange(deps, vendorId, who.state);
+  const r = await after(deps, vendorId, before);
+  return isLive(who.state) ? { ...r, ok: true, notice: LIVE_ADD_NOTE } : r;
 }
 
+const PHOTOS_LOCKED = "Your photos can't be changed right now. Write to the team if something needs fixing.";
+
+async function photoState(deps: OnboardingDeps, vendorId: string) {
+  const [v] = await deps.db.select({ state: vendors.onboardingState, removedAt: vendors.removedAt }).from(vendors).where(eq(vendors.id, vendorId));
+  return { state: v?.state ?? "", canEdit: !!v && canEditPhotos(v.state, !!v.removedAt) };
+}
+
+/** Sent for review or live: one "I updated my photos" line in the founder's thread per hour of changes. */
+async function notePhotoChange(deps: OnboardingDeps, vendorId: string, state: string) {
+  if (!isInReview(state) && !isLive(state)) return;
+  const now = deps.clock.now();
+  const body = isLive(state) ? "I updated my photos. Any new ones are waiting for your check." : "I updated my photos.";
+  const [last] = await deps.db
+    .select({ id: vendorReviewNotes.id, kind: vendorReviewNotes.kind, author: vendorReviewNotes.author, at: vendorReviewNotes.createdAt })
+    .from(vendorReviewNotes)
+    .where(eq(vendorReviewNotes.vendorId, vendorId))
+    .orderBy(desc(vendorReviewNotes.createdAt))
+    .limit(1);
+  if (last && last.kind === "photos" && last.author === "pro" && now.getTime() - last.at.getTime() < 3_600_000) {
+    await deps.db.update(vendorReviewNotes).set({ createdAt: now, body }).where(eq(vendorReviewNotes.id, last.id));
+    return;
+  }
+  await deps.db.insert(vendorReviewNotes).values({ vendorId, author: "pro", kind: "photos", body, createdAt: now });
+}
+
+/** Removing deletes the row and the file. Allowed under the minimum, with a plain note; submitting waits (P0). */
 export async function removePhoto(deps: OnboardingDeps, vendorId: string, photoId: string): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
-  await deps.db
-    .update(portfolioItems)
-    .set({ removedAt: deps.clock.now() })
-    .where(and(eq(portfolioItems.id, photoId), eq(portfolioItems.vendorId, vendorId), isNull(portfolioItems.removedAt)));
-  return after(deps, vendorId, before);
+  const who = await photoState(deps, vendorId);
+  if (!who.canEdit) return after(deps, vendorId, before, { ok: false, reason: PHOTOS_LOCKED });
+  const [gone] = await deps.db
+    .delete(portfolioItems)
+    .where(and(eq(portfolioItems.id, photoId), eq(portfolioItems.vendorId, vendorId)))
+    .returning({ path: portfolioItems.storagePath });
+  if (!gone) return after(deps, vendorId, before, { ok: false, reason: "I couldn't find that photo. It may already be removed." });
+  if (deps.media) await deps.media.remove([gone.path]);
+  await notePhotoChange(deps, vendorId, who.state);
+  const r = await after(deps, vendorId, before);
+  const notice = photoShortfallNote({ state: who.state, count: r.profile.photos.length, hasLink: r.profile.hasLink }, deps.config);
+  return notice ? { ...r, ok: true, notice } : r;
 }
 
 export async function addDocument(deps: OnboardingDeps, vendorId: string, input: { kind: DocumentKind; bytes: Uint8Array }): Promise<SaveResult> {

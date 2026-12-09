@@ -122,6 +122,8 @@ export type ReviewDetail = {
   bakerPermit: string | null;
   prices: { area: string; name: string; price: string; confirmed: boolean }[];
   photoIds: string[];
+  /** Added after approval, waiting for the founder's check before clients see them. */
+  photosToCheck: string[];
   documents: { id: string; kind: string }[];
   sources: { id: string; kind: string; url: string | null; ownerChecked: boolean; ownerCheckedBy: string | null }[];
   report: { overall: string; at: Date; checks: { name: string; result: string; evidence: string }[] } | null;
@@ -136,7 +138,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
   const sources = await db.select().from(vendorSources).where(eq(vendorSources.vendorId, vendorId)).orderBy(asc(vendorSources.createdAt));
   const docs = await db.select({ id: vendorDocuments.id, kind: vendorDocuments.kind }).from(vendorDocuments).where(eq(vendorDocuments.vendorId, vendorId)).orderBy(asc(vendorDocuments.createdAt));
   const photos = await db
-    .select({ id: portfolioItems.id })
+    .select({ id: portfolioItems.id, needsCheckAt: portfolioItems.needsCheckAt })
     .from(portfolioItems)
     .where(and(eq(portfolioItems.vendorId, vendorId), isNull(portfolioItems.removedAt)))
     .orderBy(asc(portfolioItems.createdAt));
@@ -166,6 +168,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     bakerPermit: v.bakerPermit,
     prices: p.packages.map((k) => ({ area: categoryLabel(k.category), name: k.name, price: describePrice(k, k.category), confirmed: k.confirmed })),
     photoIds: photos.map((ph) => ph.id),
+    photosToCheck: photos.filter((ph) => ph.needsCheckAt).map((ph) => ph.id),
     documents: docs,
     sources: sources
       .filter((s) => ["instagram", "facebook", "website"].includes(s.kind))
@@ -269,6 +272,16 @@ export async function approvePro(deps: ReviewDeps, input: { vendorId: string; ac
   const sentVia = await tellPro(deps, input.vendorId, "pro_approved", [said, note].filter(Boolean).join(" ") || null);
   await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: "approved", body: note ?? "Approved", sentVia, createdAt: deps.clock.now() });
   return { ok: true };
+}
+
+/** A photo a live pro added: the founder looked and it's their own work, so clients may see it. */
+export async function photoLooksFine(deps: ReviewDeps, input: { vendorId: string; photoId: string; actor: string }): Promise<Result> {
+  const r = await deps.db
+    .update(portfolioItems)
+    .set({ needsCheckAt: null })
+    .where(and(eq(portfolioItems.id, input.photoId), eq(portfolioItems.vendorId, input.vendorId), isNotNull(portfolioItems.needsCheckAt)))
+    .returning({ id: portfolioItems.id });
+  return r.length ? { ok: true } : { ok: false, reason: "That photo isn't waiting for a check." };
 }
 
 /**

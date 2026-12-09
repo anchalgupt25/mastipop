@@ -17,7 +17,7 @@ import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment
 import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
 import { blankDraftCount, clearBlankDrafts } from "@/ops/blank-drafts";
-import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
+import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, photoLooksFine, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { removalPreview, removePro, type RemovalMode } from "@/ops/remove-pro";
 import { vendorMedia } from "@/server/vendor-onboarding";
 import { systemClock } from "@/time";
@@ -337,6 +337,13 @@ export async function askProAction(vendorId: string, ask: { presetId?: string; t
 export async function approveProAction(vendorId: string, note: string): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
   const r = await approvePro(reviewDeps(), { vendorId: String(vendorId), actor, note: String(note ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** A photo a live pro added: the founder checked it, so clients may see it. */
+export async function photoLooksFineAction(vendorId: string, photoId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await photoLooksFine(reviewDeps(), { vendorId: String(vendorId), photoId: String(photoId), actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 

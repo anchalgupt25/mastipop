@@ -32,9 +32,17 @@
 .choice-group, .plan-widget .choice-group { display: grid; gap: 0; border: 0; margin: 4px 0 0; padding: 0; min-width: 0; }
 .choice-group legend, .plan-widget .choice-group legend { padding: 0; margin: 0 0 4px; font-weight: 600; font-size: 15px; }
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.photo-grid li { position: relative; }
+.photo-grid li { position: relative; display: grid; gap: 6px; align-content: start; }
 .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--line); }
-.photo-grid button { position: absolute; right: 4px; top: 4px; min-height: 32px; min-width: 32px; border-radius: 999px; border: 0; background: rgba(43, 26, 18, .8); color: #fff; font: inherit; font-size: 13px; padding: 0 10px; cursor: pointer; }
+/* Remove sits under each photo, full width, 44 px: easy to hit and hard to miss on a phone. */
+.photo-grid button { min-height: 44px; width: 100%; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; cursor: pointer; }
+.photo-grid button.secondary { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+.photo-grid button.danger { border: 0; background: var(--ink); color: #fff; }
+.photo-grid .badge { justify-self: start; font-size: 12px; }
+.photo-confirm { display: grid; gap: 6px; }
+.photo-confirm p { margin: 0; font-size: 14px; font-weight: 600; }
+.photos-open { min-height: 44px; justify-self: start; }
+.panel-title { margin: 0; font-size: 18px; }
 .pkg { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 6px; }
 .pkg-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .pkg-name { margin: 0; font-weight: 700; }

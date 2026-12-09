@@ -61,6 +61,37 @@ async function newCode(to: string, previous: string | null) {
   throw new Error("no new code sent");
 }
 
+/**
+ * Flow 05 "Your photos" after submitting (founder 2026-12-08): remove one (asked first, 44 px buttons),
+ * add a new one back, and the founder's thread notes the change.
+ */
+async function photosAfterSubmit(page: Page, phone: string) {
+  await page.getByRole("button", { name: /Your photos \(3\)/ }).click();
+  const panel = page.getByRole("region", { name: "Your photos" });
+  const remove = panel.getByRole("button", { name: "Remove photo 2" });
+  const box = await remove.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  await remove.click();
+  await expect(panel.getByText("Remove this photo?")).toBeVisible();
+  const yes = panel.getByRole("button", { name: "Yes, remove" });
+  expect((await yes.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await yes.click();
+  await expect(panel.getByRole("img")).toHaveCount(2);
+  // Their Instagram page counts as proof of work, so two photos is fine here: no "too few" note.
+  await expect(page.getByText("That leaves 2 photos")).toHaveCount(0);
+  // Replace it: the own-work tick is still required for any new upload.
+  await expect(panel.getByRole("button", { name: "Add photos" })).toBeDisabled();
+  await panel.getByLabel(/own work/).check();
+  await panel.locator("#photo-files-manage").setInputFiles([{ name: "new.jpg", mimeType: "image/jpeg", buffer: jpeg(9) }]);
+  await expect(panel.getByRole("img")).toHaveCount(3);
+  await noSeriousA11y(page);
+  await panel.getByRole("button", { name: "Done with photos" }).click();
+  const files = await sql`select count(*)::int n from portfolio_items p join vendors v on v.id = p.vendor_id where v.phone = ${phone}`;
+  expect(files[0].n).toBe(3);
+  const notes = await sql`select n.kind from vendor_review_notes n join vendors v on v.id = n.vendor_id where v.phone = ${phone} and n.author = 'pro'`;
+  expect(notes.map((r) => r.kind)).toEqual(["photos"]);
+}
+
 async function noSeriousA11y(page: Page) {
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
@@ -214,6 +245,16 @@ test("a decorator completes the profile by chat alone and submits for review", a
     .locator("#photo-files")
     .setInputFiles([1, 2, 3].map((i) => ({ name: `work${i}.jpg`, mimeType: "image/jpeg", buffer: jpeg(i) })));
 
+  // Past the photo step, "Your photos" is one tap away. Remove asks first; Keep it changes nothing.
+  await expect(widget(page).getByLabel("What the setup is")).toBeVisible();
+  await page.getByRole("button", { name: /Your photos \(3\)/ }).click();
+  const panel = page.getByRole("region", { name: "Your photos" });
+  await panel.getByRole("button", { name: "Remove photo 1" }).click();
+  await expect(panel.getByText("Remove this photo?")).toBeVisible();
+  await panel.getByRole("button", { name: "Keep it" }).click();
+  await expect(panel.getByRole("img")).toHaveCount(3);
+  await panel.getByRole("button", { name: "Done with photos" }).click();
+
   // Prices: two decor setups at one price each, confirmed by tap.
   for (const [name, price] of [["Classic garland", "320"], ["Garden arch", "380"]]) {
     await widget(page).getByLabel("What the setup is").fill(name);
@@ -256,6 +297,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await expect(widget(page).getByText(/looking at your profile now/)).toBeVisible();
   await expect(page.locator(".vsteps")).toContainText("Profile sent");
   await expect(page.locator(".vsteps-bar li.done")).toHaveCount(5);
+  await photosAfterSubmit(page, phone);
 
   // Signing in again later, on another phone: straight back to "with the MastiPop team", no repeat questions.
   const again = await (await page.context().browser()!.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
