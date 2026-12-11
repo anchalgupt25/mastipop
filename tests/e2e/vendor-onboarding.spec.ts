@@ -214,6 +214,8 @@ test("activities: ages for each one, right after picking them; a range can't sta
   }
   await noSeriousA11y(page);
   await widget(page).getByRole("button", { name: "Save ages" }).click();
+  // Said back in the chat as their own line; Mia reads the same words from their draft.
+  await expect(page.locator(".bubble.me").last()).toContainText("Slime making: safe from 4, best for 5 to 9.");
 
   // Next activity; skipping is fine and says why ages help.
   await expect(widget(page).getByRole("heading", { name: /Magic shows/ })).toBeVisible();
@@ -226,11 +228,11 @@ test("activities: ages for each one, right after picking them; a range can't sta
 
   // Later: Activity ages, to see and change them (like photos).
   await page.getByRole("button", { name: /Activity ages \(2\)/ }).click();
-  await expect(page.getByText("Safe from 4. Best for 5 to 9.")).toBeVisible();
+  await expect(page.getByText("Safe from 4. Best for 5 to 9.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Add ages for Magic shows" }).click();
   await page.getByRole("group", { name: "Youngest age it's safe for" }).getByRole("button", { name: "3", exact: true }).click();
   await page.getByRole("button", { name: "Save ages for magic shows" }).click();
-  await expect(page.getByText("Safe from 3. Best for 3 to 7.")).toBeVisible();
+  await expect(page.getByText("Safe from 3. Best for 3 to 7.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Done with ages" }).click();
   const [s2] = await sql`select s.activity_ages from vendor_services s join vendors v on v.id = s.vendor_id where v.sheet_id is null and s.category = 'activity' order by v.created_at desc limit 1`;
   expect(s2.activity_ages.magic).toEqual({ safe_min: 3, best_min: 3, best_max: 7 });

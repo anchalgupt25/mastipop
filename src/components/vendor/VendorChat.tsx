@@ -535,7 +535,7 @@ function ActivityAgesStep({ view, busy, run }: WidgetProps) {
         initial={item.ages}
         busy={busy}
         saveText="Save ages"
-        onSave={(a) => run(() => saveActivityAgesAction(key, a, `${item.label}: ${describeAges(a).toLowerCase()}`))}
+        onSave={(a) => run(() => saveActivityAgesAction(key, a, `${item.label}: ${describeAges(a).replace("Safe", "safe").replace(". Best", ", best")}`))}
       />
       <button type="button" className="linkish" disabled={busy} onClick={() => run(() => saveActivityAgesAction(key, null, `I'll add ages for ${item.label.toLowerCase()} later.`))}>
         Skip this one for now
