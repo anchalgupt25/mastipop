@@ -26,6 +26,12 @@ export interface Offer {
   specialties: string[];
   maxKids: number | null;
   leadTimeDays: number | null;
+  /** Founder's level for this pro in this category; null = not set (ranks with standard). */
+  level?: ProLevel | null;
+  /** Founder's tags for this pro in this category, "type:word". Only style and best_for count here. */
+  tags?: string[];
+  /** When this pro was last given a job (ISO), for rotation; null = never. */
+  lastOfferedAt?: string | null;
   pkg: {
     id: string;
     name: string;
@@ -45,6 +51,36 @@ export interface BuildContext {
   /** YYYY-MM-DD in America/Los_Angeles. */
   today: string;
   config: Config;
+  /** Pros already taken at an overlapping time on the party date (§1.4 rule 8). */
+  busyVendorIds?: ReadonlySet<string>;
+}
+
+/** Founder levels, best first (decisions 2026-12-10). Unset ranks with standard. */
+export const PRO_LEVELS = ["premium", "standard", "budget", "trial"] as const;
+export type ProLevel = (typeof PRO_LEVELS)[number];
+const levelRank = (l: ProLevel | null | undefined) => (l ? PRO_LEVELS.length - PRO_LEVELS.indexOf(l) : PRO_LEVELS.length - 1);
+
+/** The words a pro's style and best-for tags are matched against: the theme, ideas and who the party is for. */
+export function briefStyleWords(b: Brief): string {
+  const bits = [b.theme, b.ideas?.text, ...(b.loves ?? [])];
+  if (b.occasion === "baby_shower") bits.push("baby shower");
+  const age = b.child?.age_turning;
+  if (age === 1) bits.push("1st birthday", "first birthday");
+  if (age && age <= 4) bits.push("toddlers");
+  if (age && age >= 6) bits.push("big kids");
+  if ((b.kids ?? 0) >= 25) bits.push("large parties");
+  return bits.filter(Boolean).join(" · ").toLowerCase();
+}
+
+/** How many of a pro's style and best-for tags match this party (§1.4 rule 5, step 2). */
+export function styleMatch(tags: readonly string[] | undefined, words: string): number {
+  let n = 0;
+  for (const t of tags ?? []) {
+    const [type, ...rest] = t.split(":");
+    const word = rest.join(":").trim().toLowerCase();
+    if ((type === "style" || type === "best_for") && word && words.includes(word)) n++;
+  }
+  return n;
 }
 
 /** A priced choice for one area. The chosen one is a line; the others are offered as options. */
@@ -69,6 +105,10 @@ export interface PricedOption {
   mustHave: boolean;
   /** How well it matches what the host asked for (activities: their ranking). Higher is better. */
   fit: number;
+  /** Founder tie-breaks (§1.4 rule 5): style tags matched, level rank (higher better), last job given. */
+  style?: number;
+  levelRank?: number;
+  lastOfferedAt?: string | null;
 }
 
 export type LeftOut =
@@ -143,15 +183,29 @@ function travelFee(o: Offer, venueCity: string | null): number {
   return r.fee_outside_cents ?? 0;
 }
 
-/** Price one offer for this party, or null if it isn't eligible (§1.4 rule 8, §1.1 quote guard). */
-function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity: string | null, why: string[], mustHave: boolean, fit: number): PricedOption | null {
+/** Why an offer can't go in this party's package (§1.4 rule 8), in the founder's words. Empty = eligible. */
+export function blockers(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity: string | null): string[] {
+  const studio = atStudio(area);
+  const kids = studio ? (b.glam?.wanted ? b.glam.people : 1) : (b.kids ?? 0);
+  const out: string[] = [];
+  if (!studio && !servesVenue(o, venueCity)) out.push(`Doesn't serve ${venueCity ?? b.zip ?? "the venue"}`);
+  if (ctx.busyVendorIds?.has(o.vendorId)) out.push("Busy that day");
+  if (!studio && o.maxKids !== null && kids > o.maxKids) out.push(`Up to ${o.maxKids} kids`);
+  const lead = Math.max(o.leadTimeDays ?? 0, o.pkg.leadTimeDays ?? 0);
+  if (b.date && lead > daysBetween(ctx.today, b.date)) out.push(`Needs ${lead} days' notice`);
+  return out;
+}
+
+/**
+ * Price one offer for this party, or null if it isn't eligible (§1.4 rule 8, §1.1 quote guard).
+ * `force` (founder's pick in /ops) prices it anyway past the soft checks; the quote guard and the
+ * baker permit rule are never skipped (hard rule 11).
+ */
+export function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity: string | null, why: string[], mustHave: boolean, fit: number, force = false): PricedOption | null {
   const studio = atStudio(area);
   // Makeup and hair are per person (the glam count), at the pro's place: no venue reach, no travel fee.
   const kids = studio ? (b.glam?.wanted ? b.glam.people : 1) : (b.kids ?? 0);
-  if (!studio && !servesVenue(o, venueCity)) return null;
-  if (!studio && o.maxKids !== null && kids > o.maxKids) return null;
-  const lead = Math.max(o.leadTimeDays ?? 0, o.pkg.leadTimeDays ?? 0);
-  if (b.date && lead > daysBetween(ctx.today, b.date)) return null;
+  if (!force && blockers(o, area, b, ctx, venueCity).length) return null;
   const input: PackageInput = { ...o.pkg };
   if (quoteAbovePublic(input)) return null;
   const fee = studio ? 0 : travelFee(o, venueCity);
@@ -177,6 +231,9 @@ function price(o: Offer, area: Category, b: Brief, ctx: BuildContext, venueCity:
     why,
     mustHave,
     fit,
+    style: styleMatch(o.tags, briefStyleWords(b)),
+    levelRank: levelRank(o.level),
+    lastOfferedAt: o.lastOfferedAt ?? null,
   };
 }
 
@@ -236,13 +293,34 @@ function optionsFor(area: Category, offers: Offer[], b: Brief, ctx: BuildContext
   return out.sort((x, y) => y.fit - x.fit || x.hostLineCents - y.hostLineCents);
 }
 
-/** The best option at or under the target: best fit first, then the most that fits the target. */
-function choose(options: PricedOption[], targetCents: number, area: Category, b: Brief): PricedOption {
+/**
+ * The pick for one area (§1.4 rule 5, decisions 2026-12-10): best fit with the host's asks; then only
+ * options within the area's target (or the cheapest if none are); then the founder's style tags; then
+ * the founder's level; then the fullest package; then rotation (least recently given a job first).
+ */
+export function choose(options: PricedOption[], targetCents: number, area: Category, b: Brief): PricedOption {
   const sameFit = bestFit(options);
   // Return gifts follow the host's own per-gift amount (§1.4 rule 10), not a budget share.
   if (area === "return_gifts" && b.return_gifts?.per_gift_budget_cents && b.kids) targetCents = b.return_gifts.per_gift_budget_cents * b.kids;
   const fitting = sameFit.filter((o) => o.hostLineCents <= targetCents);
-  return fitting.length ? fitting.reduce((a, o) => (o.hostLineCents > a.hostLineCents ? o : a)) : sameFit.reduce((a, o) => (o.hostLineCents < a.hostLineCents ? o : a));
+  if (!fitting.length) {
+    const cheapest = Math.min(...sameFit.map((o) => o.hostLineCents));
+    return pickBy(sameFit.filter((o) => o.hostLineCents === cheapest));
+  }
+  return pickBy(fitting);
+}
+
+const keepMax = (list: PricedOption[], f: (o: PricedOption) => number) => {
+  const top = Math.max(...list.map(f));
+  return list.filter((o) => f(o) === top);
+};
+
+function pickBy(list: PricedOption[]): PricedOption {
+  let l = keepMax(list, (o) => o.style ?? 0);
+  l = keepMax(l, (o) => o.levelRank ?? 0);
+  l = keepMax(l, (o) => o.hostLineCents);
+  // Rotation: never given a job first, then the longest ago; the package id keeps it repeatable.
+  return [...l].sort((x, y) => (x.lastOfferedAt ?? "").localeCompare(y.lastOfferedAt ?? "") || x.pkgId.localeCompare(y.pkgId))[0];
 }
 
 /** The options that match the host's wishes best (for activities, their highest-ranked pick a pro covers). */
@@ -308,7 +386,7 @@ export function buildPackage(b: Brief, offers: Offer[], ctx: BuildContext): Buil
   if (budget !== null && firm) {
     for (const a of [...chosenAreas].sort((x, y) => rating(b, x) - rating(b, y))) {
       if (totals(lines, ctx.config, budget).totalCents <= budget) break;
-      lines = lines.map((l) => (l.area === a ? bestFit(all.get(a)!).find((o) => o.hostLineCents === minOf(a))! : l));
+      lines = lines.map((l) => (l.area === a ? pickBy(bestFit(all.get(a)!).filter((o) => o.hostLineCents === minOf(a))) : l));
     }
   }
 
@@ -329,3 +407,50 @@ export function swapOption(p: BuiltPackage, area: Category, pkgId: string, cfg: 
   return { ...p, lines, options, ...totals(lines, cfg, p.budgetCents) };
 }
 
+
+/** One pro option the founder can pick for an area in /ops, with what stands in the way, if anything. */
+export interface Candidate {
+  option: PricedOption;
+  /** Mia would have picked from these (eligible and matches the host's asks). */
+  eligible: boolean;
+  /** Why not, in the founder's words: soft checks the founder may override. */
+  blockers: string[];
+}
+
+/**
+ * Every priced option for an area, eligible ones first, for the founder's assign or replace in /ops.
+ * Options failing the quote guard or the baker permit rule are left out: those are never overridden.
+ */
+export function candidatesFor(area: Category, offers: Offer[], b: Brief, ctx: BuildContext): Candidate[] {
+  const venueCity = cityForZip(b.zip);
+  const service = AREA_TO_SERVICE[area];
+  const eligible = optionsFor(area, offers, b, ctx, venueCity);
+  const seen = new Set(eligible.map((o) => o.pkgId));
+  const out: Candidate[] = eligible.map((option) => ({ option, eligible: true, blockers: [] }));
+  for (const o of offers) {
+    if (o.service !== service || seen.has(o.pkg.id)) continue;
+    const opt = price(o, area, b, ctx, venueCity, [], priorityOf(b, area)?.wish === "must_have", 0, true);
+    if (!opt) continue;
+    const why = blockers(o, area, b, ctx, venueCity);
+    out.push({ option: opt, eligible: false, blockers: why.length ? why : ["Doesn't match what the host asked for"] });
+  }
+  return out;
+}
+
+/** Put the founder's pick in for one area (replacing the line, or filling an area that had no pro). */
+export function setLine(p: BuiltPackage, option: PricedOption, cfg: Config): BuiltPackage {
+  const has = p.lines.some((l) => l.area === option.area);
+  const lines = has ? p.lines.map((l) => (l.area === option.area ? option : l)) : [...p.lines, option].sort((x, y) => AREA_ORDER.indexOf(x.area) - AREA_ORDER.indexOf(y.area));
+  const leftOut = p.leftOut.filter((l) => l.area !== option.area);
+  const options = { ...p.options, [option.area]: (p.options[option.area] ?? []).filter((o) => o.pkgId !== option.pkgId) };
+  return { ...p, lines, leftOut, options, ...totals(lines, cfg, p.budgetCents) };
+}
+
+/** Take an area out of the package; the host sees "We're finding you a …" (§1.4 rule 12). */
+export function clearLine(p: BuiltPackage, area: Category, cfg: Config): BuiltPackage {
+  const lines = p.lines.filter((l) => l.area !== area);
+  const leftOut: LeftOut[] = [...p.leftOut.filter((l) => l.area !== area), { area, reason: "no_pro" }];
+  const options = { ...p.options };
+  delete options[area];
+  return { ...p, lines, leftOut, options, ...totals(lines, cfg, p.budgetCents) };
+}

@@ -18,11 +18,12 @@ describe("the timer endpoint only runs for pg_cron's secret", () => {
 });
 
 describe("every timer kind has a handler", () => {
-  it("runs the pro sign-up reminder and the 48-hour hold", async () => {
+  it("runs the pro sign-up reminder, the 48-hour hold and the package review reminder", async () => {
     const { dueJobHandlers } = await import("@/server/jobs");
     const { REMINDER_JOB } = await import("@/vendor/reminder");
     const { HOLD_EXPIRY_JOB } = await import("@/server/booking");
+    const { REVIEW_REMINDER_JOB } = await import("@/server/package-review");
     const handlers = dueJobHandlers({} as Parameters<typeof dueJobHandlers>[0]);
-    expect(Object.keys(handlers).sort()).toEqual([HOLD_EXPIRY_JOB, REMINDER_JOB].sort());
+    expect(Object.keys(handlers).sort()).toEqual([HOLD_EXPIRY_JOB, REMINDER_JOB, REVIEW_REMINDER_JOB].sort());
   });
 });

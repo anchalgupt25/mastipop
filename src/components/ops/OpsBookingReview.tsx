@@ -1,0 +1,252 @@
+"use client";
+// One booking in /ops (decisions 2026-12-10): Mia's first pick per area, the founder's level and tags
+// for each pro, every other priced option with what stands in its way, assign / replace / remove with
+// a reason, and Approve to send the package to the parent. Every change is logged for Mia to learn.
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { approvePackageForHost, bookingReview, changeBookingPro } from "@/app/ops/actions";
+import { DECISION_REASONS as REASONS, LEVEL_LABEL, splitTag } from "@/ops/pro-tags";
+import type { ReviewArea, ReviewView } from "@/server/package-review";
+
+const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+
+const STATE_WORDS: Record<string, string> = {
+  PACKAGE_REVIEW: "Waiting for your review. The parent can't see it yet.",
+  PACKAGE_SHOWN: "With the parent. They haven't held their date yet.",
+  HELD: "Parent held their date: approve and ask the pros on Bookings.",
+  APPROVED: "Approved",
+  SOURCING: "Asking pros",
+  NEEDS_ATTENTION: "Needs attention",
+  CONFIRMED: "Pros confirmed: waiting for the parent to book",
+  BOOKED: "Booked",
+  EXPIRED: "Hold ended",
+};
+const JOB_WORDS: Record<string, string> = { SOURCING: "Asking the pro", HELD: "Pro said yes", BOOKED: "Booked", CANCELLED: "Cancelled" };
+const ACTION_WORDS: Record<string, string> = { approve: "Approved for the parent", assign: "Assigned", replace: "Replaced", remove: "Removed" };
+
+export function OpsBookingReview() {
+  const id = String(useParams<{ id: string }>().id ?? "");
+  const [view, setView] = useState<ReviewView | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const reload = () =>
+    start(async () => {
+      const v = await bookingReview(id);
+      if (v === "signin") router.replace("/ops/signin");
+      else setView(v);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(reload, [id]);
+
+  const act = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
+    start(async () => {
+      const r = await fn();
+      setError(r.ok ? null : (r.error ?? "That didn't work."));
+      const v = await bookingReview(id);
+      if (v !== "signin") setView(v);
+    });
+
+  if (view === undefined) return <p className="plan-loading" role="status">Loading…</p>;
+  if (view === null)
+    return (
+      <p>
+        No package for that booking yet. <Link href="/ops/bookings">Back to bookings</Link>
+      </p>
+    );
+
+  const b = view.brief;
+  const inReview = view.state === "PACKAGE_REVIEW";
+  return (
+    <div className="stack">
+      <Link className="linkish" href="/ops/bookings">
+        ← All bookings
+      </Link>
+      <h1 className="ops-title">Booking #{view.ref}</h1>
+      <p className="fine">
+        {b.occasion === "baby_shower" ? "Baby shower" : `Birthday${b.child?.age_turning ? `, turning ${b.child.age_turning}` : ""}`} · {b.date ?? "no date"} · {b.zip ?? ""} · {b.kids ?? "?"} kids
+        {b.theme ? ` · ${b.theme}` : ""} · budget {b.budget_cents ? `${money(b.budget_cents)}${b.budget_firm ? " (firm)" : ""}` : "not set"}
+        {view.hostEmail ? ` · ${view.hostEmail}` : ""}
+      </p>
+      <p role="status">
+        <strong>{STATE_WORDS[view.state] ?? view.state}</strong>
+        {inReview && view.reviewDueText ? ` Promised to the parent by ${view.reviewDueText}.` : ""}
+        {view.approvedText ? ` Approved ${view.approvedText}.` : ""}
+      </p>
+      {error && (
+        <p className="plan-error" role="alert">
+          {error}
+        </p>
+      )}
+      <section className="plan-widget stack" aria-labelledby="pros-title">
+        <div className="ops-bar">
+          <h2 id="pros-title" className="ops-title">
+            Pros
+          </h2>
+          <span className="fine">
+            Total {money(view.totalCents)}
+            {view.budgetCents ? ` of ${money(view.budgetCents)}` : ""}
+          </span>
+        </div>
+        {view.afterHold && <p className="fine">The parent has held their date: you can swap a pro for one at the same price or less.</p>}
+        {view.areas.map((a) => (
+          <AreaBlock key={a.area} a={a} view={view} busy={pending} onChange={(pkgId, reasons, why) => act(() => changeBookingPro({ bookingId: view.id, area: a.area, pkgId, version: view.snapshotVersion, reasons, note: why }))} />
+        ))}
+      </section>
+      {inReview && (
+        <section className="plan-widget stack" aria-labelledby="approve-title">
+          <h2 id="approve-title" className="ops-title">
+            Send to the parent
+          </h2>
+          <p className="fine">The parent gets an email with a link to their package. Areas with no pro show &quot;We&apos;re finding you one&quot;.</p>
+          <label className="fine" htmlFor="approve-note">
+            Note for Mia (optional): why this package works
+          </label>
+          <textarea id="approve-note" className="ops-inline" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+          <button type="button" className="primary" disabled={pending} onClick={() => act(() => approvePackageForHost(view.id, view.snapshotVersion, note))}>
+            Approve and send to the parent
+          </button>
+        </section>
+      )}
+      {view.decisions.length > 0 && (
+        <section className="plan-widget stack" aria-labelledby="hist-title">
+          <h2 id="hist-title" className="ops-title">
+            Your decisions
+          </h2>
+          <ul className="rv-history">
+            {view.decisions.map((d, i) => (
+              <li key={i} className="fine">
+                {d.at}: {ACTION_WORDS[d.action] ?? d.action}
+                {d.area ? ` ${d.area}` : ""}
+                {d.from ? ` from ${d.from}` : ""}
+                {d.to ? ` to ${d.to}` : ""}
+                {d.reasons.length ? ` (${d.reasons.join(", ")})` : ""}
+                {d.note ? `: "${d.note}"` : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Badges({ level, tags }: { level: string | null; tags: string[] }) {
+  return (
+    <span>
+      <span className="rv-badge">{level ? LEVEL_LABEL[level] : "No level"}</span>
+      {tags
+        .filter((t) => splitTag(t).type !== "price")
+        .slice(0, 6)
+        .map((t) => (
+          <span key={t} className={`rv-badge${splitTag(t).type === "note" ? " warn" : ""}`}>
+            {splitTag(t).word}
+          </span>
+        ))}
+    </span>
+  );
+}
+
+function AreaBlock({ a, view, busy, onChange }: { a: ReviewArea; view: ReviewView; busy: boolean; onChange: (pkgId: string | null, reasons: string[], note: string) => void }) {
+  const [open, setOpen] = useState(!a.current);
+  const [pick, setPick] = useState<string | null>(null);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [why, setWhy] = useState("");
+  const cur = a.current;
+  const changed = cur && a.miaPick && (a.miaPick.vendor !== cur.displayName || a.miaPick.name !== cur.name);
+  const others = a.candidates.filter((c) => c.option.pkgId !== cur?.pkgId);
+  const listId = `cands-${a.area}`;
+  return (
+    <div className="rv-area stack" data-area={a.area}>
+      <div className="rv-pick">
+        <h3 className="ops-option-name">{a.label}</h3>
+        <span className="fine">{a.jobState ? (JOB_WORDS[a.jobState] ?? a.jobState) : cur ? (changed ? "Your pick" : "Mia's pick") : "No pro yet"}</span>
+      </div>
+      {cur ? (
+        <div className="stack">
+          <p>
+            <strong>{cur.displayName}</strong>
+            {cur.sample && <span className="fine"> (sample)</span>}, {cur.name}: parent pays {money(cur.hostLineCents)}, pro gets {money(cur.vendorOfferCents)}
+            {cur.paidDirect ? " (paid to the baker directly)" : ""}
+          </p>
+          <Badges level={cur.level} tags={cur.tags} />
+          {cur.why.length > 0 && <p className="fine">Why: {cur.why.join(" · ")}</p>}
+          {changed && a.miaPick && (
+            <p className="fine">
+              Mia picked {a.miaPick.vendor}, {a.miaPick.name}.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="fine">No pro is assigned. The parent sees &quot;We&apos;re finding you one&quot; until you assign one.</p>
+      )}
+      {view.canChange && (
+        <button type="button" className="chip" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+          {open ? "Close" : cur ? "Change pro" : "Assign a pro"}
+        </button>
+      )}
+      {view.canChange && open && (
+        <div id={listId} className="stack">
+          {others.length === 0 && <p className="fine">No other pro has a price for this yet. Add one in Pros and prices.</p>}
+          <ul className="rv-cands">
+            {others.map((c) => {
+              const o = c.option;
+              const delta = cur ? o.hostLineCents - cur.hostLineCents : null;
+              const tooMuch = view.afterHold && delta !== null && delta > 0;
+              return (
+                <li key={o.pkgId} className="rv-cand" aria-current={pick === o.pkgId}>
+                  <div className="rv-pick">
+                    <span>
+                      <strong>{o.displayName}</strong>
+                      {o.sample && <span className="fine"> (sample)</span>}, {o.name}
+                    </span>
+                    <span>
+                      {money(o.hostLineCents)}
+                      {delta !== null && delta !== 0 ? <span className="fine"> ({delta > 0 ? `${money(delta)} more` : `${money(-delta)} less`})</span> : null}
+                    </span>
+                  </div>
+                  <Badges level={c.level} tags={c.tags} />
+                  {c.eligible ? <span className="fine">Fits the party{o.why.length ? `: ${o.why.join(" · ")}` : ""}</span> : <span className="fine">Heads up: {c.blockers.join(" · ")}</span>}
+                  <button type="button" className="chip" disabled={busy || tooMuch} aria-pressed={pick === o.pkgId} onClick={() => setPick(pick === o.pkgId ? null : o.pkgId)}>
+                    {tooMuch ? "Costs more than the parent agreed" : pick === o.pkgId ? "Selected" : "Choose"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {(pick || (cur && !view.afterHold)) && (
+            <fieldset className="stack">
+              <legend className="fine">Why? This teaches Mia how you pick.</legend>
+              <div className="chips">
+                {REASONS.map((r) => (
+                  <button key={r} type="button" className="chip" aria-pressed={reasons.includes(r)} onClick={() => setReasons(reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r])}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <label className="sr-only" htmlFor={`why-${a.area}`}>
+                Anything else about this choice
+              </label>
+              <input id={`why-${a.area}`} className="ops-inline" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Anything else (optional)" maxLength={500} />
+              <div className="chips">
+                {pick && (
+                  <button type="button" className="primary" disabled={busy} onClick={() => onChange(pick, reasons, why)}>
+                    Use this pro
+                  </button>
+                )}
+                {cur && !view.afterHold && !pick && (
+                  <button type="button" className="chip" disabled={busy} onClick={() => onChange(null, reasons, why)}>
+                    Remove {a.label.toLowerCase()} from the package
+                  </button>
+                )}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

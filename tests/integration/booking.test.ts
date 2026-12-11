@@ -3,14 +3,17 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { MemoryOutbox, createSenders } from "@/adapters";
-import { config } from "@/config";
+import { config as baseConfig } from "@/config";
+
+// These cover the package as the parent sees it; the founder review step has its own tests (package-review.test.ts).
+const config = { ...baseConfig, package_review: { ...baseConfig.package_review, enabled: false } };
 import { bookings, hosts, intakeSessions, jobs, payments, scheduledJobs, transitions } from "@/db/schema";
 import type { Brief } from "@/intake/fields";
 import { processDueJobs } from "@/jobs";
 import { latestSnapshot } from "@/package/store";
 import { HOLD_EXPIRY_JOB, approvePackage, bakerToPay, book, bookingJobs, confirmPro, holdDate, holdExpiryHandler, hostPaidBaker, recordPayment } from "@/server/booking";
 import { chooseOption, openPackage } from "@/server/package";
-import { FakeClock } from "@/time";
+import { FakeClock, shiftDate } from "@/time";
 import { testDb } from "./db";
 
 const { db, close } = testDb();
@@ -25,11 +28,15 @@ function setup() {
 }
 
 // Fremont, with an eggless theme cake: the sample Class A home baker is the only fit.
-const brief = (venue: "booked" | "tentative"): Brief => ({
+// Each booking gets its own party date: a booked pro is busy that day for every other party (§1.4 rule 8).
+let nextDay = 0;
+const partyDate = () => shiftDate("2027-03-01", nextDay++);
+
+const brief = (venue: "booked" | "tentative", date: string): Brief => ({
   venue_status: venue,
   zip: "94538",
   occasion: "birthday",
-  date: "2027-02-20",
+  date,
   kids: 15,
   adults: 20,
   theme: "Jungle",
@@ -41,10 +48,11 @@ const brief = (venue: "booked" | "tentative"): Brief => ({
 });
 
 async function shownPackage(deps: ReturnType<typeof setup>["deps"], venue: "booked" | "tentative" = "booked") {
+  const date = partyDate();
   const [h] = await db.insert(hosts).values({ email: `host-${Math.random().toString(36).slice(2)}@example.com` }).returning({ id: hosts.id });
   const [b] = await db
     .insert(bookings)
-    .values({ brief: brief(venue), hostId: h.id, zip: "94538", partyDate: "2027-02-20", venueStatus: venue, intakeCompletedAt: new Date() })
+    .values({ brief: brief(venue, date), hostId: h.id, zip: "94538", partyDate: date, venueStatus: venue, intakeCompletedAt: new Date() })
     .returning({ id: bookings.id });
   const [s] = await db.insert(intakeSessions).values({ bookingId: b.id, hostId: h.id }).returning({ id: intakeSessions.id });
   const ids = { bookingId: b.id, sessionId: s.id, hostId: h.id };

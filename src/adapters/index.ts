@@ -73,7 +73,9 @@ function checkTestData(channel: Channel, to: string) {
 
 export type LiveEmail = (m: Omit<OutboundMessage, "mode" | "channel">) => Promise<void>;
 
-export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRules?: boolean; liveEmail?: LiveEmail }): Senders {
+export type LiveSms = (m: Omit<OutboundMessage, "mode" | "channel">) => Promise<void>;
+
+export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRules?: boolean; liveEmail?: LiveEmail; liveSms?: LiveSms }): Senders {
   if (opts.mode === "live" && !opts.liveEmail) {
     throw new Error("live email is not configured (RESEND_API_KEY and EMAIL_FROM)");
   }
@@ -100,8 +102,14 @@ export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRu
       await opts.liveEmail!(m);
       await opts.outbox.record({ ...m, channel: "email", mode: "live" });
     },
-    // Sign-in codes go through Twilio Verify (src/auth/verify.ts), not here.
-    sms: held("sms"),
+    // Sign-in codes go through Twilio Verify (src/auth/verify.ts), not here. Plain texts go live only
+    // once a registered Twilio sending number is set (TWILIO_SMS_FROM); until then they're held.
+    sms: opts.liveSms
+      ? async (m) => {
+          await opts.liveSms!(m);
+          await opts.outbox.record({ ...m, channel: "sms", mode: "live" });
+        }
+      : held("sms"),
     whatsapp: held("whatsapp"),
   };
 }
@@ -116,5 +124,21 @@ export function resendTransport(opts: { apiKey: string; from: string; replyTo?: 
       body: JSON.stringify({ from: opts.from, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), to: [m.to], subject: m.subject, text: m.body, ...(m.html ? { html: m.html } : {}), tags: [{ name: "template", value: m.template }] }),
     });
     if (!res.ok) throw new Error(`Resend rejected the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  };
+}
+
+/** Sends a text through Twilio's Messages API with an API key. Used only when SEND_MODE=live and TWILIO_SMS_FROM is set. */
+export function twilioSmsTransport(opts: { accountSid: string; apiKeySid: string; apiKeySecret: string; from: string; fetch?: typeof fetch }): LiveSms {
+  const doFetch = opts.fetch ?? fetch;
+  return async (m) => {
+    const body = new URLSearchParams({ To: m.to, Body: m.body.slice(0, 1500) });
+    if (opts.from.startsWith("MG")) body.set("MessagingServiceSid", opts.from);
+    else body.set("From", opts.from);
+    const res = await doFetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(opts.accountSid)}/Messages.json`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${Buffer.from(`${opts.apiKeySid}:${opts.apiKeySecret}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!res.ok) throw new Error(`Twilio rejected the text (${res.status}): ${(await res.text()).slice(0, 200)}`);
   };
 }

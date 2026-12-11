@@ -2,7 +2,10 @@
 // through transition(), and every change is a new snapshot version. Uses the seed's sample pros.
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { config } from "@/config";
+import { config as baseConfig } from "@/config";
+
+// These cover the package as the parent sees it; the founder review step has its own tests (package-review.test.ts).
+const config = { ...baseConfig, package_review: { ...baseConfig.package_review, enabled: false } };
 import { bookings, funnelEvents, intakeSessions, packageSnapshots, transitions } from "@/db/schema";
 import type { Brief } from "@/intake/fields";
 import { loadOffers } from "@/package/store";

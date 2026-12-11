@@ -331,5 +331,5 @@ export async function proDetail(db: Database, sheetId: string) {
   const options = all.options
     .filter((o) => o.sheetId === sheetId)
     .map((o) => ({ ...o, pkgId: pkgs.find((k) => k.service === o.service && k.name.toLowerCase() === o.name.toLowerCase())?.id ?? "" }));
-  return { pro, options, sample: v.sample, zelle: v.zelle };
+  return { pro, options, sample: v.sample, zelle: v.zelle, vendorId: v.id };
 }
