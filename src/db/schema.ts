@@ -596,6 +596,8 @@ export const rsvps = pgTable("rsvps", {
   source: text("source", { enum: ["link", "host_entered"] }).notNull().default("link"),
   editTokenHash: text("edit_token_hash").unique(),
   removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
 /** Every founder decision on a package, with what they saw, so Mia can learn the founder's picks. */
 export const packageDecisions = pgTable("package_decisions", {
   id: id(),
