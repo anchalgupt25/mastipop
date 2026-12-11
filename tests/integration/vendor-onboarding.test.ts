@@ -20,6 +20,7 @@ import {
   confirmPackage,
   confirmSpecialties,
   saveActivityAges,
+  setKidsSeating,
   confirmTicks,
   createVendor,
   getOnboarding,
@@ -62,6 +63,8 @@ async function opening(deps: ReturnType<typeof setup>["deps"], id: string, categ
   for (const c of categories) if (SPECIALTIES[c]) await confirmSpecialties(deps, id, c, done[c] ?? []);
   // Step 1d: ages for each activity they run.
   for (const a of done.activities ?? []) expect((await saveActivityAges(deps, id, a, { safeMin: 3, bestMin: 4, bestMax: 9 })).ok).toBe(true);
+  // Step 1t: kids' tables and chairs, once for activities.
+  if (categories.includes("activities")) expect((await setKidsSeating(deps, id, { brings: false })).ok).toBe(true);
   await saveVendorField(deps, id, "events_done", ["kids_birthdays", "baby_showers"]);
 }
 

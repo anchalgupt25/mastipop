@@ -21,6 +21,8 @@ export interface PackageInput {
   themeable?: boolean | null;
   leadTimeDays?: number | null;
   publicPriceCents?: number | null;
+  /** Activities only (step 1t): the extra when the pro brings kids' tables and chairs. */
+  seatingExtraCents?: number | null;
 }
 
 const PRICE_MSG = "Please give the price as a whole number of cents above zero.";
@@ -41,6 +43,12 @@ export const packageSchema = z
     themeable: z.boolean().nullish(),
     leadTimeDays: z.number().int().min(0).max(90).nullish(),
     publicPriceCents: cents().nullish(),
+    seatingExtraCents: z
+      .number({ error: "Please give the extra for kids' tables and chairs as a whole number of cents above zero." })
+      .int("Please give the extra for kids' tables and chairs as a whole number of cents above zero.")
+      .positive("Please give the extra for kids' tables and chairs as a whole number of cents above zero.")
+      .max(10_000_000)
+      .nullish(),
   })
   .superRefine((p, ctx) => {
     const need = (v: unknown, message: string) => {
@@ -99,6 +107,15 @@ export const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { mi
 
 /** The price in words, as the vendor and Mia see it. */
 export function describePrice(p: PackageInput, area?: string): string {
+  const main = mainPrice(p, area);
+  if (!p.seatingExtraCents) return main;
+  // Both prices (step 1t): a flat price adds up; other rules say the extra on its own.
+  return p.priceRule === "flat"
+    ? `${main}; ${dollars(p.baseCents! + p.seatingExtraCents)} with kids' tables and chairs`
+    : `${main}; ${dollars(p.seatingExtraCents)} more with kids' tables and chairs`;
+}
+
+function mainPrice(p: PackageInput, area?: string): string {
   // Makeup and hair are priced per person (a mom, an aunt), not per kid.
   const who = area === "makeup" || area === "hair" ? "person" : "kid";
   switch (p.priceRule) {

@@ -6,6 +6,7 @@ import { portfolioItems, vendorDocuments, vendorPackages, vendorServices, vendor
 import type { PackageView, VendorProfile } from "./profile";
 import { VENDOR_CHIPS } from "./categories";
 import { fromStored } from "./activity-ages";
+import { fromVenueNeeds } from "./kids-seating";
 
 export type Reader = Pick<Database, "select">;
 
@@ -52,6 +53,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     themeable: p.themeable,
     leadTimeDays: p.leadTimeDays,
     publicPriceCents: p.publicPriceCents,
+    seatingExtraCents: p.seatingExtraCents,
     confirmed: !!p.confirmedAt,
   }));
 
@@ -68,6 +70,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     wantToTry: Object.fromEntries(services.filter((s) => s.wantToTry?.length).map((s) => [chipFor(s.category, s.subtype), s.wantToTry!])),
     eventsDone: v.eventsDone,
     activityAges: fromStored(services.find((s) => s.category === "activity")?.activityAges),
+    kidsSeating: fromVenueNeeds(services.find((s) => s.category === "activity")?.venueNeeds),
     specialties: Object.fromEntries(services.filter((s) => s.specialties !== null).map((s) => [chipFor(s.category, s.subtype), s.specialties!])),
     sourceChoice: v.sourceChoice,
     hasLink: links.some((l) => ["instagram", "facebook", "website"].includes(l.kind)),
@@ -128,6 +131,7 @@ export function blankProfile(): VendorProfile {
     specialtiesConfirmed: [],
     wantToTry: {},
     activityAges: {},
+    kidsSeating: null,
     eventsDone: null,
     specialties: {},
     sourceChoice: null,

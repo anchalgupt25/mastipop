@@ -15,6 +15,8 @@ import {
   removePackageAction,
   removePhotoAction,
   saveActivityAgesAction,
+  setKidsSeatingAction,
+  setSeatingExtraAction,
   saveAnswers,
   savePackageAction,
   saveProfileAction,
@@ -67,7 +69,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
   const [view, setView] = useState<VendorView | null>(null);
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
-  const [panel, setPanel] = useState<"photos" | "ages" | null>(null);
+  const [panel, setPanel] = useState<"photos" | "ages" | "seating" | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -158,6 +160,13 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
                 <PhotosPanel view={view} busy={pending} run={run} save={save} minPhotos={minPhotos} onClose={() => setPanel(null)} />
               </section>
             );
+          const canSeating = view.seatingEditable && !!view.kidsSeating && view.step.widget !== "kids_seating";
+          if (panel === "seating" && canSeating)
+            return (
+              <section className="plan-widget">
+                <SeatingPanel view={view} busy={pending} run={run} save={save} onClose={() => setPanel(null)} />
+              </section>
+            );
           if (panel === "ages" && canAges)
             return (
               <section className="plan-widget">
@@ -174,6 +183,11 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
               {canAges && (
                 <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("ages")}>
                   Activity ages ({view.activityAges.length}): see or change
+                </button>
+              )}
+              {canSeating && (
+                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("seating")}>
+                  Kids&apos; tables and chairs: change
                 </button>
               )}
               <section className="plan-widget" aria-label="Your answer">
@@ -230,6 +244,8 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
       return <Specialties key={view.step.variant} {...props} />;
     case "activity_ages":
       return <ActivityAgesStep key={view.step.variant} {...props} />;
+    case "kids_seating":
+      return <KidsSeatingStep key={view.step.variant} {...props} />;
     case "events":
       return <Events {...props} />;
     case "social":
@@ -583,6 +599,87 @@ function AgesPanel({ view, busy, run, onClose }: WidgetProps & { onClose: () => 
         Done with ages
       </button>
     </section>
+  );
+}
+
+/** Step 1t: two taps at most. Yes or No, then (after a Yes) Same price or Costs more. */
+function KidsSeatingStep({ view, busy, run }: WidgetProps) {
+  if (view.step.variant === "cost")
+    return (
+      <div className="chips">
+        <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true, costsMore: false }, "Same price."))} disabled={busy}>
+          Same price
+        </Chip>
+        <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true, costsMore: true }, "It costs more."))} disabled={busy}>
+          Costs more
+        </Chip>
+      </div>
+    );
+  return (
+    <div className="chips">
+      <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true }, "Yes, I can bring them."))} disabled={busy}>
+        Yes
+      </Chip>
+      <Chip onClick={() => run(() => setKidsSeatingAction({ brings: false }, "No, the venue needs to have them."))} disabled={busy}>
+        No
+      </Chip>
+    </div>
+  );
+}
+
+/** "Kids' tables and chairs": change the answer while prices can still change. */
+function SeatingPanel({ view, busy, run, onClose }: WidgetProps & { onClose: () => void }) {
+  const s = view.kidsSeating;
+  const set = (brings: boolean, costsMore: boolean | null) => run(() => setKidsSeatingAction({ brings, costsMore }, "", true));
+  return (
+    <section className="stack" aria-labelledby="seating-title">
+      <h2 id="seating-title" className="panel-title">
+        Kids&apos; tables and chairs
+      </h2>
+      <p className="fine">{s?.words}</p>
+      <fieldset>
+        <legend>If the venue doesn&apos;t have them, can you bring them?</legend>
+        <div className="chips">
+          <Chip pressed={s?.brings === true} onClick={() => set(true, s?.brings ? s.costsMore : null)} disabled={busy}>
+            Yes
+          </Chip>
+          <Chip pressed={s?.brings === false} onClick={() => set(false, null)} disabled={busy}>
+            No
+          </Chip>
+        </div>
+      </fieldset>
+      {s?.brings && (
+        <fieldset>
+          <legend>Does bringing them change your price?</legend>
+          <div className="chips">
+            <Chip pressed={s.costsMore === false} onClick={() => set(true, false)} disabled={busy}>
+              Same price
+            </Chip>
+            <Chip pressed={s.costsMore === true} onClick={() => set(true, true)} disabled={busy}>
+              Costs more
+            </Chip>
+          </div>
+        </fieldset>
+      )}
+      {s?.costsMore && <p className="fine">Add the extra on each activity price, then confirm it.</p>}
+      <button type="button" className="chip" onClick={onClose}>
+        Done
+      </button>
+    </section>
+  );
+}
+
+/** On an activity price that still needs it: the extra when they bring kids' tables and chairs. */
+function SeatingExtraField({ pkgId, name, busy, run }: { pkgId: string; name: string; busy: boolean; run: Run }) {
+  const [v, setV] = useState("");
+  return (
+    <div className="stack">
+      <label htmlFor={`seat-${pkgId}`}>Extra when you bring kids&apos; tables and chairs ($)</label>
+      <input id={`seat-${pkgId}`} value={v} onChange={(e) => setV(e.target.value)} inputMode="decimal" />
+      <button type="button" className="chip" disabled={busy || toCents(v) === null} onClick={() => run(() => setSeatingExtraAction(pkgId, toCents(v)!))} aria-label={`Save the extra for ${name}`}>
+        Save extra
+      </button>
+    </div>
   );
 }
 
@@ -1163,7 +1260,9 @@ function RateCard({ view, busy, run }: WidgetProps) {
   const [cap, setCap] = useState("");
   const [extra, setExtra] = useState("");
   const [minHours, setMinHours] = useState("");
+  const [seatExtra, setSeatExtra] = useState("");
   const reset = () => {
+    setSeatExtra("");
     setName("");
     setIncludes("");
     setPrice("");
@@ -1176,6 +1275,8 @@ function RateCard({ view, busy, run }: WidgetProps) {
     setRule(pricingFor(a).rules[0]);
   };
   const showCap = rule === "tiered" || (rule === "flat" && how.kidsCap);
+  // Step 1t: bringing kids' tables and chairs costs more, so each activity price keeps that extra too.
+  const askSeat = area === "activities" && view.kidsSeating?.costsMore === true;
   const add = () => {
     const money = toCents(price);
     const pkg = {
@@ -1187,6 +1288,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
       ...(showCap && cap ? { capKids: toInt(cap) } : {}),
       ...(rule === "tiered" ? { extraPerKidCents: toCents(extra) ?? (extra.trim() === "0" ? 0 : null) } : {}),
       ...(rule === "hourly" ? { minHours: Number(minHours) || null } : {}),
+      ...(askSeat ? { seatingExtraCents: toCents(seatExtra) } : {}),
     };
     run(async () => {
       const v = await savePackageAction(pkg);
@@ -1210,6 +1312,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
               <p className="pkg-price">{k.price}</p>
               {cats.length > 1 && <p className="venue-meta">{k.categoryLabel}</p>}
               {k.includes && <p className="venue-meta">{k.includes}</p>}
+              {k.needsSeatingExtra && !k.seatingExtraCents && <SeatingExtraField pkgId={k.id} name={k.name} busy={busy} run={run} />}
               <div className="chips">
                 {!k.confirmed && (
                   <button type="button" className="primary" disabled={busy} onClick={() => run(() => confirmPackageAction(k.id))} aria-label={`Confirm ${k.name}`}>
@@ -1273,6 +1376,12 @@ function RateCard({ view, busy, run }: WidgetProps) {
               <input value={extra} onChange={(e) => setExtra(e.target.value)} inputMode="decimal" />
             </label>
           )}
+          {askSeat && (
+            <label>
+              Extra when you bring kids&apos; tables and chairs ($)
+              <input value={seatExtra} onChange={(e) => setSeatExtra(e.target.value)} inputMode="decimal" />
+            </label>
+          )}
           {rule === "hourly" && (
             <label>
               Minimum hours
@@ -1280,7 +1389,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
             </label>
           )}
         </div>
-        <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim()} onClick={add}>
+        <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim() || (askSeat && toCents(seatExtra) === null)} onClick={add}>
           {`Add ${how.noun}`}
         </button>
       </fieldset>
@@ -1640,6 +1749,7 @@ function Preview({ view, busy, run }: WidgetProps) {
             ))}
           </ul>
         )}
+        {view.kidsSeating && <p className="fine">{view.kidsSeating.words}</p>}
         {view.activityAges.some((x) => x.ages) && (
           <ul className="ages-list" aria-label="Ages per activity">
             {view.activityAges

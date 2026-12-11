@@ -64,6 +64,7 @@ const AT_STEP: Record<string, Partial<VendorProfile>> = {
   "1": { categories: [] },
   "1b": { specialties: {}, specialtiesConfirmed: [] },
   "1d": { specialties: { activities: ["slime"] }, activityAges: {} },
+  "1t": { specialties: { activities: ["slime"] }, activityAges: { slime: { safeMin: 4, bestMin: 5, bestMax: 9 } }, kidsSeating: null },
   "1c": { eventsDone: null },
   "2": { links: [], hasLink: false, noSocial: false },
   "2b": { contactName: null },

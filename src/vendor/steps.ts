@@ -7,7 +7,7 @@ import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0"
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0e" | "0b" | "1" | "1b" | "1d" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0e" | "0b" | "1" | "1b" | "1d" | "1t" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -16,6 +16,7 @@ export type VendorWidget =
   | "categories"
   | "specialties"
   | "activity_ages"
+  | "kids_seating"
   | "events"
   | "social"
   | "website"
@@ -150,6 +151,21 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
             : `For ${name}, ${ask}`
           : `Next, ${name}: ${ask}`,
       };
+    }
+  }
+  // Step 1t (founder 2026-12-11): once for the activities area, after the ages.
+  if (p.specialtiesConfirmed.includes("activities") && p.categories.includes("activities")) {
+    if (!p.kidsSeating) {
+      return {
+        id: "1t",
+        widget: "kids_seating",
+        variant: "brings",
+        fields: [],
+        question: "One practical thing: if the venue doesn't have kids' tables and chairs, can you bring them?",
+      };
+    }
+    if (p.kidsSeating.brings && p.kidsSeating.costsMore === null) {
+      return { id: "1t", widget: "kids_seating", variant: "cost", fields: [], question: "That's so helpful. Does bringing them change your price?" };
     }
   }
   const toAsk = p.categories.find((c) => SPECIALTIES[c] && !p.specialtiesConfirmed.includes(c));
@@ -351,6 +367,7 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "1": "picking your areas of expertise",
   "1b": "a little more about what you've done",
   "1d": "the ages each of your activities suits",
+  "1t": "whether you can bring kids' tables and chairs",
   "1c": "the kinds of events you've done",
   "2": "your Instagram or Facebook page",
   "2w": "your website, if you have one",

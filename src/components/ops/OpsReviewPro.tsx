@@ -318,6 +318,12 @@ export function OpsReviewPro() {
               </dd>
             </>
           )}
+          {p.kidsSeating && (
+            <>
+              <dt>Kids&apos; tables and chairs</dt>
+              <dd>{p.kidsSeating}</dd>
+            </>
+          )}
           <dt>In their words</dt>
           <dd>{p.story || "—"}</dd>
           <dt>Bio</dt>

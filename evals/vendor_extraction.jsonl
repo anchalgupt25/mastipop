@@ -21,3 +21,4 @@
 {"id": "VE21", "step": "0e", "note": "early email typed in the chat", "input": "sure, it's Meena.Rao@Example.com", "expect": {"contact_email": "meena.rao@example.com"}}
 {"id": "VE22", "step": "0e", "note": "email with a bit of their story", "input": "priya.balloons@example.com - I mostly do balloon arches", "expect": {"contact_email": "priya.balloons@example.com"}}
 {"id": "VE23", "step": "1d", "categories": ["activities"], "note": "ages typed at the ages step are taps: nothing saved", "input": "slime is fine from 4, best for 5 to 9 year olds", "expect": {}}
+{"id": "VE24", "step": "1t", "categories": ["activities"], "note": "seating and its extra typed at the seating step are taps and the price form: nothing saved", "input": "yes I can bring little tables and chairs, it's $50 extra", "expect": {}}

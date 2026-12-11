@@ -13,6 +13,7 @@ import { transition } from "@/state/transition";
 import type { Clock } from "@/time";
 import { activitiesToAge, agesNudge, checkActivityAges, toStored, type ActivityAges } from "./activity-ages";
 import { categoryOf, SPECIALTIES } from "./categories";
+import { checkSeatingExtra, SEATING_EXTRA_NEEDED, seatingNeedsExtra, toVenueNeeds, type KidsSeating } from "./kids-seating";
 import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
 import { inLaunchArea } from "./launch-area";
 import { blankProfile, loadProfile } from "./load";
@@ -405,6 +406,7 @@ export async function markVerified(deps: OnboardingDeps, vendorId: string, chann
 
 export interface PackageSave {
   packageId?: string;
+  seatingExtraCents?: number | null;
   category: string;
   name: string;
   tier?: string | null;
@@ -468,6 +470,8 @@ export async function savePackage(deps: OnboardingDeps, vendorId: string, input:
     themeable: pkg.themeable ?? null,
     leadTimeDays: pkg.leadTimeDays ?? null,
     publicPriceCents: publicPriceCents(pkg),
+    // Kept only where it applies (activities, bringing seating costs more); the form asks for it there.
+    seatingExtraCents: seatingNeedsExtra(p, chip) ? (pkg.seatingExtraCents ?? null) : null,
     source,
     confirmedAt: null,
   };
@@ -488,7 +492,52 @@ export async function savePackage(deps: OnboardingDeps, vendorId: string, input:
 export async function confirmPackage(deps: OnboardingDeps, vendorId: string, packageId: string): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   if (!(await ownPackage(deps, vendorId, packageId))) return after(deps, vendorId, before, { ok: false, reason: "I couldn't find that package." });
+  const p = await loadProfile(deps.db, vendorId);
+  const k = p.packages.find((x) => x.id === packageId);
+  if (k && seatingNeedsExtra(p, k.category) && !k.seatingExtraCents) return after(deps, vendorId, before, { ok: false, reason: SEATING_EXTRA_NEEDED });
   await deps.db.update(vendorPackages).set({ confirmedAt: deps.clock.now() }).where(eq(vendorPackages.id, packageId));
+  return after(deps, vendorId, before);
+}
+
+/**
+ * Step 1t, and "Kids' tables and chairs" later (while prices can still change): can they bring seating
+ * when the venue has none, and does it cost more. Turning on "costs more" sends confirmed activity prices
+ * without the extra back to drafts; turning it off clears the extras, so a price never carries a stale one.
+ */
+export async function setKidsSeating(deps: OnboardingDeps, vendorId: string, input: { brings: boolean; costsMore?: boolean | null }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const p = await loadProfile(deps.db, vendorId);
+  if (!p.categories.includes("activities")) return after(deps, vendorId, before, { ok: false, reason: "This one is only for activities and games." });
+  const seating: KidsSeating = { brings: input.brings === true, costsMore: input.brings === true && typeof input.costsMore === "boolean" ? input.costsMore : null };
+  const [svc] = await deps.db.select({ id: vendorServices.id }).from(vendorServices).where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, "activity")));
+  if (!svc) return after(deps, vendorId, before, { ok: false, reason: "This one is only for activities and games." });
+  await deps.db.update(vendorServices).set({ venueNeeds: toVenueNeeds(seating), updatedAt: deps.clock.now() }).where(eq(vendorServices.id, svc.id));
+  if (seating.costsMore === true) {
+    const stale = await deps.db
+      .update(vendorPackages)
+      .set({ confirmedAt: null })
+      .where(and(eq(vendorPackages.serviceId, svc.id), sql`${vendorPackages.seatingExtraCents} is null`, sql`${vendorPackages.confirmedAt} is not null`))
+      .returning({ id: vendorPackages.id });
+    if (stale.length) await deps.db.update(vendors).set({ onboardingFlags: sql`${vendors.onboardingFlags} - 'prices_done'` }).where(eq(vendors.id, vendorId));
+  } else {
+    await deps.db.update(vendorPackages).set({ seatingExtraCents: null }).where(eq(vendorPackages.serviceId, svc.id));
+  }
+  await ensureDraft(deps, vendorId);
+  return after(deps, vendorId, before);
+}
+
+/** The extra for kids' tables and chairs on one activity price (integer cents above zero). */
+export async function setSeatingExtra(deps: OnboardingDeps, vendorId: string, packageId: string, cents: unknown): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  if (!(await ownPackage(deps, vendorId, packageId))) return after(deps, vendorId, before, { ok: false, reason: "I couldn't find that package." });
+  const p = await loadProfile(deps.db, vendorId);
+  const k = p.packages.find((x) => x.id === packageId);
+  if (!k || !seatingNeedsExtra(p, k.category)) return after(deps, vendorId, before, { ok: false, reason: "That price doesn't need an extra for tables and chairs." });
+  const check = checkSeatingExtra(cents);
+  if (!check.ok) return after(deps, vendorId, before, check);
+  await deps.db.update(vendorPackages).set({ seatingExtraCents: check.value }).where(eq(vendorPackages.id, packageId));
   return after(deps, vendorId, before);
 }
 
