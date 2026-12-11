@@ -341,9 +341,9 @@ describe("next question (code decides, flow 05 order)", () => {
     expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_b", documents: [{ kind: "cfo_class_b" }] }), config).id).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["return_gifts"] }), config)).toMatchObject({ id: "8b", variant: "return_gift" });
     // Safety asks follow what they've done, not just the area.
-    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["face_painting"] } }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
-    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["slime"] } }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
-    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["magic"] } }), config).id).toBe("9");
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["face_painting"] }, activityAges: { face_painting: null } }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["slime"] }, activityAges: { slime: null } }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
+    expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["magic"] }, activityAges: { magic: null } }), config).id).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["rentals"] }), config)).toMatchObject({ id: "8b", variant: "jumpers" });
     expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: { rents_jumpers: true } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
     // Bounce houses ticked at step 1b answer the jumper question; tables and chairs alone need no certificate.

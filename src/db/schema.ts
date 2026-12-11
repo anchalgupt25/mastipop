@@ -396,6 +396,8 @@ export const vendorServices = pgTable("vendor_services", {
   returnGift: jsonb("return_gift"),
   specialties: text("specialties").array(),
   wantToTry: text("want_to_try").array(),
+  /** Step 1d: ages per activity (keyed by SPECIALTIES id or their words); null = skipped. */
+  activityAges: jsonb("activity_ages").$type<Record<string, { safe_min: number; best_min: number; best_max: number } | null>>().notNull().default({}),
   status: text("status", { enum: ["draft", "confirmed", "new_needs_trial"] }).notNull().default("draft"),
   /** Founder's level for this pro in this category (decisions 2026-12-10). Breaks ties in the builder. */
   level: text("level", { enum: ["premium", "standard", "budget", "trial"] }),

@@ -20,3 +20,4 @@
 {"id": "VE20", "step": "1", "note": "saree draping is makeup; kids' face painting stays an activity", "input": "makeup with saree draping, and face painting at kids parties", "expect": {"categories": ["makeup", "activities"]}}
 {"id": "VE21", "step": "0e", "note": "early email typed in the chat", "input": "sure, it's Meena.Rao@Example.com", "expect": {"contact_email": "meena.rao@example.com"}}
 {"id": "VE22", "step": "0e", "note": "email with a bit of their story", "input": "priya.balloons@example.com - I mostly do balloon arches", "expect": {"contact_email": "priya.balloons@example.com"}}
+{"id": "VE23", "step": "1d", "categories": ["activities"], "note": "ages typed at the ages step are taps: nothing saved", "input": "slime is fine from 4, best for 5 to 9 year olds", "expect": {}}

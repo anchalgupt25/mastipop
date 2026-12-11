@@ -1,5 +1,6 @@
 // A vendor's onboarding draft as one plain object, read from the vendor tables. Rules (P0, next step,
 // pre-vetting) work on this snapshot so they can be unit-tested without a database.
+import type { ActivityAgesMap } from "./activity-ages";
 import type { PackageInput } from "./rate-card";
 
 export type BakerPermit = "cfo_class_a" | "cfo_class_b" | "retail_permit" | "none";
@@ -58,6 +59,8 @@ export interface VendorProfile {
   specialtiesConfirmed: string[];
   /** Step 1b: per area, things they haven't done yet but would love to try. */
   wantToTry: Record<string, string[]>;
+  /** Step 1d: per activity they run, the youngest safe age and best range; null = skipped for now. */
+  activityAges: ActivityAgesMap;
   /** Step 1c: kinds of events they've done (EVENT_TYPES ids or their words). null = not asked yet. */
   eventsDone: string[] | null;
   sourceChoice: string | null;
@@ -117,6 +120,7 @@ export function emptyProfile(id: string): VendorProfile {
     specialties: {},
     specialtiesConfirmed: [],
     wantToTry: {},
+    activityAges: {},
     eventsDone: null,
     sourceChoice: null,
     hasLink: false,

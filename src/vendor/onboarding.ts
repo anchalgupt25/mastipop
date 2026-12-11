@@ -11,6 +11,7 @@ import type { ModelLog, ModelProvider } from "@/mia";
 import { normaliseDestination } from "@/auth/vendor";
 import { transition } from "@/state/transition";
 import type { Clock } from "@/time";
+import { activitiesToAge, agesNudge, checkActivityAges, toStored, type ActivityAges } from "./activity-ages";
 import { categoryOf, SPECIALTIES } from "./categories";
 import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
 import { inLaunchArea } from "./launch-area";
@@ -213,6 +214,33 @@ export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string,
     .set({ onboardingFlags: sql`${vendors.onboardingFlags} || ${JSON.stringify({ [`specialties_ok:${chip}`]: true })}::jsonb` })
     .where(eq(vendors.id, vendorId));
   return after(deps, vendorId, before);
+}
+
+/**
+ * Step 1d, and "Activity ages" later: the pro taps the youngest safe age and the best range for one
+ * activity they run, or skips it (null). Code checks the range. Changeable whenever photos are (before
+ * approval and after it), since ages only describe the work; the founder sees them on the review screen.
+ */
+export async function saveActivityAges(deps: OnboardingDeps, vendorId: string, activity: string, ages: ActivityAges | null): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const who = await photoState(deps, vendorId);
+  if (!who.canEdit) return after(deps, vendorId, before, { ok: false, reason: "Your ages can't be changed right now. Write to the team if something needs fixing." });
+  const p = await loadProfile(deps.db, vendorId);
+  const all = activitiesToAge(p);
+  if (!all.some((a) => a.key === activity)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that activity first, then its ages." });
+  let value: ActivityAges | null = null;
+  if (ages !== null) {
+    const check = checkActivityAges(ages);
+    if (!check.ok) return after(deps, vendorId, before, check);
+    value = check.value;
+  }
+  await deps.db
+    .update(vendorServices)
+    .set({ activityAges: sql`${vendorServices.activityAges} || ${JSON.stringify({ [activity]: toStored(value) })}::jsonb`, updatedAt: deps.clock.now() })
+    .where(and(eq(vendorServices.vendorId, vendorId), eq(vendorServices.category, "activity")));
+  const r = await after(deps, vendorId, before);
+  const nudge = value === null ? agesNudge(all.length) : null;
+  return nudge ? { ...r, ok: true, notice: `No problem, you can add it anytime from Activity ages. ${nudge}` } : r;
 }
 
 export type SourceChoice = "link" | "ratecard" | "photos" | "chat";

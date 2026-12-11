@@ -304,6 +304,20 @@ export function OpsReviewPro() {
               ? (EXPERIENCE[p.experience] ?? p.experience)
               : "Not yet"}
           </dd>
+          {p.activityAges.length > 0 && (
+            <>
+              <dt>Ages per activity</dt>
+              <dd>
+                <ul className="ops-ages">
+                  {p.activityAges.map((a) => (
+                    <li key={a.activity}>
+                      {a.activity}: {a.ages}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )}
           <dt>In their words</dt>
           <dd>{p.story || "—"}</dd>
           <dt>Bio</dt>

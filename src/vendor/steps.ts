@@ -1,12 +1,13 @@
 // Code decides the next onboarding question (flow 05 order); Mia only phrases it.
 // One question at a time, never a checklist.
 import type { Config } from "@/config";
+import { activitiesToAge, agesNudge, nextActivityForAges } from "./activity-ages";
 import { categoryLabel, categoryOf, doesWork, isStudioArea, SPECIALTIES } from "./categories";
 import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
-export type VendorStepId = "0" | "0e" | "0b" | "1" | "1b" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
+export type VendorStepId = "0" | "0e" | "0b" | "1" | "1b" | "1d" | "1c" | "2" | "2w" | "2r" | "2b" | "2c" | "3" | "4" | "5" | "6" | "6b" | "7" | "7s" | "3e" | "8" | "8e" | "8c" | "8z" | "8a" | "8b" | "9" | "10" | "11" | "waitlisted";
 
 export type VendorWidget =
   | "experience"
@@ -14,6 +15,7 @@ export type VendorWidget =
   | "motivation"
   | "categories"
   | "specialties"
+  | "activity_ages"
   | "events"
   | "social"
   | "website"
@@ -125,6 +127,30 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
         ? "From what you've told me, I've picked these. Is there any other area you're great at?"
         : "Where does your expertise lie? Pick every area you work in, and next I'd love to hear what you've done in each.",
     };
+  }
+  // Step 1d (founder 2026-12-11): right after their activities, each one in turn: the youngest safe age
+  // and the ages it suits best. Taps only; skipping is fine and never blocks them.
+  if (p.specialtiesConfirmed.includes("activities")) {
+    const next = nextActivityForAges(p);
+    if (next) {
+      const all = activitiesToAge(p);
+      const first = all.every((a) => !(a.key in p.activityAges));
+      const nudge = first ? agesNudge(all.length) : null;
+      // Our own labels read lower-case mid-sentence; their own words stay as they wrote them.
+      const name = next.key === next.label ? next.label : next.label.toLowerCase();
+      const ask = `what's the youngest age it's safe for, and which ages enjoy it most?`;
+      return {
+        id: "1d",
+        widget: "activity_ages",
+        variant: next.key,
+        fields: [],
+        question: first
+          ? all.length > 1
+            ? `You run a few different activities, so let's go through each one. ${nudge} First, ${name}: ${ask}`
+            : `For ${name}, ${ask}`
+          : `Next, ${name}: ${ask}`,
+      };
+    }
   }
   const toAsk = p.categories.find((c) => SPECIALTIES[c] && !p.specialtiesConfirmed.includes(c));
   if (toAsk) {
@@ -324,6 +350,7 @@ export const STEP_NEEDS: Record<VendorStepId, string> = {
   "0b": "what would make MastiPop worth it for you",
   "1": "picking your areas of expertise",
   "1b": "a little more about what you've done",
+  "1d": "the ages each of your activities suits",
   "1c": "the kinds of events you've done",
   "2": "your Instagram or Facebook page",
   "2w": "your website, if you have one",

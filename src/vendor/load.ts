@@ -5,6 +5,7 @@ import type { Database } from "@/db";
 import { portfolioItems, vendorDocuments, vendorPackages, vendorServices, vendorSources, vendors } from "@/db/schema";
 import type { PackageView, VendorProfile } from "./profile";
 import { VENDOR_CHIPS } from "./categories";
+import { fromStored } from "./activity-ages";
 
 export type Reader = Pick<Database, "select">;
 
@@ -66,6 +67,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     specialtiesConfirmed: Object.keys(v.onboardingFlags).filter((k) => k.startsWith("specialties_ok:") && v.onboardingFlags[k] === true).map((k) => k.slice("specialties_ok:".length)),
     wantToTry: Object.fromEntries(services.filter((s) => s.wantToTry?.length).map((s) => [chipFor(s.category, s.subtype), s.wantToTry!])),
     eventsDone: v.eventsDone,
+    activityAges: fromStored(services.find((s) => s.category === "activity")?.activityAges),
     specialties: Object.fromEntries(services.filter((s) => s.specialties !== null).map((s) => [chipFor(s.category, s.subtype), s.specialties!])),
     sourceChoice: v.sourceChoice,
     hasLink: links.some((l) => ["instagram", "facebook", "website"].includes(l.kind)),
@@ -125,6 +127,7 @@ export function blankProfile(): VendorProfile {
     categoriesConfirmed: false,
     specialtiesConfirmed: [],
     wantToTry: {},
+    activityAges: {},
     eventsDone: null,
     specialties: {},
     sourceChoice: null,
