@@ -105,3 +105,17 @@ export class FakeClock implements Clock {
     this.advanceMinutes(n * 60);
   }
 }
+
+/**
+ * The first moment at or after `at` outside the quiet hours (business timezone), e.g. 23:30 to 08:00.
+ * A time inside the window moves to its end: tonight's 23:45 → tomorrow 08:00, 06:00 → today 08:00.
+ */
+export function afterQuietHours(at: Date, quietFrom: string, quietUntil: string, cfg: Config = defaultConfig): Date {
+  const hm = format(new TZDate(at.getTime(), cfg.timezone), "HH:mm");
+  const day = localDate(at, cfg);
+  const wraps = quietFrom > quietUntil; // e.g. 23:30 → 08:00 crosses midnight
+  const inQuiet = wraps ? hm >= quietFrom || hm < quietUntil : hm >= quietFrom && hm < quietUntil;
+  if (!inQuiet) return at;
+  const endDay = wraps && hm >= quietFrom ? shiftDate(day, 1) : day;
+  return localDateTime(endDay, quietUntil, cfg.timezone);
+}

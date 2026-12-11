@@ -53,7 +53,7 @@ export function partyProgress(p: ProgressInput, cfg: Config): Flag[] {
     },
     {
       label: "Package",
-      sub: held || confirmed ? "Held" : shown ? "Ready to tune" : p.intakeCompleted ? "Getting ready" : "After your plan",
+      sub: held || confirmed ? "Held" : shown ? "Ready to tune" : p.bookingState === "PACKAGE_REVIEW" ? "Team checking" : p.intakeCompleted ? "Getting ready" : "After your plan",
       state: held || confirmed ? "done" : p.intakeCompleted ? "active" : "todo",
     },
     { label: "Pros", sub: confirmed ? "Confirmed" : held ? "Confirming" : "When you hold", state: confirmed ? "done" : held ? "active" : "todo" },

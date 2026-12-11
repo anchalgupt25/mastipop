@@ -37,6 +37,8 @@ export interface PlanView {
   error?: string;
   /** The party's progress flags (bunting). */
   flags: Flag[];
+  /** Founder reviews Mia's pick first (decisions 2026-12-10): the parent hears within this many hours. */
+  reviewHours: number | null;
 }
 
 const deps = () => ({ db: serverDb(), clock: systemClock, config });
@@ -72,6 +74,7 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
     themes,
     activities,
     gate: extra.gate ?? (state.intakeCompleted ? "done" : "none"),
+    reviewHours: config.package_review.enabled ? config.package_review.host_promise_hours : null,
     ...extra,
   };
 }
@@ -315,6 +318,14 @@ export async function verifyGateCode(email: string, code: string): Promise<PlanV
 
 async function finishGate(state: IntakeState): Promise<PlanView> {
   await completeIntake(deps(), state.sessionId);
-  await recordMessage(serverDb(), state.sessionId, "mia", "Thank you. Your package is ready, built from real price lists from our pros. Have a look, and change anything you like.");
+  const r = config.package_review;
+  await recordMessage(
+    serverDb(),
+    state.sessionId,
+    "mia",
+    r.enabled
+      ? `Thank you. I've picked your pros from real price lists, and our team is checking each one for your party. We'll email your package within ${r.host_promise_hours} hours.`
+      : "Thank you. Your package is ready, built from real price lists from our pros. Have a look, and change anything you like.",
+  );
   return view(await getIntake(deps(), state.sessionId), { gate: "done" });
 }

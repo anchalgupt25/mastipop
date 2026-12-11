@@ -3,11 +3,14 @@
 // pilot), and record host payments by hand. The founder sees pro names, what each pro gets and the
 // commission; the host never does.
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { approveBooking, bookingsList, proSaidYes, recordHostPayment, type OpsBooking } from "@/app/ops/actions";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const STATE_WORDS: Record<string, string> = {
+  PACKAGE_REVIEW: "Review Mia's pick",
+  PACKAGE_SHOWN: "With the parent",
   HELD: "Held: approve to ask pros",
   APPROVED: "Approved",
   SOURCING: "Asking pros",
@@ -41,22 +44,30 @@ export function OpsBookings() {
   return (
     <div className="stack">
       <h1 className="ops-title">Bookings ({list.length})</h1>
+      {list.some((b) => b.state === "PACKAGE_REVIEW") && (
+        <p role="status">
+          <strong>{list.filter((b) => b.state === "PACKAGE_REVIEW").length} waiting for your review.</strong> The parent sees their package once you approve it.
+        </p>
+      )}
       {error && (
         <p className="plan-error" role="alert">
           {error}
         </p>
       )}
-      {list.length === 0 && <p className="fine">No held or booked parties yet. They show here when a host taps Hold my date.</p>}
+      {list.length === 0 && <p className="fine">No packages yet. Each one shows here for your review when a parent finishes planning with Mia.</p>}
       {list.map((b) => (
         <section key={b.id} className="plan-widget stack" aria-labelledby={`b-${b.id}`}>
           <div className="ops-bar">
             <h2 id={`b-${b.id}`} className="ops-title">
-              {b.ref ?? "—"} · {b.partyDate ?? "no date"} · {b.zip ?? ""}
+              <Link href={`/ops/bookings/${b.id}`}>
+                #{b.ref ?? "—"} · {b.partyDate ?? "no date"} · {b.zip ?? ""}
+              </Link>
             </h2>
             <span className="fine">{STATE_WORDS[b.state] ?? b.state}</span>
           </div>
           <p className="fine">
             {b.kids ?? "?"} kids · {b.hostEmail ?? "no email"} · total {money(b.totalCents)}, MastiPop collects {money(b.collectedCents)}
+            {b.state === "PACKAGE_REVIEW" && b.reviewDueText ? ` · package promised by ${b.reviewDueText}` : ""}
             {b.promisedText && b.state !== "BOOKED" ? ` · promised by ${b.promisedText}` : ""}
             {b.holdUntilText && b.state === "CONFIRMED" ? ` · hold until ${b.holdUntilText}` : ""}
           </p>
@@ -101,6 +112,11 @@ export function OpsBookings() {
               </tbody>
             </table>
           </div>
+          {(b.state === "PACKAGE_REVIEW" || b.state === "PACKAGE_SHOWN" || ["HELD", "SOURCING", "NEEDS_ATTENTION"].includes(b.state)) && (
+            <Link className={b.state === "PACKAGE_REVIEW" ? "primary as-button" : "linkish"} href={`/ops/bookings/${b.id}`}>
+              {b.state === "PACKAGE_REVIEW" ? "Review and approve" : "See or change pros"}
+            </Link>
+          )}
           {b.state === "HELD" && (
             <button type="button" className="primary" disabled={pending} onClick={() => act(() => approveBooking(b.id))}>
               Approve and ask the pros

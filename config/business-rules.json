@@ -58,6 +58,15 @@
     "example_party_kids": 15,
     "_note": "Slice 7: hourly packages are priced for default_hours unless the host said otherwise; each package line offers up to other_options_per_line other choices from eligible pros."
   },
+  "package_review": {
+    "enabled": true,
+    "host_promise_hours": 48,
+    "first_reminder_hours": 8,
+    "reminder_every_hours": 4,
+    "quiet_from": "23:30",
+    "quiet_until": "08:00",
+    "_note": "Founder reviews each package before the parent sees it (decisions 2026-12-10). The parent is promised it within host_promise_hours. Founder alert at once by email (text when set up), reminders at first_reminder_hours then every reminder_every_hours until approved; nothing sends between quiet_from and quiet_until (Pacific) except the first email. Turn enabled off when Mia picks alone."
+  },
   "return_gifts": {
     "alternatives_shown": {
       "cheaper": 1,

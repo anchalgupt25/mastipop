@@ -20,6 +20,8 @@ const expected: Record<MachineName, Edge[]> = {
   ],
   booking: [
     ["INTAKE", "PACKAGE_SHOWN"],
+    ["INTAKE", "PACKAGE_REVIEW"],
+    ["PACKAGE_REVIEW", "PACKAGE_SHOWN"],
     ["PACKAGE_SHOWN", "HELD"],
     ["HELD", "APPROVED"],
     ["APPROVED", "SOURCING"],
@@ -131,6 +133,12 @@ describe("guards and who may act", () => {
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "mia" }).ok).toBe(false);
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "system" }).ok).toBe(false);
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "founder" }).ok).toBe(true);
+  });
+
+  it("only the founder sends a reviewed package to the parent (decisions 2026-12-10)", () => {
+    for (const actor of ["mia", "system", "host"] as const) expect(checkTransition("booking", "PACKAGE_REVIEW", "PACKAGE_SHOWN", { actor }).ok).toBe(false);
+    expect(checkTransition("booking", "PACKAGE_REVIEW", "PACKAGE_SHOWN", { actor: "founder" }).ok).toBe(true);
+    expect(checkTransition("booking", "PACKAGE_REVIEW", "HELD", { actor: "host" }).ok).toBe(false);
   });
 
   it("only the founder approves a held package", () => {

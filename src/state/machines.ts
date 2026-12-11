@@ -71,6 +71,9 @@ export const machines = {
     ["INTAKE"],
     [
       { from: "INTAKE", to: "PACKAGE_SHOWN", actors: HOST_TAP },
+      // Founder review (decisions 2026-12-10): Mia's first pick waits for the founder before the parent sees it.
+      { from: "INTAKE", to: "PACKAGE_REVIEW", actors: ["host", "system", "founder"] },
+      { from: "PACKAGE_REVIEW", to: "PACKAGE_SHOWN", actors: FOUNDER },
       { from: "PACKAGE_SHOWN", to: "HELD", actors: HOST_TAP },
       { from: "HELD", to: "APPROVED", actors: FOUNDER },
       { from: "APPROVED", to: "SOURCING", actors: ["system", "founder"] },

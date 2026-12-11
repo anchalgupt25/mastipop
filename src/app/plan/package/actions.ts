@@ -6,7 +6,7 @@
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { config } from "@/config";
-import { bookings } from "@/db/schema";
+import { bookings, hosts } from "@/db/schema";
 import { CATEGORIES, type Category } from "@/intake/fields";
 import { getIntake, type IntakeState } from "@/intake/session";
 import { AREA_LABEL } from "@/package/areas";
@@ -54,6 +54,8 @@ export interface HostOption {
 export type PackageView =
   | { kind: "not_ready"; flags: Flag[] }
   | { kind: "nothing_asked"; flags: Flag[] }
+  /** The MastiPop team is checking Mia's pick (decisions 2026-12-10). */
+  | { kind: "in_review"; flags: Flag[]; byText: string | null; email: string | null }
   | { kind: "over_budget"; flags: Flag[]; budgetCents: number; gapCents: number; mustHaves: { label: string; minCents: number }[] }
   | {
       kind: "ok";
@@ -114,7 +116,8 @@ function leftOutText(l: LeftOut): { label: string; text: string } {
     case "budget":
       return { label, text: `Left out to stay within your budget. Adding it back starts at ${money(l.addBackCents)}.` };
     case "no_pro":
-      return { label, text: "We don't have a pro for this near you yet. Ask Mia and the team will look." };
+      // §1.4 rule 12: the line stays, with no price; the team finds a pro.
+      return { label, text: `We're finding you ${/^[aeiou]/i.test(WHO[l.area]) ? "an" : "a"} ${WHO[l.area].toLowerCase()}. We'll add their price before you book.` };
   }
 }
 
@@ -201,9 +204,13 @@ async function readyIntake(): Promise<IntakeState | null> {
 export async function loadPackage(): Promise<PackageView> {
   const state = await readyIntake();
   if (!state) return { kind: "not_ready", flags: [] };
-  const r = await openPackage(deps(), { bookingId: state.bookingId, sessionId: state.sessionId, hostId: state.hostId });
+  const r = await openPackage(bookingDeps(), { bookingId: state.bookingId, sessionId: state.sessionId, hostId: state.hostId });
   const flags = await flagsFor(state);
   if (r.status === "ok") return hostView(state, r.snapshot);
+  if (r.status === "in_review") {
+    const [h] = state.hostId ? await serverDb().select({ email: hosts.email }).from(hosts).where(eq(hosts.id, state.hostId)) : [];
+    return { kind: "in_review", flags, byText: r.dueAt ? friendlyLocal(r.dueAt, config) : null, email: h?.email ?? null };
+  }
   if (r.status === "over_budget") {
     return { kind: "over_budget", flags, budgetCents: r.budgetCents, gapCents: r.gapCents, mustHaves: r.mustHaves.map((m) => ({ label: AREA_LABEL[m.area], minCents: m.minCents })) };
   }

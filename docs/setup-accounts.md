@@ -274,6 +274,17 @@ Dev and test builds never send real email: `SEND_MODE` stays `log` unless it's s
 |---|---|
 | Service SID (starts `VA`) | `TWILIO_VERIFY_SERVICE_SID` |
 
+## 11c. Texting the founder (A2P 10DLC; about 20 minutes of forms, then 1 to 3 weeks)
+
+**What it's for:** package review alerts by text (decisions 2026-12-10), and later plain texts to pros. Verify (§11) doesn't need this, but ordinary texts from our own number do: US carriers block unregistered business texting.
+
+1. Twilio Console → **Messaging → Regulatory compliance → A2P 10DLC**. Register the **brand** (MastiPop's legal name and EIN; sole proprietor is fine to start).
+2. Register a **campaign**: use case *Account notifications*; sample message: "MastiPop: review package #MP12AB34. Parent promised it by Fri, Dec 12, 6:00 pm. https://mastipop.com/ops/bookings/…"; opt-in: "Founder and team only; added by the founder."
+3. Buy a local number (408 or 669), add it to a **Messaging Service** linked to the campaign.
+4. Once approved, in Vercel (Production) set `TWILIO_SMS_FROM` to the Messaging Service SID (`MG…`) and `OPS_ALERT_PHONE` to your mobile, then redeploy. Until then, review alerts come by email and the texts wait in the messages log.
+
+Faster option: a **toll-free** number with toll-free verification (often a few days), set the same way.
+
 ## 11b. Once-a-minute timer (about 5 minutes; slice 2)
 
 **What it's for:** reminders and other timers. Supabase runs one step every minute that asks the site to process anything due. The migration sets up the schedule; you add two secrets.
@@ -352,6 +363,8 @@ After changing a setting in Vercel, redeploy before checking again.
 | `ANTHROPIC_API_KEY` | Anthropic | 2 |
 | `CRON_SECRET` (also in Supabase Vault as `cron_secret`) | — | 2 |
 | `OPS_EMAILS` (who can sign in to `/ops`, comma-separated; set it in `.env.local` and in Vercel, never in git) | — | 7a |
+| `OPS_ALERT_EMAILS` (who gets package review alerts, comma-separated; defaults to `OPS_EMAILS`), `OPS_ALERT_PHONE` (the founder's mobile for review texts) | — | package review |
+| `TWILIO_SMS_FROM` (a registered Twilio number, or a Messaging Service SID starting `MG`; plain texts stay held until it's set; see §11c) | Twilio | package review |
 | `TWILIO_WHATSAPP_FROM` | Twilio | 4 |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
 | `META_APP_ID`, `META_APP_SECRET` | Meta | after 3 |

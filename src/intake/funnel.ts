@@ -22,6 +22,9 @@ export const FUNNEL_EVENTS = [
   "host_invite_link_open",
   // flow 03 (package)
   "package_view",
+  // founder review first (decisions 2026-12-10): the parent waits, then gets the package
+  "package_review_wait",
+  "package_review_approved",
   "addon_toggle",
   "hold_tap",
   "book_tap",

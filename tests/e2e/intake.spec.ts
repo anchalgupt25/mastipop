@@ -132,25 +132,14 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Send me a code" }).click();
   await widget(page).getByLabel("Code").fill(await latestCode(email));
   await widget(page).getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Your package is ready" })).toBeVisible();
-
-  // The package: one line per area from the sample pros, reasons from the brief, $0 fee and the promise.
-  await page.getByRole("link", { name: "See my package" }).click();
-  await expect(page.getByRole("heading", { name: "Made for Myra" })).toBeVisible();
-  await expect(page.getByText("Demo: these are sample pros")).toBeVisible();
-  await expect(page.getByText("Eggless, as you asked")).toBeVisible();
-  await expect(page.locator(".pkg-row", { hasText: "MastiPop fee" })).toContainText("$0");
-  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your party so far" }).getByRole("listitem").first()).toContainText("Plan");
-  const total = await page.locator(".pkg-sum dd").textContent();
-  const decor = page.locator(".pkg-line", { hasText: "Decor" });
-  await decor.getByRole("button", { name: /other choice/ }).click();
-  await decor.getByRole("button", { name: /^Choose / }).first().click();
-  await expect(page.locator(".pkg-sum dd")).not.toHaveText(total ?? "");
-  // The host never sees a pro's name (hard rule 5).
-  await expect(page.locator("main")).not.toContainText(/Balloon Bloom|Marigold|Sweet Crumbs|Cake Story|Slime Lab|Gift Garden|Magic Max/);
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  // Mia's pick waits for the founder (decisions 2026-12-10); the package screen itself is covered in booking.spec.ts.
+  await expect(page.getByRole("heading", { name: "Your package is on its way" })).toBeVisible();
+  await expect(page.getByText(/our team is checking each one/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Where's my package?" }).click();
+  await expect(page.getByRole("heading", { name: "Your package is on its way" })).toBeVisible();
+  await expect(page.getByText(/We.ll email it to you at .*@example\.com by /)).toBeVisible();
+  const waitA11y = await new AxeBuilder({ page }).analyze();
+  expect(waitA11y.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.setViewportSize({ width: 390, height: 844 });

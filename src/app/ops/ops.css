@@ -50,3 +50,14 @@
 .ops-counts .ops-table td { padding: 6px 4px; }
 .ops-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .ops a.linkish { display: inline-flex; align-items: center; }
+
+/* Pro level (radio chips) and the package review screen (decisions 2026-12-10). */
+.chip[aria-checked="true"] { background: var(--pink-soft); border-color: var(--pink); color: var(--pink-deep); font-weight: 600; }
+.rv-area { border-top: 1px solid var(--line); padding-top: 12px; }
+.rv-pick { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+.rv-badge { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); margin-right: 4px; }
+.rv-badge.warn { border-color: var(--pink); color: var(--pink-deep); }
+.rv-cands { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.rv-cand { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+.rv-cand[aria-current="true"] { border-color: var(--pink); }
+.rv-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }

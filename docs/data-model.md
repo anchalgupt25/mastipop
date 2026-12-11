@@ -27,7 +27,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Supply
 | Table | Key fields |
 |---|---|
-| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental · makeup · hair), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, specialties[] (what they've done for this kind of work: `SPECIALTIES` ids or their own words; null = not asked yet, [] = not sure yet), status (draft · confirmed · new_needs_trial), return_gift {made_to_theme bool, generic bool, min_qty, lead_days, name_tags bool, packed_per_kid bool, delivers_to_venue bool, delivery_zips[], delivery_fee_cents}? |
+| `vendor_services` | vendor, category (decor · activity · photography · cake · return_gift · rental · makeup · hair), subtype, includes {materials, setup, cleanup}, ages {min,max}, max_kids, duration_min, kids_per_attendant, venue_needs {space, surface, power, indoor_outdoor}, mess_level, lead_time_days, travel_fee_rule, open_to_custom {surcharge_cents?, extra_lead_days?}, specialties[] (what they've done for this kind of work: `SPECIALTIES` ids or their own words; null = not asked yet, [] = not sure yet), status (draft · confirmed · new_needs_trial), level (premium · standard · budget · trial; founder only, Dec 10), tags[] ("type:word", type style · price · best_for · note; founder only, Dec 10), return_gift {made_to_theme bool, generic bool, min_qty, lead_days, name_tags bool, packed_per_kid bool, delivers_to_venue bool, delivery_zips[], delivery_fee_cents}? |
 | `vendor_packages` | service, name, tier?, includes?, price_rule (flat · tiered · per_head · hourly), base_cents, cap_kids?, extra_per_kid_cents?, rate_cents?, min_hours?, public_price_cents?, extras?, themeable?, lead_time_days?, look_defining bool, source (chat · ratecard · import · ops), confirmed_at? (the vendor's Confirm tap) |
 | `add_ons` | package, label, delta_cents (±), direction (up · down) |
 | `market_averages` | service_key, avg_cents, sample_size, updated_at (no longer sets commission; used for the founder's price review and as a fallback for budget options) |
@@ -41,7 +41,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Party
 | Table | Key fields |
 |---|---|
-| `bookings` | host, zip, occasion, child {names[], age_turning?, due_month?, gender? (boy · girl · null), loves[]}, ideas {text, source (host · mia)}, date, time_of_day (morning · afternoon · evening), time_window?, flexible_range?, venue_status (booked · tentative · pending), venue {address, indoor_outdoor, rules, setup_access, power, parking}, venue_id? (tentative or booked pick from `venues`), venue_prefs {indoor_outdoor, venue_budget_cents}?, adults, kids, kids_ages[], budget_cents, budget_firm bool, budget_option_shown?, theme, theme_source (host · suggested), colours[], what_kids_remember, cultural_notes, allergens[], caterer_time?, state, version, promised_at?, prices_valid_until?, booking_window_ends_at?, commission_pct_snapshot, fee_cents_snapshot, session_id, source (waitlist_invite · qr · social · referral · direct), utm?, device, followed_up_at? |
+| `bookings` | host, zip, occasion, child {names[], age_turning?, due_month?, gender? (boy · girl · null), loves[]}, ideas {text, source (host · mia)}, date, time_of_day (morning · afternoon · evening), time_window?, flexible_range?, venue_status (booked · tentative · pending), venue {address, indoor_outdoor, rules, setup_access, power, parking}, venue_id? (tentative or booked pick from `venues`), venue_prefs {indoor_outdoor, venue_budget_cents}?, adults, kids, kids_ages[], budget_cents, budget_firm bool, budget_option_shown?, theme, theme_source (host · suggested), colours[], what_kids_remember, cultural_notes, allergens[], caterer_time?, state, version, promised_at?, prices_valid_until?, booking_window_ends_at?, commission_pct_snapshot, fee_cents_snapshot, session_id, source (waitlist_invite · qr · social · referral · direct), utm?, device, followed_up_at?, review_started_at, review_due_at (the parent's promise), package_approved_at, package_approved_by (founder review, Dec 10) |
 | `category_prefs` | booking, category, mode (included · fixed · skipped · host_handles), wish (must_have · nice_to_have · dont_want · dont_care), rating 1–5?, fixed_cents?, budget_firm bool, items_wanted[], items_not_wanted[], gift_style? (theme · generic · host_buys), per_gift_budget_cents? |
 | `inspiration_photos` | booking, source (picked · uploaded), portfolio_item?, storage_path, tags, host_note? |
 | `package_snapshots` | booking, version (unique per booking; a stale write fails), lines[] {area, vendor, package, name, includes, why[], travel_fee_cents, quote_cents, host_line_cents, vendor_offer_cents, paid_direct, must_have, sample}, alternatives {area: options[]} (other eligible choices the host can swap in), left_out[] {area, reason: budget · no_pro · host_buys · host_brings, add_back_cents?}, total_cents, collected_by_mastipop_cents, paid_direct_cents, fee_cents, budget_cents, budget_firm, created_at. Server only: the host view never carries vendor_offer_cents or a pro's name |
@@ -63,6 +63,7 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 ### Logs and ops
 | Table | Key fields |
 |---|---|
+| `package_decisions` | at, actor (founder), booking, snapshot_version, area?, action (approve · assign · replace · remove), from_vendor?, from_package?, to_vendor?, to_package?, reasons[] (tapped chips), note?, context {state, brief summary, before, after, candidates[] with eligible and blockers}. Server only; training data for Mia's picks (decisions 2026-12-10) |
 | `transitions` | entity, entity_id, from, to, actor (system · host · vendor · founder · mia · guest), reason, forced (founder override), payload, at |
 | `messages` | thread (host:{id} · vendor:{id} · guest:{id}), direction, channel (web · whatsapp · sms · email), template?, body, buttons[], media[], intent?, confidence?, at |
 | `approvals` | gate (vendor · package · price_change · free_text · photo_check · follow_up), entity_id, decision, by, note, at |
@@ -97,7 +98,9 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
   [*] --> INTAKE
-  INTAKE --> PACKAGE_SHOWN: host confirms summary
+  INTAKE --> PACKAGE_SHOWN: host confirms summary (founder review off)
+  INTAKE --> PACKAGE_REVIEW: Mia's first pick waits for the founder (review on)
+  PACKAGE_REVIEW --> PACKAGE_SHOWN: founder approves it for the parent
   PACKAGE_SHOWN --> HELD: Hold my date (venue may be tentative)
   HELD --> APPROVED: founder approves package
   APPROVED --> SOURCING: vendor asks sent
