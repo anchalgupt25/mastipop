@@ -10,8 +10,13 @@ import { applyImport, listPros, nextSheetId, planImport, proDetail, removeOption
 import { OPTION_COLUMNS, VENDOR_COLUMNS, readOptionsCsv, readVendorsCsv, type RowProblem, type SheetOption, type SheetPro } from "@/ops/rate-card-sheet";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
-import { bookings, hosts, opsAudit, vendors } from "@/db/schema";
+import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { bookings, hosts, opsAudit, vendorServices, vendors } from "@/db/schema";
+import { CATEGORIES, type Category } from "@/intake/fields";
+import { PRO_LEVELS, type ProLevel } from "@/package/build";
+import { approveForHost, changePro, reviewView, type ReviewView } from "@/server/package-review";
+import { sampleProsAllowed } from "@/server/package";
+import { cleanTags } from "@/ops/pro-tags";
 import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
 import { friendlyLocal } from "@/time";
@@ -137,7 +142,7 @@ export async function runImport(vendorsText: string, optionsText: string): Promi
 export type ProForm = Record<(typeof VENDOR_COLUMNS)[number], string>;
 export type OptionForm = Record<(typeof OPTION_COLUMNS)[number], string>;
 
-export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[]; sample: boolean; zelle: string | null } | null> {
+export async function getPro(sheetId: string): Promise<{ pro: SheetPro; options: (SheetOption & { pkgId: string })[]; sample: boolean; zelle: string | null; vendorId: string } | null> {
   await requireOps();
   return proDetail(serverDb(), String(sheetId ?? "").slice(0, 20));
 }
@@ -188,6 +193,8 @@ export interface OpsBooking {
   id: string;
   ref: string | null;
   state: string;
+  /** Review step: when the parent was promised their package. */
+  reviewDueText: string | null;
   partyDate: string | null;
   zip: string | null;
   kids: number | null;
@@ -201,6 +208,8 @@ export interface OpsBooking {
 }
 
 const OPEN_STATES = ["HELD", "APPROVED", "SOURCING", "NEEDS_ATTENTION", "CONFIRMED", "BOOKED", "EXPIRED"];
+/** Packages the founder is checking, or that the parent has but hasn't held yet. */
+const REVIEW_STATES = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"];
 
 export async function bookingsList(): Promise<OpsBooking[] | null> {
   if (!(await me())) return null;
@@ -210,7 +219,7 @@ export async function bookingsList(): Promise<OpsBooking[] | null> {
     .from(bookings)
     .leftJoin(hosts, eq(hosts.id, bookings.hostId))
     // Every booking past the package was held by a host; anything else is test or broken data.
-    .where(and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt)))
+    .where(or(inArray(bookings.state, REVIEW_STATES), and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt))))
     .orderBy(desc(bookings.createdAt)) // newest first by real time (tests use a pretend clock for heldAt)
     .limit(100);
   const pays = await bookingPayments(db, rows.map((r) => r.b.id));
@@ -225,6 +234,7 @@ export async function bookingsList(): Promise<OpsBooking[] | null> {
       id: b.id,
       ref: b.ref,
       state: b.state,
+      reviewDueText: b.reviewDueAt ? friendlyLocal(b.reviewDueAt, config) : null,
       partyDate: b.partyDate ? String(b.partyDate) : null,
       zip: b.zip,
       kids: b.kids,
@@ -416,4 +426,73 @@ export type OpsWaitlistEntry = HostWaitlistView;
 export async function hostWaitlist(): Promise<OpsWaitlistEntry[] | null> {
   if (!(await me())) return null;
   return (await listHostWaitlist(serverDb())).map((r) => hostWaitlistView(r, day));
+}
+
+// ---------- package review: the founder checks Mia's pick before the parent sees it ----------
+
+const pkgReviewDeps = () => ({ ...deps(), send: serverSenders(serverDb()), includeSample: sampleProsAllowed() });
+
+export async function bookingReview(bookingId: string): Promise<ReviewView | null | "signin"> {
+  if (!(await me())) return "signin";
+  return reviewView(pkgReviewDeps(), String(bookingId ?? "").slice(0, 64));
+}
+
+export async function changeBookingPro(input: { bookingId: string; area: string; pkgId: string | null; version: number; reasons: string[]; note: string }): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!(CATEGORIES as readonly string[]).includes(input.area) || !Number.isInteger(input.version)) return { ok: false, error: "That didn't work." };
+  const r = await changePro(pkgReviewDeps(), {
+    bookingId: String(input.bookingId).slice(0, 64),
+    area: input.area as Category,
+    pkgId: input.pkgId === null ? null : String(input.pkgId).slice(0, 64),
+    expectedVersion: input.version,
+    reasons: Array.isArray(input.reasons) ? input.reasons.map(String).slice(0, 10) : [],
+    note: String(input.note ?? "").slice(0, 500),
+    actor,
+  });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function approvePackageForHost(bookingId: string, version: number, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await approveForHost(pkgReviewDeps(), { bookingId: String(bookingId).slice(0, 64), expectedVersion: Number(version), actor, note: String(note ?? "").slice(0, 500) });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+// ---------- pro levels and tags, per category ----------
+
+export async function setServiceLevel(serviceId: string, level: string | null): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (level !== null && !(PRO_LEVELS as readonly string[]).includes(level)) return { ok: false, error: "Pick a level." };
+  const db = serverDb();
+  const [row] = await db.update(vendorServices).set({ level: level as ProLevel | null }).where(eq(vendorServices.id, String(serviceId).slice(0, 64))).returning({ id: vendorServices.id, vendorId: vendorServices.vendorId, category: vendorServices.category });
+  if (!row) return { ok: false, error: "No such service." };
+  await db.insert(opsAudit).values({ actor, action: "pro_level", entity: "vendor", entityId: row.vendorId, detail: { category: row.category, level } });
+  return { ok: true };
+}
+
+export async function setServiceTags(serviceId: string, tags: string[]): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const clean = cleanTags(Array.isArray(tags) ? tags.map(String) : []);
+  const db = serverDb();
+  const [row] = await db.update(vendorServices).set({ tags: clean }).where(eq(vendorServices.id, String(serviceId).slice(0, 64))).returning({ id: vendorServices.id, vendorId: vendorServices.vendorId, category: vendorServices.category });
+  if (!row) return { ok: false, error: "No such service." };
+  await db.insert(opsAudit).values({ actor, action: "pro_tags", entity: "vendor", entityId: row.vendorId, detail: { category: row.category, tags: clean } });
+  return { ok: true };
+}
+
+export interface ProServiceTags {
+  id: string;
+  category: string;
+  level: string | null;
+  tags: string[];
+}
+
+/** A pro's categories with the founder's level and tags, for the pro pages in /ops. */
+export async function proServiceTags(vendorId: string): Promise<ProServiceTags[] | null> {
+  if (!(await me())) return null;
+  const rows = await serverDb()
+    .select({ id: vendorServices.id, category: vendorServices.category, level: vendorServices.level, tags: vendorServices.tags })
+    .from(vendorServices)
+    .where(eq(vendorServices.vendorId, String(vendorId).slice(0, 64)));
+  return rows;
 }

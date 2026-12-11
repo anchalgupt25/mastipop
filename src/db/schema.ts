@@ -108,6 +108,11 @@ export const bookings = pgTable("bookings", {
   holdUntil: timestamp("hold_until", { withTimezone: true }),
   bookedAt: timestamp("booked_at", { withTimezone: true }),
   ref: text("ref"),
+  /** Founder review before the parent sees the package (decisions 2026-12-10). */
+  reviewStartedAt: timestamp("review_started_at", { withTimezone: true }),
+  reviewDueAt: timestamp("review_due_at", { withTimezone: true }),
+  packageApprovedAt: timestamp("package_approved_at", { withTimezone: true }),
+  packageApprovedBy: text("package_approved_by"),
 });
 
 export const jobs = pgTable("jobs", {
@@ -392,6 +397,10 @@ export const vendorServices = pgTable("vendor_services", {
   specialties: text("specialties").array(),
   wantToTry: text("want_to_try").array(),
   status: text("status", { enum: ["draft", "confirmed", "new_needs_trial"] }).notNull().default("draft"),
+  /** Founder's level for this pro in this category (decisions 2026-12-10). Breaks ties in the builder. */
+  level: text("level", { enum: ["premium", "standard", "budget", "trial"] }),
+  /** Founder's tags, "type:word" (style, price, best_for, note). Never shown to hosts or pros. */
+  tags: text("tags").array().notNull().default([]),
 });
 
 export const vendorPackages = pgTable("vendor_packages", {
@@ -548,4 +557,22 @@ export const vendorReviewNotes = pgTable("vendor_review_notes", {
   body: text("body").notNull(),
   documentId: uuid("document_id").references(() => vendorDocuments.id),
   sentVia: text("sent_via").array().notNull().default([]),
+});
+
+/** Every founder decision on a package, with what they saw, so Mia can learn the founder's picks. */
+export const packageDecisions = pgTable("package_decisions", {
+  id: id(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actor: text("actor").notNull(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+  snapshotVersion: integer("snapshot_version"),
+  area: text("area"),
+  action: text("action", { enum: ["approve", "assign", "replace", "remove"] }).notNull(),
+  fromVendorId: uuid("from_vendor_id").references(() => vendors.id),
+  fromPackageId: uuid("from_package_id"),
+  toVendorId: uuid("to_vendor_id").references(() => vendors.id),
+  toPackageId: uuid("to_package_id"),
+  reasons: text("reasons").array().notNull().default([]),
+  note: text("note"),
+  context: jsonb("context").$type<Record<string, unknown>>().notNull().default({}),
 });

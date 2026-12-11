@@ -5,6 +5,7 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "tests/e2e",
   // Afterwards, hide the test pros these runs made from the local /ops New pros board.
+  globalSetup: "./tests/e2e/global-setup.ts",
   globalTeardown: "./tests/e2e/global-teardown.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -29,6 +30,8 @@ export default defineConfig({
       AUTH_SECRET: "e2e-test-only-auth-secret-0123456789abcdef",
       // Who can open /ops in e2e.
       OPS_EMAILS: "ops@example.com,ops-booking@example.com,ops-review@example.com",
+      // Review alerts go to the test ops inbox only (decisions 2026-12-10).
+      OPS_ALERT_EMAILS: "ops@example.com",
     },
   },
 });

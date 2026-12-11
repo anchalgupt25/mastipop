@@ -1,5 +1,6 @@
-// After the package, end to end (flow 03 + flow 09 pilot): Hold my date → the founder approves and
-// records each pro's yes in /ops → Book by → Book and pay → My party → the founder records the deposit.
+// After the plan, end to end (flow 03 + flow 09 pilot): the founder reviews Mia's pick, swaps a pro and
+// approves it (decisions 2026-12-10) → the parent sees the package → Hold my date → the founder approves
+// and records each pro's yes in /ops → Book by → Book and pay → My party → the founder records the deposit.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -61,22 +62,71 @@ async function opsSignIn(page: Page) {
   await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
 }
 
-test("hold, the founder confirms each pro, then the host books and sees My party", async ({ page, browser }) => {
+test("the founder reviews Mia's pick, the host holds, the founder confirms each pro, then the host books", async ({ page, browser }) => {
   await page.goto("/");
   const bookingId = await finishedPlan(page);
 
-  // Host: Hold my date (free).
+  // Host: the package waits for the founder's review.
+  await page.goto("/plan/package");
+  await expect(page.getByRole("heading", { name: "Your package is on its way" })).toBeVisible();
+  await expect(page.getByText(/We.ll email it to you .* by /)).toBeVisible();
+  await expect(page.getByText(/\$\d/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  const [alert] = await sql`select subject, body from messages where template = 'package_review_new' and channel = 'email' and body like ${`%/ops/bookings/${bookingId}%`} limit 1`;
+  expect(alert.subject).toMatch(/^Review package #/);
+
+  // Founder: open the booking, swap the decor pro with a reason, approve it for the parent.
+  const ops = await (await browser.newContext()).newPage();
+  await opsSignIn(ops);
+  await ops.getByRole("link", { name: "Bookings" }).click();
+  await expect(ops.getByText(/waiting for your review/)).toBeVisible();
+  await ops.goto(`/ops/bookings/${bookingId}`);
+  await expect(ops.getByRole("heading", { name: /^Booking #/ })).toBeVisible();
+  const decor = ops.locator("[data-area=decor]");
+  await expect(decor.getByText("Mia's pick")).toBeVisible();
+  await decor.getByRole("button", { name: "Change pro" }).click();
+  // A seeded sample pro (other tests add and remove their own pros while this runs).
+  await decor.locator(".rv-cand", { hasText: /Balloon Bloom|Marigold|Peninsula Party|East Bay Balloon/ }).getByRole("button", { name: "Choose" }).first().click();
+  await decor.getByRole("button", { name: "Better style fit" }).click();
+  await decor.getByRole("button", { name: "Use this pro" }).click();
+  await expect(decor.getByText("Your pick")).toBeVisible();
+  await expect(ops.getByText(/Replaced decor from .* \(Better style fit\)/)).toBeVisible();
+  const opsA11y = await new AxeBuilder({ page: ops }).analyze();
+  expect(opsA11y.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await ops.getByRole("button", { name: "Approve and send to the parent" }).click();
+  await expect(ops.getByText(/With the parent/)).toBeVisible();
+  const [ready] = await sql`select body from messages where template = 'package_ready' and body like '%?to=package%' and created_at > now() - interval '5 minutes' order by created_at desc limit 1`;
+  expect(ready).toBeTruthy();
+
+  // Host: the package is there, with reasons from the brief, $0 fee and the promise.
   await page.goto("/plan/package");
   await expect(page.getByRole("heading", { name: "Made for Kavi" })).toBeVisible();
+  await expect(page.getByText("Demo: these are sample pros")).toBeVisible();
+  await expect(page.getByText("Eggless, as you asked")).toBeVisible();
+  await expect(page.locator(".pkg-row", { hasText: "MastiPop fee" })).toContainText("$0");
+  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.")).toBeVisible();
+  // The host never sees a pro's name (hard rule 5).
+  await expect(page.locator("main")).not.toContainText(/Balloon Bloom|Marigold|Peninsula Party|East Bay Balloon|Sweet Crumbs|Cake Story|Butter & Bloom/);
+  const pkgA11y = await new AxeBuilder({ page }).analyze();
+  expect(pkgA11y.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The host can still swap a line for another choice before holding.
+  const total = await page.locator(".pkg-sum dd").textContent();
+  const decorLine = page.locator(".pkg-line", { hasText: "Decor" });
+  await decorLine.getByRole("button", { name: /other choice/ }).click();
+  await decorLine.getByRole("button", { name: /^Choose / }).first().click();
+  await expect(page.locator(".pkg-sum dd")).not.toHaveText(total ?? "");
+
+  // Host: Hold my date (free).
   await page.getByRole("button", { name: /Hold my date/ }).click();
   await expect(page.getByText(/0 of \d+ pros confirmed/)).toBeVisible();
   await expect(page.getByRole("button", { name: /other choice/ })).toHaveCount(0);
   const [{ ref }] = await sql`select ref from bookings where id = ${bookingId}`;
 
   // Founder: approve, then each pro said yes.
-  const ops = await (await browser.newContext()).newPage();
-  await opsSignIn(ops);
-  await ops.getByRole("link", { name: "Bookings" }).click();
+  await ops.goto("/ops/bookings");
   const card = ops.locator("section", { has: ops.getByRole("heading", { name: new RegExp(ref) }) });
   await card.getByRole("button", { name: "Approve and ask the pros" }).click();
   await expect(card.getByRole("button", { name: /said yes$/ }).first()).toBeVisible();

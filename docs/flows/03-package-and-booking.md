@@ -5,6 +5,8 @@
 **Goal:** Show one draft package the host doesn't want to leave because it plainly matches what they asked for and is fairly priced, let them tune it, hold the date, and book once vendors confirm.
 
 ## Package screen
+- **Founder review first** (Dec 10, business-rules §1.4 rule 13): after the email gate, Mia says she's picked the pros and the team is checking them, and the chat card reads "Your package is on its way" with a "Where's my package?" link. `/plan/package` shows "Your package is on its way… We'll email it to you at {email} by {time}" (48 h), with no prices, until the founder approves; then a `package_ready` email links straight to the package. The party flag reads "Package · Team checking".
+- An area with no pro yet (rule 12) shows "We're finding you a {decorator}. We'll add their price before you book." with no price.
 - Header: "Made for {child}" and a status line. Before a hold: "Prices good until {date}. Dates confirmed when you hold." After vendors confirm: "Your vendors are holding {date} until {time}."
 - Per category: real vendor photos, what's included, and a **reason from the brief** ("From the photo you picked", "Eggless, as you asked", "You said the magician is a must").
 - Must-haves are marked as such; nothing the host said they don't want appears.

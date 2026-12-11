@@ -1,7 +1,7 @@
 // Reading pros' price rows for the builder, and saving each version of a host's package.
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import type { Database } from "@/db";
-import { packageSnapshots, vendorPackages, vendorServices, vendors } from "@/db/schema";
+import { bookings, jobs, packageSnapshots, vendorPackages, vendorServices, vendors } from "@/db/schema";
 import type { BakerPermit } from "@/money";
 import type { BuiltPackage, Offer } from "./build";
 
@@ -15,6 +15,9 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     .innerJoin(vendorServices, eq(vendorServices.id, vendorPackages.serviceId))
     .innerJoin(vendors, eq(vendors.id, vendorServices.vendorId))
     .where(and(inArray(vendors.onboardingState, BOOKABLE), isNull(vendors.removedAt), isNotNull(vendorPackages.confirmedAt), ...(opts.includeSample ? [] : [eq(vendors.sample, false)])));
+  // Rotation (§1.4 rule 5): when each pro was last given a job.
+  const last = await db.select({ vendorId: jobs.vendorId, at: max(jobs.createdAt) }).from(jobs).where(isNotNull(jobs.vendorId)).groupBy(jobs.vendorId);
+  const lastBy = new Map(last.map((r) => [r.vendorId!, r.at ? new Date(r.at).toISOString() : null]));
   return rows.map(({ v, s, p }) => ({
     vendorId: v.id,
     displayName: v.displayName ?? v.businessName ?? "A MastiPop Pro",
@@ -30,6 +33,9 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
     specialties: p.specialties.length ? p.specialties : (s.specialties ?? []),
     maxKids: s.maxKids,
     leadTimeDays: s.leadTimeDays,
+    level: s.level ?? null,
+    tags: s.tags ?? [],
+    lastOfferedAt: lastBy.get(v.id) ?? null,
     pkg: {
       id: p.id,
       name: p.name,
@@ -44,6 +50,31 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
       leadTimeDays: p.leadTimeDays,
     },
   }));
+}
+
+/** Jobs that hold a pro's time (asked, confirmed or booked). */
+const BUSY_JOB_STATES = ["SOURCING", "HELD", "BOOKED", "ARRIVED"];
+
+/**
+ * Pros already taken on this date at an overlapping time by another MastiPop party (§1.4 rule 8).
+ * A party with no time of day overlaps every other one that day.
+ */
+export async function busyVendorIds(db: Database, input: { date: string | null | undefined; timeOfDay?: string | null; bookingId?: string }): Promise<Set<string>> {
+  if (!input.date) return new Set();
+  const rows = await db
+    .selectDistinct({ vendorId: jobs.vendorId })
+    .from(jobs)
+    .innerJoin(bookings, eq(bookings.id, jobs.bookingId))
+    .where(
+      and(
+        isNotNull(jobs.vendorId),
+        inArray(jobs.state, BUSY_JOB_STATES),
+        eq(bookings.partyDate, input.date),
+        ...(input.bookingId ? [ne(bookings.id, input.bookingId)] : []),
+        ...(input.timeOfDay ? [or(isNull(bookings.timeOfDay), eq(bookings.timeOfDay, input.timeOfDay as "morning" | "afternoon" | "evening"))!] : [sql`true`]),
+      ),
+    );
+  return new Set(rows.map((r) => r.vendorId!));
 }
 
 export interface Snapshot extends BuiltPackage {

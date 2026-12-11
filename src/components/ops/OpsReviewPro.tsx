@@ -2,6 +2,7 @@
 // One new pro, for the founder: their profile, photos, prices, Mia's pre-vetting report (shared page
 // first), the review thread, and Approve · Decline · Ask for more. A question goes to the pro by
 // text or WhatsApp (their choice) and email, with a link back to the app to answer.
+import { ProTagsPanel } from "./ProTagsPanel";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -413,6 +414,7 @@ export function OpsReviewPro() {
         </ul>
       </section>
 
+      <ProTagsPanel vendorId={p.id} />
       <Decide
         key={p.state}
         reviewing={reviewing}

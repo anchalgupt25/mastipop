@@ -45,6 +45,23 @@ export function PackageScreen({ promise }: { promise: string }) {
     );
   }
 
+  if (view.kind === "in_review") {
+    return (
+      <div className="stack">
+        <PartyFlags flags={view.flags} />
+        <div className="pkg-empty stack" role="status">
+          <h1 className="pkg-title">Your package is on its way</h1>
+          <p>Mia has picked your pros, and our team is checking each one for your party.</p>
+          <p>
+            We&apos;ll email it to you{view.email ? <> at {view.email}</> : null}
+            {view.byText ? <> by {view.byText}</> : " within 48 hours"}.
+          </p>
+          <p className="fine">You don&apos;t need to do anything until then.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (view.kind === "nothing_asked") {
     return (
       <div className="stack">

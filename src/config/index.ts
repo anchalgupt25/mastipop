@@ -36,6 +36,14 @@ const schema = z.object({
     return_gift_ranges_count: z.number().int(),
   }),
   package: z.object({ default_hours: z.number().positive(), other_options_per_line: z.number().int().min(0), example_party_kids: z.number().int().positive() }),
+  package_review: z.object({
+    enabled: z.boolean(),
+    host_promise_hours: z.number().positive(),
+    first_reminder_hours: z.number().positive(),
+    reminder_every_hours: z.number().positive(),
+    quiet_from: hhmm,
+    quiet_until: hhmm,
+  }),
   return_gifts: z.object({ alternatives_shown: z.object({ cheaper: z.number().int(), more_special: z.number().int() }) }),
   cake: z.object({
     through_mastipop_permits: z.array(z.string()),

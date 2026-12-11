@@ -100,7 +100,7 @@ export function PlanChat({ minNoticeDays, codeTtlMinutes }: { minNoticeDays: num
 
       <section className="plan-widget" aria-label="Your answer">
         {view.gate === "done" ? (
-          <Done />
+          <Done reviewHours={view.reviewHours} />
         ) : view.gate === "email" || view.gate === "code" ? (
           <Gate view={view} busy={pending} run={run} codeTtlMinutes={codeTtlMinutes} />
         ) : (
@@ -1089,13 +1089,17 @@ function Gate({ view, busy, run, codeTtlMinutes }: { view: PlanView; busy: boole
   );
 }
 
-function Done() {
+function Done({ reviewHours }: { reviewHours: number | null }) {
   return (
     <div className="done-card stack" role="status">
-      <h2>Your package is ready</h2>
-      <p>One package for your party, built from real price lists from our pros. You can change anything you like.</p>
-      <a className="primary as-button" href="/plan/package">
-        See my package
+      <h2>{reviewHours ? "Your package is on its way" : "Your package is ready"}</h2>
+      {reviewHours ? (
+        <p>Mia has picked your pros from real price lists, and our team is checking each one. We&apos;ll email your package within {reviewHours} hours.</p>
+      ) : (
+        <p>One package for your party, built from real price lists from our pros. You can change anything you like.</p>
+      )}
+      <a className={reviewHours ? "linkish" : "primary as-button"} href="/plan/package">
+        {reviewHours ? "Where's my package?" : "See my package"}
       </a>
       <p>
         <a className="linkish" href="/plan?new=1">

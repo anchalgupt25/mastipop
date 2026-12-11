@@ -12,7 +12,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
   const { token } = await ctx.params;
   const deps = { db: serverDb(), clock: systemClock, config };
   const r = await redeemInviteLink(deps, { token });
-  const res = NextResponse.redirect(new URL("/plan", req.url));
+  // "Your package is ready" links go straight to the package (only that one fixed place).
+  const to = req.nextUrl.searchParams.get("to") === "package" ? "/plan/package" : "/plan";
+  const res = NextResponse.redirect(new URL(to, req.url));
   if (r.status === "ok") {
     const session = await createHostSession(deps, r.hostId);
     const secure = process.env.NODE_ENV === "production";
