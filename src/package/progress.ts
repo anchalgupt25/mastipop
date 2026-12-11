@@ -19,6 +19,9 @@ export interface ProgressInput {
   bookingState: string;
   /** Days until the party, when booked. */
   daysToParty?: number | null;
+  /** Invites (flow 04): the design is approved, and how many people said yes. */
+  invitesApproved?: boolean;
+  comingCount?: number;
 }
 
 const LAST_INTAKE_STEP = 13;
@@ -30,8 +33,12 @@ export function partyProgress(p: ProgressInput, cfg: Config): Flag[] {
   if (BOOKED.includes(p.bookingState)) {
     return [
       { label: "Booked", sub: `${deposit} sent`, state: "done" },
-      { label: "Invites", sub: "Coming soon", state: "active" },
-      { label: "Headcount", sub: "After invites", state: "todo" },
+      p.invitesApproved
+        ? { label: "Invites", sub: "Ready to share", state: "done" }
+        : { label: "Invites", sub: "Make yours", state: "active" },
+      p.invitesApproved
+        ? { label: "Headcount", sub: `${p.comingCount ?? 0} coming`, state: "active" }
+        : { label: "Headcount", sub: "After invites", state: "todo" },
       { label: "Party", sub: p.daysToParty != null ? `${p.daysToParty} days` : "Coming up", state: "todo" },
     ];
   }

@@ -20,6 +20,7 @@ import { friendlyDate, friendlyLocal, localDate as localDateOf, shiftDate as shi
 import { serverSenders } from "@/server/senders";
 import { bakerToPay, book, bookingPayments, holdDate, hostPaidBaker, planFor, studioVisits } from "@/server/booking";
 import { answer } from "@/intake/session";
+import { ensureInvite, partyHeadcount } from "@/server/invites";
 
 const deps = () => ({ db: serverDb(), clock: systemClock, config });
 const bookingDeps = () => ({ ...deps(), send: serverSenders(serverDb()) });
@@ -325,6 +326,8 @@ export interface PartyView {
   studio: { label: string; name: string; city: string | null; address: string | null }[];
   pros: string[];
   steps: { when: string; what: string; k: "done" | "next" | "up" }[];
+  /** Invites (flow 04): whether the design is approved, and who said yes so far. */
+  invite: { approved: boolean; yesAdults: number; yesKids: number; replies: number };
 }
 
 export async function loadParty(): Promise<PartyView | PackageView> {
@@ -343,9 +346,16 @@ export async function loadParty(): Promise<PartyView | PackageView> {
   const day = ps.find((p) => p.kind === "party_day");
   const dep = ps.find((p) => p.kind === "deposit");
   const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const inv = await ensureInvite(deps(), state.bookingId);
+  const count = (await partyHeadcount(db, state.bookingId)) ?? { yes: { replies: 0, adults: 0, kids: 0 }, maybe: { replies: 0, adults: 0, kids: 0 }, no: { replies: 0 } };
+  const approved = !!inv?.designApprovedAt;
   return {
     kind: "party",
-    flags: partyProgress({ started: true, stepNumber: 13, intakeCompleted: true, bookingState: b.state, daysToParty: daysToGo }, config),
+    flags: partyProgress(
+      { started: true, stepNumber: 13, intakeCompleted: true, bookingState: b.state, daysToParty: daysToGo, invitesApproved: approved, comingCount: count.yes.adults + count.yes.kids },
+      config,
+    ),
+    invite: { approved, yesAdults: count.yes.adults, yesKids: count.yes.kids, replies: count.yes.replies + count.maybe.replies + count.no.replies },
     title: brief.child?.names?.[0] ? `${brief.child.names[0]}'s party` : brief.occasion === "baby_shower" ? "Your baby shower" : "Your party",
     partyDateText: friendlyDate(partyDate),
     daysToGo,
@@ -355,7 +365,7 @@ export async function loadParty(): Promise<PartyView | PackageView> {
     pros: js.map((j) => WHO[j.area as Category] ?? j.area),
     steps: [
       { when: "Today", what: dep?.status === "received" ? `Booked. Your ${money(dep.amountCents)} arrived, thank you` : `Booked. I'll confirm your ${money(dep?.amountCents ?? 0)} once it shows up`, k: "done" },
-      { when: "Now", what: "Invites: coming soon in MastiPop", k: "next" },
+      { when: "Now", what: approved ? "Share your invite and watch the RSVPs come in" : "Make your invite and share the link", k: "next" },
       ...(pre ? [{ when: friendlyDate(localDateOf(pre.dueAt, config)), what: `${money(pre.amountCents)} due by Zelle (${config.host_payments.schedule[1].pct}%)`, k: "up" as const }] : []),
       { when: friendlyDate(shiftDateOf(partyDate, -1)), what: "Your pros reconfirm, and you hear \"All set\"", k: "up" },
       ...(day ? [{ when: friendlyDate(partyDate), what: `${money(day.amountCents)} by ${clock12(config.host_payments.schedule[2].due_local_time_default ?? "09:00")}, then party`, k: "up" as const }] : []),

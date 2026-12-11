@@ -58,6 +58,23 @@ export function PartyScreen() {
         )}
       </div>
 
+      <section className="pkg-waiting" aria-labelledby="invite-title">
+        <h2 id="invite-title" className="pkg-section-title">
+          Invites and RSVPs
+        </h2>
+        {view.invite.approved ? (
+          <p>
+            {view.invite.yesKids} {view.invite.yesKids === 1 ? "kid" : "kids"} and {view.invite.yesAdults} {view.invite.yesAdults === 1 ? "adult" : "adults"} coming so far
+            {view.invite.replies ? ` (${view.invite.replies} ${view.invite.replies === 1 ? "reply" : "replies"})` : ""}.
+          </p>
+        ) : (
+          <p>Your invite is drafted from your plan. Check the words, then share the link on WhatsApp or by text.</p>
+        )}
+        <Link className="primary as-button" href="/plan/invite">
+          {view.invite.approved ? "See RSVPs and share" : "Make my invite"}
+        </Link>
+      </section>
+
       {view.studio.length > 0 && (
         <section className="pkg-waiting" aria-labelledby="studio-title">
           <h2 id="studio-title" className="pkg-section-title">

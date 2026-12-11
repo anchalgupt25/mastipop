@@ -25,6 +25,13 @@ export const FUNNEL_EVENTS = [
   "addon_toggle",
   "hold_tap",
   "book_tap",
+  // flow 04 (invites); guest events use the invite id as the session id
+  "invite_drafted",
+  "invite_design_approved",
+  "invite_shared",
+  "guest_view",
+  "rsvp",
+  "planned_with_click",
   // flow 05 (vendor onboarding) and flow 06 (vendor sign-in); session_id is the vendor id
   "vonb_start",
   "vonb_source",
