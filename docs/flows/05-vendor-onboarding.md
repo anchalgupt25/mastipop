@@ -67,6 +67,12 @@ Safety asks follow what they've done at step 1b: face painting → cosmetic-grad
 - Given a return-gift maker, then minimum order, lead time and venue delivery are asked before Submit; a maker who can't deliver to the venue can finish the profile but is offered only parties where the host chose pickup (none in the alpha).
 - Given a baker with no permit, then they can finish the profile but are never offered a cake job.
 - Given 3 photos of the same setup, then Mia asks for more before Submit.
+- Given a pro past the photo step, on the preview, after submitting, or live, then "Your photos (N): remove or add" opens their photos: they can remove any photo and add more (each upload needs the own-work tick), so a wrong photo can be replaced. Every button there is 44 px or taller.
+- Given a pro taps Remove, then they're asked "Remove this photo?" with **Yes, remove** and **Keep it**; on yes, the photo's row and its file in storage are both deleted.
+- Given a removal leaves fewer than `min_work_photos_alpha` photos and no page of their work online, then it's allowed and they see a plain note with how many more to add; Submit stays off until they're back at the minimum.
+- Given a pro who has sent their profile for review (or been asked for more), when they change photos, then one "I updated my photos" line appears in the founder's review thread (one per hour of changes, not per photo).
+- Given an approved pro adds a photo, then it waits for the founder's check ("Waiting for a check" for the pro; "New: looks fine" in /ops/review) and clients don't see it until the founder taps it. Removing a photo takes effect at once, and the pro stays live.
+- Given a declined or removed pro, or one mid-check (`PRE_VETTED`), then photos can't be added or removed.
 - The founder's first check is that the page they shared is theirs: the pre-vetting report lists `page_owner` first, with the link, the name they gave and whether the handle looks like it. The founder records it in `/ops` (`vendor_sources.owner_checked_at`). Mia never says a page is verified.
 - The founder's ID check comes second, recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
 

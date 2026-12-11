@@ -440,6 +440,8 @@ export const portfolioItems = pgTable("portfolio_items", {
   facesBlurred: boolean("faces_blurred").notNull().default(false),
   confirmedOwnWorkAt: timestamp("confirmed_own_work_at", { withTimezone: true }),
   removedAt: timestamp("removed_at", { withTimezone: true }),
+  /** Added after approval: waits for the founder's check before clients see it. */
+  needsCheckAt: timestamp("needs_check_at", { withTimezone: true }),
 });
 
 export const vendorDocuments = pgTable("vendor_documents", {
@@ -542,7 +544,7 @@ export const vendorReviewNotes = pgTable("vendor_review_notes", {
   vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
   author: text("author", { enum: ["founder", "pro"] }).notNull(),
   authorEmail: text("author_email"),
-  kind: text("kind", { enum: ["question", "reply", "approved", "declined", "message"] }).notNull(),
+  kind: text("kind", { enum: ["question", "reply", "approved", "declined", "message", "photos"] }).notNull(),
   body: text("body").notNull(),
   documentId: uuid("document_id").references(() => vendorDocuments.id),
   sentVia: text("sent_via").array().notNull().default([]),

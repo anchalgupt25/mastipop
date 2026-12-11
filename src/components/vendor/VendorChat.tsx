@@ -65,6 +65,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
   const [view, setView] = useState<VendorView | null>(null);
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
+  const [photosOpen, setPhotosOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -146,10 +147,28 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
             {view.error}
           </p>
         )}
-        <section className="plan-widget" aria-label="Your answer">
-          <StepWidget view={view} busy={pending} run={run} save={save} codeTtlMinutes={codeTtlMinutes} minPhotos={minPhotos} />
-        </section>
-        {typing && (
+        {(() => {
+          const canOpen = view.photosEditable && view.step.widget !== "photos" && (view.photos.length > 0 || ["preview", "done"].includes(view.step.widget));
+          if (photosOpen && canOpen)
+            return (
+              <section className="plan-widget">
+                <PhotosPanel view={view} busy={pending} run={run} save={save} minPhotos={minPhotos} onClose={() => setPhotosOpen(false)} />
+              </section>
+            );
+          return (
+            <>
+              {canOpen && (
+                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPhotosOpen(true)}>
+                  Your photos ({view.photos.length}): remove or add
+                </button>
+              )}
+              <section className="plan-widget" aria-label="Your answer">
+                <StepWidget view={view} busy={pending} run={run} save={save} codeTtlMinutes={codeTtlMinutes} minPhotos={minPhotos} />
+              </section>
+            </>
+          );
+        })()}
+        {typing && !photosOpen && (
           <form
             className="composer"
             onSubmit={(e) => {
@@ -882,9 +901,40 @@ async function shrinkPhoto(file: File): Promise<File> {
   }
 }
 
-function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: number }) {
+function Photos(props: WidgetProps & { minPhotos: number }) {
+  const { view, busy, run } = props;
+  return (
+    <div className="stack">
+      <PhotoManager {...props} manage={false} />
+      {view.profile.hasLink && (
+        <button type="button" className="linkish" disabled={busy} onClick={() => run(() => markDone("photos_skipped", "My link shows my work. I'll skip photos for now."))}>
+          Skip, my link shows my work
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** "Your photos" from any step, the preview, or after submitting: remove, add, and so replace. */
+function PhotosPanel(props: WidgetProps & { minPhotos: number; onClose: () => void }) {
+  return (
+    <section className="stack" aria-labelledby="your-photos-title">
+      <h2 id="your-photos-title" className="panel-title">
+        Your photos
+      </h2>
+      <PhotoManager {...props} manage />
+      <button type="button" className="chip" onClick={props.onClose}>
+        Done with photos
+      </button>
+    </section>
+  );
+}
+
+function PhotoManager({ view, busy, run, minPhotos, manage }: WidgetProps & { minPhotos: number; manage: boolean }) {
   const [own, setOwn] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const live = view.profile.state === "APPROVED" || view.profile.state === "ACTIVE";
   return (
     <div className="stack">
       {view.photos.length > 0 && (
@@ -893,27 +943,49 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
             <li key={ph.id}>
               {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the app */}
               <img src={ph.url} alt={`Your photo ${i + 1}`} />
-              <button type="button" onClick={() => run(() => removePhotoAction(ph.id))} disabled={busy} aria-label={`Remove photo ${i + 1}`}>
-                Remove
-              </button>
+              {ph.needsCheck && <span className="badge draft">Waiting for a check</span>}
+              {asking === ph.id ? (
+                <div className="photo-confirm" role="group" aria-label={`Remove photo ${i + 1}?`}>
+                  <p>Remove this photo?</p>
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={busy}
+                    onClick={() => {
+                      setAsking(null);
+                      run(() => removePhotoAction(ph.id));
+                    }}
+                  >
+                    Yes, remove
+                  </button>
+                  <button type="button" className="secondary" disabled={busy} onClick={() => setAsking(null)}>
+                    Keep it
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="secondary" onClick={() => setAsking(ph.id)} disabled={busy} aria-label={`Remove photo ${i + 1}`}>
+                  Remove
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
       <p className="fine">
         {view.photos.length} added. {minPhotos} to 5 is perfect.
+        {live && " New photos get a quick check from the team before clients see them."}
       </p>
       <p className="fine">Only photos of parties you did yourself. We check every one, and profiles with photos that aren&apos;t theirs can&apos;t be approved.</p>
       <label className="check">
         <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
         These are photos of my own work, and MastiPop may show them to clients.
       </label>
-      <label htmlFor="photo-files" className="sr-only">
+      <label htmlFor={manage ? "photo-files-manage" : "photo-files"} className="sr-only">
         Choose photos
       </label>
       <input
         ref={fileRef}
-        id="photo-files"
+        id={manage ? "photo-files-manage" : "photo-files"}
         type="file"
         accept="image/*"
         multiple
@@ -929,6 +1001,7 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
               const fd = new FormData();
               fd.append("photos", await shrinkPhoto(f));
               if (own) fd.set("own_work", "on");
+              if (manage) fd.set("manage", "1");
               last = await uploadPhotos(fd);
             }
             return last!;
@@ -938,11 +1011,6 @@ function Photos({ view, busy, run, minPhotos }: WidgetProps & { minPhotos: numbe
       <button type="button" className="primary" disabled={busy || !own} onClick={() => fileRef.current?.click()}>
         Add photos
       </button>
-      {view.profile.hasLink && (
-        <button type="button" className="linkish" disabled={busy} onClick={() => run(() => markDone("photos_skipped", "My link shows my work. I'll skip photos for now."))}>
-          Skip, my link shows my work
-        </button>
-      )}
     </div>
   );
 }

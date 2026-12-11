@@ -25,7 +25,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
         .orderBy(asc(vendorPackages.createdAt))
     : [];
   const photos = await db
-    .select({ id: portfolioItems.id, sha256: portfolioItems.sha256, tags: portfolioItems.tags, qualityScore: portfolioItems.qualityScore })
+    .select({ id: portfolioItems.id, sha256: portfolioItems.sha256, tags: portfolioItems.tags, qualityScore: portfolioItems.qualityScore, needsCheckAt: portfolioItems.needsCheckAt })
     .from(portfolioItems)
     .where(and(eq(portfolioItems.vendorId, vendorId), isNull(portfolioItems.removedAt)))
     .orderBy(asc(portfolioItems.createdAt));
@@ -105,7 +105,7 @@ export async function loadProfile(db: Reader, vendorId: string): Promise<VendorP
     categoryAnswers: v.categoryAnswers as VendorProfile["categoryAnswers"],
     flags: v.onboardingFlags,
     packages,
-    photos: photos.map((ph) => ({ id: ph.id, sha256: ph.sha256, setup: ph.tags?.setup ?? null, ...(ph.qualityScore ? { qualityScore: ph.qualityScore } : {}) })),
+    photos: photos.map((ph) => ({ id: ph.id, sha256: ph.sha256, setup: ph.tags?.setup ?? null, ...(ph.needsCheckAt ? { needsCheck: true } : {}), ...(ph.qualityScore ? { qualityScore: ph.qualityScore } : {}) })),
     waitlisted: !!v.waitlistedAt,
     submitted: !!v.submittedAt,
   };

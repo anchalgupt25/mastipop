@@ -2,6 +2,7 @@
 // Server actions for the vendor app (/vendor): onboarding with Mia (flow 05) and sign-in (flow 06).
 // Anyone can call a Server Action directly, so every input is checked here, and the vendor is always
 // the one in the session cookie, never an id from the browser.
+import { canEditPhotos } from "@/vendor/photo-rules";
 import { stageFor, type Stage } from "@/vendor/stages";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
@@ -83,7 +84,9 @@ export interface VendorView {
     emailVerified: boolean;
   };
   packages: { id: string; category: string; categoryLabel: string; name: string; includes: string | null; price: string; confirmed: boolean; priceRule: string; baseCents: number | null; capKids: number | null; extraPerKidCents: number | null; rateCents: number | null; minHours: number | null }[];
-  photos: { id: string; url: string }[];
+  photos: { id: string; url: string; needsCheck: boolean }[];
+  /** They may add or remove photos now (any time before approval, and after it). */
+  photosEditable: boolean;
   terms: string[];
   cities: string[];
   code?: { channel: CodeChannel; to: string; shownAs: string };
@@ -204,7 +207,8 @@ async function view(vendorId: string | null, state?: OnboardingState, extra: Par
       rateCents: k.rateCents ?? null,
       minHours: k.minHours ?? null,
     })),
-    photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}` })),
+    photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}`, needsCheck: !!ph.needsCheck })),
+    photosEditable: !!vendorId && canEditPhotos(p.state),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
     ...(vendorId && s.step.id === "11" ? { inbox: await inboxFor(vendorId) } : {}),
@@ -447,14 +451,18 @@ export async function uploadPhotos(form: FormData): Promise<VendorView> {
   }
   const before = last!;
   if (errors.length && !before.ok && errors.length === files.length) return view(id, before, { error: errors[0] });
+  const extra: Partial<VendorView> = { ...(errors.length ? { error: errors[0] } : {}), ...(before.ok && before.notice ? { notice: before.notice } : {}) };
+  // From "Your photos" (any step, or after submitting): just show the photos, Mia stays quiet.
+  if (form.get("manage") === "1") return view(id, before, extra);
   // Only nudge Mia once the photo step is done; otherwise just show the photos.
-  if (before.step.id !== "5") return follow(id, { ...before, ok: true }, `I added ${files.length} photo${files.length > 1 ? "s" : ""}.`, errors.length ? { error: errors[0] } : {});
-  return view(id, before, errors.length ? { error: errors[0] } : {});
+  if (before.step.id !== "5") return follow(id, { ...before, ok: true }, `I added ${files.length} photo${files.length > 1 ? "s" : ""}.`, extra);
+  return view(id, before, extra);
 }
 
 export async function removePhotoAction(photoId: string): Promise<VendorView> {
   const id = await requireVendor();
-  return view(id, await removePhoto(deps(), id, String(photoId)));
+  const r = await removePhoto(deps(), id, String(photoId));
+  return view(id, r, r.ok ? (r.notice ? { notice: r.notice } : {}) : { error: r.reason });
 }
 
 export async function uploadDocument(form: FormData): Promise<VendorView> {

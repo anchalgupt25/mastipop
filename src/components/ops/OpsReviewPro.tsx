@@ -11,6 +11,7 @@ import {
   confirmPageAction,
   confirmPhoneAction,
   declineProAction,
+  photoLooksFineAction,
   removeProAction,
   reviewPro,
   type ReviewPage,
@@ -230,6 +231,13 @@ export function OpsReviewPro() {
             work before approving.
           </p>
         )}
+        {p.photosToCheck.length > 0 && (
+          <p className="hint" role="status">
+            {p.photosToCheck.length === 1
+              ? "1 new photo since approval is waiting for your check. Clients don't see it yet."
+              : `${p.photosToCheck.length} new photos since approval are waiting for your check. Clients don't see them yet.`}
+          </p>
+        )}
         {p.photoIds.length > 0 && (
           <ul className="photo-grid" aria-label="Their photos">
             {p.photoIds.map((ph, i) => (
@@ -242,6 +250,21 @@ export function OpsReviewPro() {
                   {/* eslint-disable-next-line @next/next/no-img-element -- private photo served to the founder */}
                   <img src={`/ops/media/${ph}`} alt={`Their photo ${i + 1}`} />
                 </a>
+                {p.photosToCheck.includes(ph) && (
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={pending}
+                    onClick={() =>
+                      act(
+                        () => photoLooksFineAction(p.id, ph),
+                        "Photo checked. Clients can see it.",
+                      )
+                    }
+                  >
+                    New: looks fine
+                  </button>
+                )}
               </li>
             ))}
           </ul>

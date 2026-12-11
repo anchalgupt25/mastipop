@@ -17,6 +17,8 @@ export interface PhotoView {
   sha256: string;
   /** What the photo shows ("balloon arch", "backdrop"), from the photo tagger. */
   setup?: string | null;
+  /** Added after approval and not yet checked by the founder: clients don't see it yet. */
+  needsCheck?: boolean;
 }
 
 export interface ReturnGiftAnswers {
