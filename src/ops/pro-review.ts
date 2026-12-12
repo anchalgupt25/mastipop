@@ -3,6 +3,8 @@
 // goes through transition() with the founder as actor. Messages reach the pro the way they chose at
 // sign-up (text or WhatsApp) and by email when they've confirmed one. The founder's words are the
 // founder's; a pro's reply is data, shown to the founder and never acted on by code.
+import { activitiesToAge, describeAges } from "@/vendor/activity-ages";
+import { describeSeating } from "@/vendor/kids-seating";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsEmails } from "@/auth/ops";
@@ -124,6 +126,10 @@ export type ReviewDetail = {
   photoIds: string[];
   /** Added after approval, waiting for the founder's check before clients see them. */
   photosToCheck: string[];
+  /** Step 1d: each activity they run with its ages, in words ("Not given" when skipped or not asked yet). */
+  activityAges: { activity: string; ages: string }[];
+  /** Step 1t, in words; null when they don't do activities. Prices show both amounts. */
+  kidsSeating: string | null;
   documents: { id: string; kind: string }[];
   sources: { id: string; kind: string; url: string | null; ownerChecked: boolean; ownerCheckedBy: string | null }[];
   report: { overall: string; at: Date; checks: { name: string; result: string; evidence: string }[] } | null;
@@ -169,6 +175,11 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
     prices: p.packages.map((k) => ({ area: categoryLabel(k.category), name: k.name, price: describePrice(k, k.category), confirmed: k.confirmed })),
     photoIds: photos.map((ph) => ph.id),
     photosToCheck: photos.filter((ph) => ph.needsCheckAt).map((ph) => ph.id),
+    activityAges: activitiesToAge(p).map((a) => {
+      const ages = p.activityAges[a.key];
+      return { activity: a.label, ages: ages ? describeAges(ages) : "Not given" };
+    }),
+    kidsSeating: p.categories.includes("activities") ? describeSeating(p.kidsSeating) : null,
     documents: docs,
     sources: sources
       .filter((s) => ["instagram", "facebook", "website"].includes(s.kind))

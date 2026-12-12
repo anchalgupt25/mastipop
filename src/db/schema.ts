@@ -396,6 +396,10 @@ export const vendorServices = pgTable("vendor_services", {
   returnGift: jsonb("return_gift"),
   specialties: text("specialties").array(),
   wantToTry: text("want_to_try").array(),
+  /** Step 1d: ages per activity (keyed by SPECIALTIES id or their words); null = skipped. */
+  /** Step 1t (activities): {kids_seating: pro_brings · venue_provides, seating_costs_more?}. */
+  venueNeeds: jsonb("venue_needs").$type<{ kids_seating?: "pro_brings" | "venue_provides"; seating_costs_more?: boolean }>(),
+  activityAges: jsonb("activity_ages").$type<Record<string, { safe_min: number; best_min: number; best_max: number } | null>>().notNull().default({}),
   status: text("status", { enum: ["draft", "confirmed", "new_needs_trial"] }).notNull().default("draft"),
   /** Founder's level for this pro in this category (decisions 2026-12-10). Breaks ties in the builder. */
   level: text("level", { enum: ["premium", "standard", "budget", "trial"] }),
@@ -418,6 +422,8 @@ export const vendorPackages = pgTable("vendor_packages", {
   rateCents: integer("rate_cents"),
   minHours: numeric("min_hours", { precision: 4, scale: 2, mode: "number" }),
   publicPriceCents: integer("public_price_cents"),
+  /** Activities, when bringing kids' tables and chairs costs more (step 1t): the extra, in cents. */
+  seatingExtraCents: integer("seating_extra_cents"),
   extras: text("extras"),
   themeable: boolean("themeable"),
   leadTimeDays: integer("lead_time_days"),

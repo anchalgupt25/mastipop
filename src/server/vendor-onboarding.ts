@@ -1,6 +1,8 @@
 import "server-only";
 // The vendor onboarding chat on the server: history in `messages`, Mia's tools bound to this vendor,
 // and which Mia runs (the real one, or the scripted one for tests and previews).
+import { activitiesToAge, describeAges } from "@/vendor/activity-ages";
+import { describeSeating } from "@/vendor/kids-seating";
 import { desc, eq } from "drizzle-orm";
 import { config } from "@/config";
 import type { Database } from "@/db";
@@ -61,6 +63,8 @@ export function miaView(p: VendorProfile) {
     what_matters_to_them: p.motivations,
     categories: p.categories.map(categoryLabel),
     specialties: p.specialties,
+    kids_seating: p.categories.includes("activities") ? describeSeating(p.kidsSeating) : null,
+    activity_ages: Object.fromEntries(activitiesToAge(p).map((a) => [a.label, p.activityAges[a.key] ? describeAges(p.activityAges[a.key]!) : null])),
     contact_name: p.contactName,
     business_name: p.businessName,
     display_name: p.displayName,

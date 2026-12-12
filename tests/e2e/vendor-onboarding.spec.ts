@@ -183,6 +183,132 @@ test("the opening: story, what matters, what they offer, then what they've done"
   await noSeriousA11y(page);
 });
 
+test("activities: ages for each one, right after picking them; a range can't start below the safe age; changeable later", async ({ page }) => {
+  await page.goto("/pro");
+  await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
+  await widget(page).getByLabel("Email").fill(`ages${Date.now()}@example.com`);
+  await widget(page).getByRole("button", { name: "Save my progress" }).click();
+  await widget(page).getByRole("button", { name: "More bookings" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Activities and games", exact: true }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  const done = widget(page).getByRole("group", { name: "What you've done" });
+  await done.getByRole("button", { name: "Slime making" }).click();
+  await done.getByRole("button", { name: "Magic shows" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+
+  // Step 1d, one activity at a time, with the warm reason for doing every one.
+  await expect(widget(page).getByRole("heading", { name: /Slime making/ })).toBeVisible();
+  await expect(page.locator(".bubble.mia").last()).toContainText("2-year-old");
+  await expect(widget(page).getByRole("button", { name: "Save ages" })).toBeDisabled();
+  await widget(page).getByRole("group", { name: "Youngest age it's safe for" }).getByRole("button", { name: "4", exact: true }).click();
+  // The best range starts at the safe age and can't go below it.
+  await expect(widget(page).locator("#slime-making-from")).toHaveText("4");
+  await expect(widget(page).getByRole("button", { name: "From: younger" })).toBeDisabled();
+  await widget(page).getByRole("button", { name: "From: older" }).click();
+  await expect(widget(page).locator("#slime-making-from")).toHaveText("5");
+  await expect(widget(page).locator("#slime-making-to")).toHaveText("8");
+  await widget(page).getByRole("button", { name: "To: older" }).click();
+  for (const b of await widget(page).getByRole("button").all()) {
+    if (await b.isVisible()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await noSeriousA11y(page);
+  await widget(page).getByRole("button", { name: "Save ages" }).click();
+  // Said back in the chat as their own line; Mia reads the same words from their draft.
+  await expect(page.locator(".bubble.me").last()).toContainText("Slime making: safe from 4, best for 5 to 9.");
+
+  // Next activity; skipping is fine and says why ages help.
+  await expect(widget(page).getByRole("heading", { name: /Magic shows/ })).toBeVisible();
+  await widget(page).getByRole("button", { name: "Skip this one for now" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "2-year-old" })).toBeVisible();
+
+  // Step 1t, once for activities: can they bring kids' tables and chairs, and does it cost more.
+  await expect(page.locator(".bubble.mia").last()).toContainText("kids' tables and chairs");
+  await widget(page).getByRole("button", { name: "Yes", exact: true }).click();
+  await expect(page.locator(".bubble.mia").last()).toContainText("change your price");
+  await widget(page).getByRole("button", { name: "Costs more" }).click();
+  await expect(widget(page).getByRole("button", { name: "Kids' birthdays" })).toBeVisible();
+  const [seat] = await sql`select s.venue_needs from vendor_services s join vendors v on v.id = s.vendor_id where v.sheet_id is null and s.category = 'activity' order by v.created_at desc limit 1`;
+  expect(seat.venue_needs).toEqual({ kids_seating: "pro_brings", seating_costs_more: true });
+
+  const [s] = await sql`select s.activity_ages from vendor_services s join vendors v on v.id = s.vendor_id where v.sheet_id is null and s.category = 'activity' order by v.created_at desc limit 1`;
+  expect(s.activity_ages).toEqual({ slime: { safe_min: 4, best_min: 5, best_max: 9 }, magic: null });
+
+  // Later: Activity ages, to see and change them (like photos).
+  await page.getByRole("button", { name: /Activity ages \(2\)/ }).click();
+  await expect(page.getByText("Safe from 4. Best for 5 to 9.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add ages for Magic shows" }).click();
+  await page.getByRole("group", { name: "Youngest age it's safe for" }).getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Save ages for magic shows" }).click();
+  await expect(page.getByText("Safe from 3. Best for 3 to 7.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Done with ages" }).click();
+  const [s2] = await sql`select s.activity_ages from vendor_services s join vendors v on v.id = s.vendor_id where v.sheet_id is null and s.category = 'activity' order by v.created_at desc limit 1`;
+  expect(s2.activity_ages.magic).toEqual({ safe_min: 3, best_min: 3, best_max: 7 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("an activity pro who brings kids' tables and chairs for more keeps both prices", async ({ page }) => {
+  test.setTimeout(120_000);
+  const local = uniquePhone();
+  const email = `seats${Date.now()}@example.com`;
+  await page.goto("/pro");
+  await widget(page).getByRole("button", { name: "3 to 10 years" }).click();
+  await widget(page).getByLabel("Email").fill(email);
+  await widget(page).getByRole("button", { name: "Save my progress" }).click();
+  await widget(page).getByRole("button", { name: "More bookings" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Activities and games", exact: true }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("group", { name: "What you've done" }).getByRole("button", { name: "Slime making" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("group", { name: "Youngest age it's safe for" }).getByRole("button", { name: "4", exact: true }).click();
+  await widget(page).getByRole("button", { name: "Save ages" }).click();
+  await widget(page).getByRole("button", { name: "Yes", exact: true }).click();
+  await widget(page).getByRole("button", { name: "Costs more" }).click();
+  await widget(page).getByRole("button", { name: "Kids' birthdays" }).click();
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await workOnline(page, "@example.slime");
+  await widget(page).getByLabel("Your name").fill("Asha Kumar");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("City").fill("San Jose");
+  await widget(page).getByLabel("Home ZIP").fill("95123");
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByLabel("Mobile number").fill(local);
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Send me a code" }).click();
+  await widget(page).getByLabel("6-digit code").fill(await latestCode(email));
+  await widget(page).getByRole("button", { name: "Confirm" }).click();
+  await widget(page).getByLabel(/A line about your work/).fill("Slime stations for kids' parties.");
+  await widget(page).getByRole("button", { name: "Looks good" }).click();
+  await widget(page).getByLabel(/own work/).check();
+  await widget(page)
+    .locator("#photo-files")
+    .setInputFiles([4, 5, 6].map((i) => ({ name: `slime${i}.jpg`, mimeType: "image/jpeg", buffer: jpeg(i + 40) })));
+
+  // Prices: the extra for tables and chairs is asked on each activity price, in dollars, kept in cents.
+  await expect(widget(page).getByLabel("Activity")).toBeVisible();
+  await widget(page).getByLabel("Activity").fill("Slime party");
+  await widget(page).getByLabel("How you charge").selectOption("flat");
+  await widget(page).getByLabel("Price ($)").fill("300");
+  await expect(widget(page).getByRole("button", { name: "Add activity" })).toBeDisabled();
+  await widget(page).getByLabel("Extra when you bring kids' tables and chairs ($)").fill("50");
+  await widget(page).getByRole("button", { name: "Add activity" }).click();
+  await expect(widget(page).getByText("$300 flat; $350 with kids' tables and chairs")).toBeVisible();
+  await widget(page).getByRole("button", { name: "Confirm Slime party" }).click();
+  await expect(widget(page).getByText("Confirmed")).toHaveCount(1);
+  const [k] = await sql`select p.base_cents, p.seating_extra_cents from vendor_packages p join vendor_services s on s.id = p.service_id join vendors v on v.id = s.vendor_id where v.contact_email = ${email}`;
+  expect(k).toEqual({ base_cents: 30000, seating_extra_cents: 5000 });
+
+  // Changeable later, before sending: back to Same price clears the extra.
+  await page.getByRole("button", { name: "Kids' tables and chairs: change" }).click();
+  await page.getByRole("button", { name: "Same price" }).click();
+  await expect(page.getByText("Can bring kids' tables and chairs, same price")).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(widget(page).getByText("$300 flat", { exact: true })).toBeVisible();
+  await noSeriousA11y(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test("@petalandpop typed at step 2 is saved as an Instagram link", async ({ page }) => {
   await page.goto("/pro");
   await throughOpening(page);

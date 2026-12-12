@@ -14,6 +14,9 @@ import {
   markDone,
   removePackageAction,
   removePhotoAction,
+  saveActivityAgesAction,
+  setKidsSeatingAction,
+  setSeatingExtraAction,
   saveAnswers,
   savePackageAction,
   saveProfileAction,
@@ -34,6 +37,7 @@ import {
 } from "@/app/pro/actions";
 import { EVENT_TYPES, EXPERIENCE, MOTIVATIONS, SPECIALTIES, VENDOR_CHIPS } from "@/vendor/categories";
 import { pricingFor } from "@/vendor/pricing";
+import { AGE_STEPS, ageLabel, clampRange, describeAges, type ActivityAges } from "@/vendor/activity-ages";
 
 type Run = (fn: () => Promise<VendorView>) => void;
 type Save = (answers: { field: string; value: unknown }[], label: string) => void;
@@ -65,7 +69,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
   const [view, setView] = useState<VendorView | null>(null);
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
-  const [photosOpen, setPhotosOpen] = useState(false);
+  const [panel, setPanel] = useState<"photos" | "ages" | "seating" | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -148,18 +152,42 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
           </p>
         )}
         {(() => {
-          const canOpen = view.photosEditable && view.step.widget !== "photos" && (view.photos.length > 0 || ["preview", "done"].includes(view.step.widget));
-          if (photosOpen && canOpen)
+          const canPhotos = view.photosEditable && view.step.widget !== "photos" && (view.photos.length > 0 || ["preview", "done"].includes(view.step.widget));
+          const canAges = view.agesEditable && view.activityAges.length > 0 && view.step.widget !== "activity_ages";
+          if (panel === "photos" && canPhotos)
             return (
               <section className="plan-widget">
-                <PhotosPanel view={view} busy={pending} run={run} save={save} minPhotos={minPhotos} onClose={() => setPhotosOpen(false)} />
+                <PhotosPanel view={view} busy={pending} run={run} save={save} minPhotos={minPhotos} onClose={() => setPanel(null)} />
+              </section>
+            );
+          const canSeating = view.seatingEditable && !!view.kidsSeating && view.step.widget !== "kids_seating";
+          if (panel === "seating" && canSeating)
+            return (
+              <section className="plan-widget">
+                <SeatingPanel view={view} busy={pending} run={run} save={save} onClose={() => setPanel(null)} />
+              </section>
+            );
+          if (panel === "ages" && canAges)
+            return (
+              <section className="plan-widget">
+                <AgesPanel view={view} busy={pending} run={run} save={save} onClose={() => setPanel(null)} />
               </section>
             );
           return (
             <>
-              {canOpen && (
-                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPhotosOpen(true)}>
+              {canPhotos && (
+                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("photos")}>
                   Your photos ({view.photos.length}): remove or add
+                </button>
+              )}
+              {canAges && (
+                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("ages")}>
+                  Activity ages ({view.activityAges.length}): see or change
+                </button>
+              )}
+              {canSeating && (
+                <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("seating")}>
+                  Kids&apos; tables and chairs: change
                 </button>
               )}
               <section className="plan-widget" aria-label="Your answer">
@@ -168,7 +196,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
             </>
           );
         })()}
-        {typing && !photosOpen && (
+        {typing && !panel && (
           <form
             className="composer"
             onSubmit={(e) => {
@@ -214,6 +242,10 @@ function StepWidget(props: WidgetProps & { codeTtlMinutes: number; minPhotos: nu
       return <Categories {...props} />;
     case "specialties":
       return <Specialties key={view.step.variant} {...props} />;
+    case "activity_ages":
+      return <ActivityAgesStep key={view.step.variant} {...props} />;
+    case "kids_seating":
+      return <KidsSeatingStep key={view.step.variant} {...props} />;
     case "events":
       return <Events {...props} />;
     case "social":
@@ -444,6 +476,208 @@ function Specialties({ view, busy, run }: WidgetProps) {
       </button>
       <button type="button" className="linkish" disabled={busy} onClick={() => run(() => confirmSpecialtiesAction(chip, [], [], "I'm not sure yet."))}>
         Not sure yet
+      </button>
+    </div>
+  );
+}
+
+/** One − / + stepper over the ages under 1 to 12+, 44 px targets, the value read out as it changes. */
+function AgeStepper({ id, label, value, min, busy, onChange }: { id: string; label: string; value: number; min: number; busy: boolean; onChange: (n: number) => void }) {
+  return (
+    <div className="age-stepper" role="group" aria-labelledby={`${id}-label`}>
+      <span id={`${id}-label`} className="age-stepper-label">
+        {label}
+      </span>
+      <button type="button" className="chip" aria-label={`${label}: younger`} disabled={busy || value <= min} onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <output id={id} aria-live="polite" className="age-value">
+        {ageLabel(value)}
+      </output>
+      <button type="button" className="chip" aria-label={`${label}: older`} disabled={busy || value >= AGE_STEPS.at(-1)!} onClick={() => onChange(value + 1)}>
+        +
+      </button>
+    </div>
+  );
+}
+
+/** The ages for one activity: tap the youngest safe age, then the best range (it never starts below it). */
+function AgesEditor({ name, initial, busy, saveText, onSave }: { name: string; initial: ActivityAges | null | undefined; busy: boolean; saveText: string; onSave: (a: ActivityAges) => void }) {
+  const [a, setA] = useState<ActivityAges | null>(initial ?? null);
+  const pickSafe = (n: number) => setA((cur) => clampRange(cur ? { ...cur, safeMin: n } : { safeMin: n, bestMin: n, bestMax: Math.min(n + 4, AGE_STEPS.at(-1)!) }));
+  const slug = name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  return (
+    <div className="stack">
+      <fieldset>
+        <legend>Youngest age it&apos;s safe for</legend>
+        <div className="chips age-chips">
+          {AGE_STEPS.map((n) => (
+            <Chip key={n} pressed={a?.safeMin === n} onClick={() => pickSafe(n)} disabled={busy}>
+              {ageLabel(n)}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      {a && (
+        <fieldset>
+          <legend>Ages who enjoy it most</legend>
+          <AgeStepper id={`${slug}-from`} label="From" value={a.bestMin} min={a.safeMin} busy={busy} onChange={(n) => setA(clampRange({ ...a, bestMin: n, bestMax: Math.max(a.bestMax, n) }))} />
+          <AgeStepper id={`${slug}-to`} label="To" value={a.bestMax} min={a.bestMin} busy={busy} onChange={(n) => setA(clampRange({ ...a, bestMax: n }))} />
+          <p className="fine">{describeAges(a)}</p>
+        </fieldset>
+      )}
+      <button type="button" className="primary" disabled={busy || !a} onClick={() => a && onSave(a)}>
+        {saveText}
+      </button>
+    </div>
+  );
+}
+
+/** Step 1d, right after their activities: each one in turn. Skipping is fine; nothing waits on it. */
+function ActivityAgesStep({ view, busy, run }: WidgetProps) {
+  const key = view.step.variant ?? "";
+  const all = view.activityAges;
+  const i = all.findIndex((x) => x.key === key);
+  const item = all[i];
+  if (!item) return null;
+  return (
+    <div className="stack">
+      <h3 className="panel-title">
+        {item.label}
+        {all.length > 1 && <span className="fine"> · activity {i + 1} of {all.length}</span>}
+      </h3>
+      <AgesEditor
+        name={item.label}
+        initial={item.ages}
+        busy={busy}
+        saveText="Save ages"
+        onSave={(a) => run(() => saveActivityAgesAction(key, a, `${item.label}: ${describeAges(a).replace("Safe", "safe").replace(". Best", ", best")}`))}
+      />
+      <button type="button" className="linkish" disabled={busy} onClick={() => run(() => saveActivityAgesAction(key, null, `I'll add ages for ${item.label.toLowerCase()} later.`))}>
+        Skip this one for now
+      </button>
+    </div>
+  );
+}
+
+/** "Activity ages": see each activity's ages and change them, any time photos can change. */
+function AgesPanel({ view, busy, run, onClose }: WidgetProps & { onClose: () => void }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  return (
+    <section className="stack" aria-labelledby="your-ages-title">
+      <h2 id="your-ages-title" className="panel-title">
+        Activity ages
+      </h2>
+      <p className="fine">Ages for every activity help us know what&apos;s right for a 2-year-old versus a 5-year-old.</p>
+      <ul className="ages-list">
+        {view.activityAges.map((x) => (
+          <li key={x.key} className="pkg">
+            <p className="pkg-name">{x.label}</p>
+            {editing === x.key ? (
+              <AgesEditor
+                name={x.label}
+                initial={x.ages}
+                busy={busy}
+                saveText={`Save ages for ${x.label.toLowerCase()}`}
+                onSave={(a) => {
+                  setEditing(null);
+                  run(() => saveActivityAgesAction(x.key, a, "", true));
+                }}
+              />
+            ) : (
+              <>
+                <p className="fine">{x.ages ? describeAges(x.ages) : "No ages yet"}</p>
+                <button type="button" className="chip" disabled={busy} onClick={() => setEditing(x.key)} aria-label={`${x.ages ? "Change" : "Add"} ages for ${x.label}`}>
+                  {x.ages ? "Change" : "Add ages"}
+                </button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="chip" onClick={onClose}>
+        Done with ages
+      </button>
+    </section>
+  );
+}
+
+/** Step 1t: two taps at most. Yes or No, then (after a Yes) Same price or Costs more. */
+function KidsSeatingStep({ view, busy, run }: WidgetProps) {
+  if (view.step.variant === "cost")
+    return (
+      <div className="chips">
+        <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true, costsMore: false }, "Same price."))} disabled={busy}>
+          Same price
+        </Chip>
+        <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true, costsMore: true }, "It costs more."))} disabled={busy}>
+          Costs more
+        </Chip>
+      </div>
+    );
+  return (
+    <div className="chips">
+      <Chip onClick={() => run(() => setKidsSeatingAction({ brings: true }, "Yes, I can bring them."))} disabled={busy}>
+        Yes
+      </Chip>
+      <Chip onClick={() => run(() => setKidsSeatingAction({ brings: false }, "No, the venue needs to have them."))} disabled={busy}>
+        No
+      </Chip>
+    </div>
+  );
+}
+
+/** "Kids' tables and chairs": change the answer while prices can still change. */
+function SeatingPanel({ view, busy, run, onClose }: WidgetProps & { onClose: () => void }) {
+  const s = view.kidsSeating;
+  const set = (brings: boolean, costsMore: boolean | null) => run(() => setKidsSeatingAction({ brings, costsMore }, "", true));
+  return (
+    <section className="stack" aria-labelledby="seating-title">
+      <h2 id="seating-title" className="panel-title">
+        Kids&apos; tables and chairs
+      </h2>
+      <p className="fine">{s?.words}</p>
+      <fieldset>
+        <legend>If the venue doesn&apos;t have them, can you bring them?</legend>
+        <div className="chips">
+          <Chip pressed={s?.brings === true} onClick={() => set(true, s?.brings ? s.costsMore : null)} disabled={busy}>
+            Yes
+          </Chip>
+          <Chip pressed={s?.brings === false} onClick={() => set(false, null)} disabled={busy}>
+            No
+          </Chip>
+        </div>
+      </fieldset>
+      {s?.brings && (
+        <fieldset>
+          <legend>Does bringing them change your price?</legend>
+          <div className="chips">
+            <Chip pressed={s.costsMore === false} onClick={() => set(true, false)} disabled={busy}>
+              Same price
+            </Chip>
+            <Chip pressed={s.costsMore === true} onClick={() => set(true, true)} disabled={busy}>
+              Costs more
+            </Chip>
+          </div>
+        </fieldset>
+      )}
+      {s?.costsMore && <p className="fine">Add the extra on each activity price, then confirm it.</p>}
+      <button type="button" className="chip" onClick={onClose}>
+        Done
+      </button>
+    </section>
+  );
+}
+
+/** On an activity price that still needs it: the extra when they bring kids' tables and chairs. */
+function SeatingExtraField({ pkgId, name, busy, run }: { pkgId: string; name: string; busy: boolean; run: Run }) {
+  const [v, setV] = useState("");
+  return (
+    <div className="stack">
+      <label htmlFor={`seat-${pkgId}`}>Extra when you bring kids&apos; tables and chairs ($)</label>
+      <input id={`seat-${pkgId}`} value={v} onChange={(e) => setV(e.target.value)} inputMode="decimal" />
+      <button type="button" className="chip" disabled={busy || toCents(v) === null} onClick={() => run(() => setSeatingExtraAction(pkgId, toCents(v)!))} aria-label={`Save the extra for ${name}`}>
+        Save extra
       </button>
     </div>
   );
@@ -1026,7 +1260,9 @@ function RateCard({ view, busy, run }: WidgetProps) {
   const [cap, setCap] = useState("");
   const [extra, setExtra] = useState("");
   const [minHours, setMinHours] = useState("");
+  const [seatExtra, setSeatExtra] = useState("");
   const reset = () => {
+    setSeatExtra("");
     setName("");
     setIncludes("");
     setPrice("");
@@ -1039,6 +1275,8 @@ function RateCard({ view, busy, run }: WidgetProps) {
     setRule(pricingFor(a).rules[0]);
   };
   const showCap = rule === "tiered" || (rule === "flat" && how.kidsCap);
+  // Step 1t: bringing kids' tables and chairs costs more, so each activity price keeps that extra too.
+  const askSeat = area === "activities" && view.kidsSeating?.costsMore === true;
   const add = () => {
     const money = toCents(price);
     const pkg = {
@@ -1050,6 +1288,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
       ...(showCap && cap ? { capKids: toInt(cap) } : {}),
       ...(rule === "tiered" ? { extraPerKidCents: toCents(extra) ?? (extra.trim() === "0" ? 0 : null) } : {}),
       ...(rule === "hourly" ? { minHours: Number(minHours) || null } : {}),
+      ...(askSeat ? { seatingExtraCents: toCents(seatExtra) } : {}),
     };
     run(async () => {
       const v = await savePackageAction(pkg);
@@ -1073,6 +1312,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
               <p className="pkg-price">{k.price}</p>
               {cats.length > 1 && <p className="venue-meta">{k.categoryLabel}</p>}
               {k.includes && <p className="venue-meta">{k.includes}</p>}
+              {k.needsSeatingExtra && !k.seatingExtraCents && <SeatingExtraField pkgId={k.id} name={k.name} busy={busy} run={run} />}
               <div className="chips">
                 {!k.confirmed && (
                   <button type="button" className="primary" disabled={busy} onClick={() => run(() => confirmPackageAction(k.id))} aria-label={`Confirm ${k.name}`}>
@@ -1136,6 +1376,12 @@ function RateCard({ view, busy, run }: WidgetProps) {
               <input value={extra} onChange={(e) => setExtra(e.target.value)} inputMode="decimal" />
             </label>
           )}
+          {askSeat && (
+            <label>
+              Extra when you bring kids&apos; tables and chairs ($)
+              <input value={seatExtra} onChange={(e) => setSeatExtra(e.target.value)} inputMode="decimal" />
+            </label>
+          )}
           {rule === "hourly" && (
             <label>
               Minimum hours
@@ -1143,7 +1389,7 @@ function RateCard({ view, busy, run }: WidgetProps) {
             </label>
           )}
         </div>
-        <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim()} onClick={add}>
+        <button type="button" className="primary" disabled={busy || !name.trim() || !price.trim() || (askSeat && toCents(seatExtra) === null)} onClick={add}>
           {`Add ${how.noun}`}
         </button>
       </fieldset>
@@ -1501,6 +1747,18 @@ function Preview({ view, busy, run }: WidgetProps) {
                 <img src={ph.url} alt={`Work photo ${i + 1}`} />
               </li>
             ))}
+          </ul>
+        )}
+        {view.kidsSeating && <p className="fine">{view.kidsSeating.words}</p>}
+        {view.activityAges.some((x) => x.ages) && (
+          <ul className="ages-list" aria-label="Ages per activity">
+            {view.activityAges
+              .filter((x) => x.ages)
+              .map((x) => (
+                <li key={x.key} className="fine">
+                  {x.label}: {describeAges(x.ages!)}
+                </li>
+              ))}
           </ul>
         )}
         <ul className="venue-list">

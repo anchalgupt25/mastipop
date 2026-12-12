@@ -37,6 +37,9 @@ import {
   saveZelle,
   removePackage,
   removePhoto,
+  saveActivityAges,
+  setKidsSeating,
+  setSeatingExtra,
   saveVendorField,
   savePackage,
   setFlag,
@@ -45,6 +48,8 @@ import {
   type PackageSave,
   type SaveResult,
 } from "@/vendor/onboarding";
+import { activitiesToAge, type ActivityAges } from "@/vendor/activity-ages";
+import { describeSeating, seatingNeedsExtra } from "@/vendor/kids-seating";
 import { missingBeforeSubmit } from "@/vendor/p0";
 import type { DocumentKind } from "@/vendor/profile";
 import { describePrice } from "@/vendor/rate-card";
@@ -83,10 +88,18 @@ export interface VendorView {
     sourceChoice: string | null;
     emailVerified: boolean;
   };
-  packages: { id: string; category: string; categoryLabel: string; name: string; includes: string | null; price: string; confirmed: boolean; priceRule: string; baseCents: number | null; capKids: number | null; extraPerKidCents: number | null; rateCents: number | null; minHours: number | null }[];
+  packages: { seatingExtraCents: number | null; needsSeatingExtra: boolean; id: string; category: string; categoryLabel: string; name: string; includes: string | null; price: string; confirmed: boolean; priceRule: string; baseCents: number | null; capKids: number | null; extraPerKidCents: number | null; rateCents: number | null; minHours: number | null }[];
   photos: { id: string; url: string; needsCheck: boolean }[];
   /** They may add or remove photos now (any time before approval, and after it). */
   photosEditable: boolean;
+  /** Step 1d: each activity they run, with its ages (null = skipped, undefined = not asked yet). */
+  activityAges: { key: string; label: string; ages: ActivityAges | null | undefined }[];
+  /** They may change activity ages now (the same states as photos). */
+  agesEditable: boolean;
+  /** Step 1t: kids' tables and chairs (activities only); null = not asked or no activities. */
+  kidsSeating: { brings: boolean; costsMore: boolean | null; words: string } | null;
+  /** They may change the seating answer and its extras (while prices can change: before sending). */
+  seatingEditable: boolean;
   terms: string[];
   cities: string[];
   code?: { channel: CodeChannel; to: string; shownAs: string };
@@ -197,6 +210,8 @@ async function view(vendorId: string | null, state?: OnboardingState, extra: Par
       category: k.category,
       categoryLabel: categoryLabel(k.category),
       name: k.name,
+      seatingExtraCents: k.seatingExtraCents ?? null,
+      needsSeatingExtra: seatingNeedsExtra(p, k.category),
       includes: k.includes ?? null,
       price: describePrice(k, k.category),
       confirmed: k.confirmed,
@@ -209,6 +224,10 @@ async function view(vendorId: string | null, state?: OnboardingState, extra: Par
     })),
     photos: p.photos.map((ph) => ({ id: ph.id, url: `/pro/media/${ph.id}`, needsCheck: !!ph.needsCheck })),
     photosEditable: !!vendorId && canEditPhotos(p.state),
+    activityAges: activitiesToAge(p).map((a) => ({ ...a, ages: p.activityAges[a.key] })),
+    agesEditable: !!vendorId && canEditPhotos(p.state),
+    kidsSeating: p.categories.includes("activities") && p.kidsSeating ? { ...p.kidsSeating, words: describeSeating(p.kidsSeating) } : null,
+    seatingEditable: !!vendorId && p.categories.includes("activities") && ["STARTED", "PROFILE_DRAFT", "TERMS_ACCEPTED"].includes(p.state),
     terms: termsSummary(config),
     cities: config.vendor_onboarding.service_area_cities,
     ...(vendorId && s.step.id === "11" ? { inbox: await inboxFor(vendorId) } : {}),
@@ -298,6 +317,16 @@ export async function confirmSpecialtiesAction(chip: string, picked: string[], w
   const id = await requireVendor();
   const clean = (xs: string[]) => (xs ?? []).map(String).slice(0, 15);
   return follow(id, await confirmSpecialties(deps(), id, String(chip), clean(picked), clean(wantToTry)), String(label).slice(0, 300));
+}
+
+/** Step 1d (and "Activity ages" later): the ages for one activity, or null to skip it for now.
+ *  `manage`: changed from the panel, so no Mia turn; the saved line shows as a notice. */
+export async function saveActivityAgesAction(activity: string, ages: ActivityAges | null, label: string, manage = false): Promise<VendorView> {
+  const id = await requireVendor();
+  const clean = ages === null ? null : { safeMin: Number(ages?.safeMin), bestMin: Number(ages?.bestMin), bestMax: Number(ages?.bestMax) };
+  const r = await saveActivityAges(deps(), id, String(activity).slice(0, 60), clean);
+  if (manage || !r.ok) return view(id, r, r.ok ? { notice: r.notice ?? "Saved." } : { error: r.reason });
+  return follow(id, r, String(label).slice(0, 300), r.notice ? { notice: r.notice } : {});
 }
 
 /** Step 4: the profile card, then "Looks good". */
@@ -421,6 +450,21 @@ export async function verifyCode(channel: CodeChannel, to: string, code: string)
 export async function savePackageAction(pkg: PackageSave): Promise<VendorView> {
   const id = await requireVendor();
   const r = await savePackage(deps(), id, pkg);
+  return view(id, r, r.ok ? {} : { error: r.reason });
+}
+
+/** Step 1t (and the panel later): can they bring kids' tables and chairs, and does it cost more. */
+export async function setKidsSeatingAction(input: { brings: boolean; costsMore?: boolean | null }, label: string, manage = false): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await setKidsSeating(deps(), id, { brings: input?.brings === true, costsMore: typeof input?.costsMore === "boolean" ? input.costsMore : null });
+  if (manage || !r.ok) return view(id, r, r.ok ? { notice: "Saved." } : { error: r.reason });
+  return follow(id, r, String(label).slice(0, 300));
+}
+
+/** The extra for kids' tables and chairs on one activity price (cents). */
+export async function setSeatingExtraAction(packageId: string, cents: number): Promise<VendorView> {
+  const id = await requireVendor();
+  const r = await setSeatingExtra(deps(), id, String(packageId), cents);
   return view(id, r, r.ok ? {} : { error: r.reason });
 }
 
