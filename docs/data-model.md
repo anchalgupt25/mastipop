@@ -50,8 +50,8 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 | `holds` | vendor, date, window, job, expires_at, released_at? |
 | `photo_checks` | job, inspiration_photo, vendor, state, vendor_answer (as_is · with_changes · not_this), vendor_comments {chips[], text}, illustration_path?, alternative_portfolio_item?, host_response?, agreed_points[], version |
 | `change_requests` | booking, job?, requested_by, text, state (open · vendor_asked · approved · declined), price_delta_cents? |
-| `invites` | booking, slug, message, theme_snapshot, colour, from_line, rsvp_by, design_approved_at?, created_before_booking bool, emailed_to[] (addresses the host typed) |
-| `rsvps` | invite, guest_name, response (yes · maybe · no), adults, kids, allergies, phone?, reminder_opt_in, source (link · host_entered), marketing_opt_in |
+| `invites` | booking (one each), slug (128-bit, rotatable), headline, message, from_line, colour (pink · marigold · mint · sky), theme_snapshot, start_time, end_time?, rsvp_by (≤ T−7), design_approved_at?, created_before_booking bool, version. (emailed_to[] comes with "Email it for me", not in the alpha) |
+| `rsvps` | invite, guest_name, response (yes · maybe · no), adults, kids (0–20 each), allergies (allergies or diet), note (for the family), source (link · host_entered), edit_token_hash (the guest's browser keeps the token), removed_at. (phone, reminder_opt_in and marketing_opt_in come with texting) |
 | `proof_photos` | job, storage_path, kind (setup · arrival), received_at |
 
 ### Money (alpha: recorded by hand)

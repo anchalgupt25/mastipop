@@ -254,5 +254,11 @@
   },
   "privacy": {
     "anonymous_intake_retention_days": 90
+  },
+  "invites": {
+    "rsvp_by_latest_days_before": 7,
+    "rsvp_by_default_days_before": 10,
+    "max_people_per_reply": 20,
+    "max_replies_per_invite": 300
   }
 }
