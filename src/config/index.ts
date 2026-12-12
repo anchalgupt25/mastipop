@@ -146,6 +146,12 @@ const schema = z.object({
     service_area_cities: z.array(z.string()).min(1),
   }),
   privacy: z.object({ anonymous_intake_retention_days: z.number().int().positive() }),
+  invites: z.object({
+    rsvp_by_latest_days_before: z.number().int().positive(),
+    rsvp_by_default_days_before: z.number().int().positive(),
+    max_people_per_reply: z.number().int().positive(),
+    max_replies_per_invite: z.number().int().positive(),
+  }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),
     host_line: z.literal("ceil_dollar"),

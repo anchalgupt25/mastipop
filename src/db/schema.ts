@@ -559,6 +559,45 @@ export const vendorReviewNotes = pgTable("vendor_review_notes", {
   sentVia: text("sent_via").array().notNull().default([]),
 });
 
+// Slice 10: invites and guest RSVP (flow 04).
+export const INVITE_COLOURS = ["pink", "marigold", "mint", "sky"] as const;
+export type InviteColour = (typeof INVITE_COLOURS)[number];
+
+export const invites = pgTable("invites", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  bookingId: uuid("booking_id").notNull().unique().references(() => bookings.id),
+  slug: text("slug").notNull().unique(),
+  headline: text("headline").notNull(),
+  message: text("message").notNull(),
+  fromLine: text("from_line").notNull(),
+  colour: text("colour", { enum: INVITE_COLOURS }).notNull().default("pink"),
+  themeSnapshot: text("theme_snapshot"),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time"),
+  rsvpBy: date("rsvp_by").notNull(),
+  designApprovedAt: timestamp("design_approved_at", { withTimezone: true }),
+  createdBeforeBooking: boolean("created_before_booking").notNull().default(false),
+  version: version(),
+});
+
+export const rsvps = pgTable("rsvps", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  inviteId: uuid("invite_id").notNull().references(() => invites.id, { onDelete: "cascade" }),
+  guestName: text("guest_name").notNull(),
+  response: text("response", { enum: ["yes", "maybe", "no"] }).notNull(),
+  adults: integer("adults").notNull().default(0),
+  kids: integer("kids").notNull().default(0),
+  allergies: text("allergies"),
+  note: text("note"),
+  source: text("source", { enum: ["link", "host_entered"] }).notNull().default("link"),
+  editTokenHash: text("edit_token_hash").unique(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
 /** Every founder decision on a package, with what they saw, so Mia can learn the founder's picks. */
 export const packageDecisions = pgTable("package_decisions", {
   id: id(),
