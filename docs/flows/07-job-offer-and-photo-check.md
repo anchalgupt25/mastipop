@@ -4,6 +4,8 @@
 
 **Goal:** A vendor gets a fixed-price job with everything they need to decide (brief, photos, theme, host notes), and answers by tap. A photo uploaded by the host is never a straight yes or no: the vendor says what can and can't be done, and Mia agrees a version with the host.
 
+> **Dec 13 (draft):** for decor and cake, [flow 10 · Quotes first](10-quotes-first.md) changes when pros first see the pictures: a quote round before the package, so the photo check after Hold usually starts as CLEAR or AGREED. Flow 10 wins where they differ.
+
 ## Sourcing (orchestrator)
 - After founder approval: per category, ask the top-ranked eligible vendor. Categories run in parallel.
 - Reply window: 4 daytime hours, with a reminder at the halfway point. No reply or Not available → next vendor, up to 3.
