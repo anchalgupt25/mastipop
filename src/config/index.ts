@@ -152,6 +152,17 @@ const schema = z.object({
     max_people_per_reply: z.number().int().positive(),
     max_replies_per_invite: z.number().int().positive(),
   }),
+  pro_calendar: z.object({
+    day_parts: z.object({
+      morning: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+      afternoon: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+      evening: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+    }),
+    min_busy_minutes: z.number().int().positive(),
+    horizon_days: z.number().int().positive().max(366),
+    sync_every_hours: z.number().int().positive(),
+    months_shown: z.number().int().positive().max(12),
+  }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),
     host_line: z.literal("ceil_dollar"),

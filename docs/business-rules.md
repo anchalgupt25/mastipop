@@ -51,7 +51,7 @@ When the fee is on, it is recalculated whenever add-ons change the total.
    The other eligible packages are shown as "other choices" (`other_options_per_line`).
 6. Every line carries a **reason taken from the brief** ("From the photo you picked", "Eggless, as you asked", "You said the magician is a must").
 7. Add-ons: up to 2 upgrades and 1 downgrade per category, from the chosen vendor only.
-8. **Eligible** = the vendor serves the venue zip (or the tentative venue's zip), kids' ages and count fit, the venue meets the package's needs (power, space, surface, indoor/outdoor), the vendor is free that date and time of day (not already asked, held or booked by MastiPop for another party that date at an overlapping time of day, or any time when either party has no time of day set; dates a pro blocks themselves come with the vendor calendar), lead time ≥ days until the party, and the quote guard (§1.1) is clear.
+8. **Eligible** = the vendor serves the venue zip (or the tentative venue's zip), kids' ages and count fit, the venue meets the package's needs (power, space, surface, indoor/outdoor), the vendor is free that date and time of day (not already asked, held or booked by MastiPop for another party that date at an overlapping time of day, or any time when either party has no time of day set; nor busy then in their own calendar: a part of the day they marked busy or Google Calendar shows busy for at least `min_busy_minutes`, and a party with no time of day yet is blocked only by an all-day busy day; flow 11), lead time ≥ days until the party, and the quote guard (§1.1) is clear.
 9. Default template by age: baby shower or 1st birthday → decor + cake lead. Age 3+ → an activity leads; decor is a simple add of about $200. The host's own ideas override the template.
 10. **Return gifts:** style is theme-based, generic, or "I'll buy them" (removes the cost, shows shopping links). Theme-based and generic gifts are made, packed per kid and delivered to the venue on party day by a **return-gift vendor**; MastiPop's team never buys or packs gifts. Priced per head at the host's chosen per-gift range; the package shows the chosen gift plus one cheaper and one more special option from eligible vendors. Eligible also means kids count ≥ the vendor's minimum order, days until the party ≥ their lead time, and they deliver to the venue's ZIP. Delivery fee, if any, is part of the line.
 11. **Cake:** in the package like any other line, at the baker's price plus delivery. Bakers with **CFO Class B or a retail/commercial permit** are paid through MastiPop with the normal commission. **CFO Class A** bakers are paid directly by the host (§1.6), no commission. Bakers with no permit are not eligible.
@@ -140,6 +140,10 @@ Vendors keep any payout already sent to them when a party is cancelled.
 | Feedback | T+2 |
 | Venue nudge | venue still tentative or pending 48 h after intake, then weekly until booked |
 | Saved package check-in (invite-first offer) | 48 h after save with no hold |
+| Pro calendar parts of the day | morning 08:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00 (Pacific; `pro_calendar.day_parts`) |
+| Google busy time that makes a part busy | at least **60 min** inside it (`min_busy_minutes`) |
+| Google Calendar read | on connect, on "Check Google now", then every **24 h** (`sync_every_hours`), **180 days** ahead (`horizon_days`) |
+| Days a pro can mark busy | today to 180 days ahead; the calendar shows **4 months** (`months_shown`) |
 
 **Daytime-hours examples (test cases)**
 | # | Ask sent | Reply-by |
