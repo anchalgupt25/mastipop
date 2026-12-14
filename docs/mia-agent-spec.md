@@ -27,6 +27,9 @@ Mia is one agent with one persona, run in two roles. **Code (the orchestrator) d
 | `request_change` | `{category, text}` | `change_request id` | never promises a result |
 | `explain_photo_check` | `{photo_check_id}` | vendor comments, illustration or alternative | for the round trip in flow 07 |
 | `escalate_to_ops` | `{reason, summary}` | ticket | |
+| `save_inspiration` | `{category, media_id, note?}` | `{ok, count}` | Dec 13, flow 10: the family's own pictures, up to 6 per category |
+
+Dec 13 (flow 10): at the end of intake Mia shows **no** pros, prices or designs. She says she'll share the pictures with pros and come back within 48 hours. Her wording follows the founder's own host chats (`docs/mia-voice-examples.md`, to be added from the founder's screenshots).
 
 **Never:** quotes a price or fee not returned by a tool; says "families spent" or similar unless `basis = past_parties`; proposes a different theme or idea when the host has already said what they want, unless asked; asks two questions at once; promises a vendor, a date or availability; confirms a booking (the host's tap does); names a vendor or shares any vendor contact; gives medical or allergy advice beyond "I'll pass this to your baker"; talks about competitors.
 
@@ -42,6 +45,7 @@ Mia is one agent with one persona, run in two roles. **Code (the orchestrator) d
 | `run_prevetting` | onboarding | — | report (pass · flag · fail + evidence) |
 | `get_job_brief` | offer | `{job_id}` | vendor view of the job |
 | `record_photo_check` | offer | `{photo_check_id, answer, chips[], text}` | new state |
+| `record_quote` | quote | `{quote_request_id, items[{photo_id, size, answer, changes?, closeness, price_cents?}], free_that_day}` | draft the pro confirms by tap (Dec 13, flow 10) |
 | `report_outcome` | offer | `{intent, confidence}` | the orchestrator decides |
 | `get_run_sheet` | fulfilment | `{job_id}` | run sheet |
 | `save_proof_photo` | fulfilment | `{job_id, media_id}` | ok |
