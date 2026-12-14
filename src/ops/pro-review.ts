@@ -19,6 +19,7 @@ import { loadProfile } from "@/vendor/load";
 import { sniffType, type MediaStore } from "@/vendor/media";
 import { describePrice } from "@/vendor/rate-card";
 import { nextVendorStep, STEP_NEEDS } from "@/vendor/steps";
+import { pendingChanges, pendingCounts, type EditView } from "@/vendor/profile-edits";
 import { isBlankDraft } from "./blank-drafts";
 import { presetById, presetTemplate } from "./presets";
 import { randomUUID } from "node:crypto";
@@ -44,6 +45,8 @@ export type ReviewRow = {
   email: string | null;
   /** Still signing up: the next thing they haven't done yet, in a few words. */
   stoppedAt: string | null;
+  /** Approved pros: profile changes and new photos waiting for the founder's check. */
+  toCheck: number;
 };
 
 /** Pros who signed up in the app: not sample pros, not pilot pros added from the workbook. */
@@ -74,6 +77,13 @@ export async function reviewList(db: Database, cfg: Config = defaultConfig): Pro
     const p = await loadProfile(db, id);
     return p.submitted || p.waitlisted ? null : STEP_NEEDS[nextVendorStep(p, cfg).id];
   };
+  const changes = await pendingCounts(db);
+  const photos = await db
+    .select({ vendorId: portfolioItems.vendorId, n: sql<number>`count(*)::int` })
+    .from(portfolioItems)
+    .where(and(isNotNull(portfolioItems.needsCheckAt), isNull(portfolioItems.removedAt)))
+    .groupBy(portfolioItems.vendorId);
+  const photosWaiting = new Map(photos.map((x) => [x.vendorId, x.n]));
   return Promise.all(rows.map(async (r) => ({
     id: r.id,
     name: r.contactName ?? r.displayName ?? "No name yet",
@@ -88,6 +98,7 @@ export async function reviewList(db: Database, cfg: Config = defaultConfig): Pro
     proWroteLast: r.lastAuthor === "pro",
     email: r.email ?? r.contactEmail,
     stoppedAt: SIGNING_UP.includes(r.state) ? await stopped(r.id) : null,
+    toCheck: (changes.get(r.id) ?? 0) + (photosWaiting.get(r.id) ?? 0),
   })));
 }
 
@@ -130,6 +141,8 @@ export type ReviewDetail = {
   activityAges: { activity: string; ages: string }[];
   /** Step 1t, in words; null when they don't do activities. Prices show both amounts. */
   kidsSeating: string | null;
+  /** Changes an approved pro made to their profile, waiting for Approve or Not approved. */
+  changes: EditView[];
   documents: { id: string; kind: string }[];
   sources: { id: string; kind: string; url: string | null; ownerChecked: boolean; ownerCheckedBy: string | null }[];
   report: { overall: string; at: Date; checks: { name: string; result: string; evidence: string }[] } | null;
@@ -180,6 +193,7 @@ export async function reviewDetail(db: Database, vendorId: string): Promise<Revi
       return { activity: a.label, ages: ages ? describeAges(ages) : "Not given" };
     }),
     kidsSeating: p.categories.includes("activities") ? describeSeating(p.kidsSeating) : null,
+    changes: await pendingChanges(db, vendorId),
     documents: docs,
     sources: sources
       .filter((s) => ["instagram", "facebook", "website"].includes(s.kind))
@@ -293,6 +307,26 @@ export async function photoLooksFine(deps: ReviewDeps, input: { vendorId: string
     .where(and(eq(portfolioItems.id, input.photoId), eq(portfolioItems.vendorId, input.vendorId), isNotNull(portfolioItems.needsCheckAt)))
     .returning({ id: portfolioItems.id });
   return r.length ? { ok: true } : { ok: false, reason: "That photo isn't waiting for a check." };
+}
+
+/**
+ * A photo a live pro added that the founder won't show: the row and the file go, and the pro's thread
+ * says why in the founder's words. Only photos still waiting for a check, so live ones aren't touched.
+ */
+export async function photoNotApproved(
+  deps: Pick<ReviewDeps, "db" | "clock"> & { media: MediaStore },
+  input: { vendorId: string; photoId: string; actor: string; note?: string },
+): Promise<Result> {
+  const note = clean(input.note);
+  if (!note) return { ok: false, reason: "Add a short note so the pro knows why." };
+  const [gone] = await deps.db
+    .delete(portfolioItems)
+    .where(and(eq(portfolioItems.id, input.photoId), eq(portfolioItems.vendorId, input.vendorId), isNotNull(portfolioItems.needsCheckAt)))
+    .returning({ path: portfolioItems.storagePath });
+  if (!gone) return { ok: false, reason: "That photo isn't waiting for a check." };
+  await deps.media.remove([gone.path]);
+  await deps.db.insert(vendorReviewNotes).values({ vendorId: input.vendorId, author: "founder", authorEmail: input.actor, kind: "change_decided", body: `A new photo wasn't approved, so it's been removed. ${note}`, createdAt: deps.clock.now() });
+  return { ok: true };
 }
 
 /**

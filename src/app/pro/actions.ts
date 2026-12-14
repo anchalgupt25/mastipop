@@ -56,6 +56,8 @@ import { describePrice } from "@/vendor/rate-card";
 import type { VendorStep } from "@/vendor/steps";
 import { termsSummary } from "@/vendor/terms";
 import { releaseTestVendor, testToolsOn } from "@/vendor/test-reset";
+import { changeProfile, editMode, parseChange, pendingChanges, recentDecisions, withdrawChange, type EditMode } from "@/vendor/profile-edits";
+import { loadProfile } from "@/vendor/load";
 
 const SESSION_COOKIE = "mp_vendor";
 const RETURNING_AFTER_MS = 30 * 60_000;
@@ -324,8 +326,13 @@ export async function confirmSpecialtiesAction(chip: string, picked: string[], w
 export async function saveActivityAgesAction(activity: string, ages: ActivityAges | null, label: string, manage = false): Promise<VendorView> {
   const id = await requireVendor();
   const clean = ages === null ? null : { safeMin: Number(ages?.safeMin), bestMin: Number(ages?.bestMin), bestMax: Number(ages?.bestMax) };
+  if (manage) {
+    // From the panel: the same door as My profile, so an approved pro's change waits for the team.
+    const c = await changeProfile({ ...deps(), send: serverSenders(db()) }, id, { kind: "activity_ages", activity: String(activity).slice(0, 60), ages: clean });
+    return view(id, undefined, c.ok ? { notice: c.notice ?? "Saved." } : { error: c.reason });
+  }
   const r = await saveActivityAges(deps(), id, String(activity).slice(0, 60), clean);
-  if (manage || !r.ok) return view(id, r, r.ok ? { notice: r.notice ?? "Saved." } : { error: r.reason });
+  if (!r.ok) return view(id, r, { error: r.reason });
   return follow(id, r, String(label).slice(0, 300), r.notice ? { notice: r.notice } : {});
 }
 
@@ -634,4 +641,61 @@ export async function signOut(): Promise<void> {
   const jar = await cookies();
   await endVendorSession({ db: db(), clock: deps().clock }, jar.get(SESSION_COOKIE)?.value);
   jar.delete(SESSION_COOKIE);
+}
+
+// ---------- My profile (flow 05 "My profile") ----------
+
+export interface ProfilePage {
+  view: VendorView;
+  /** When a change goes live: right away, right away and noted, or after the team's check. */
+  mode: EditMode;
+  /** Changes waiting for the team, with what clients see now. */
+  waiting: { id: string; kind: string; target: string; label: string; now: string; was: string; atText: string }[];
+  /** The team's answers in the last 30 days, newest first. */
+  decided: { id: string; label: string; approved: boolean; note: string | null; atText: string }[];
+  wantToTry: Record<string, string[]>;
+  eventsDone: string[];
+  links: { kind: string; url: string }[];
+  error?: string;
+  notice?: string;
+}
+
+async function profilePage(vendorId: string, extra: { error?: string; notice?: string } = {}): Promise<ProfilePage> {
+  const p = await loadProfile(db(), vendorId);
+  const [v] = await db().select({ removedAt: vendors.removedAt }).from(vendors).where(eq(vendors.id, vendorId));
+  const now = deps().clock.now();
+  return {
+    view: await view(vendorId),
+    mode: editMode(p.state, !!v?.removedAt),
+    waiting: (await pendingChanges(db(), vendorId)).map((w) => ({ id: w.id, kind: w.kind, target: w.target, label: w.label, now: w.now, was: w.was, atText: friendlyLocal(w.at, config) })),
+    decided: (await recentDecisions(db(), vendorId, now)).map((d) => ({ id: d.id, label: d.label, approved: d.state === "APPROVED", note: d.note, atText: friendlyLocal(d.decidedAt ?? d.at, config) })),
+    wantToTry: p.wantToTry,
+    eventsDone: p.eventsDone ?? [],
+    links: p.links.map((l) => ({ kind: l.kind, url: l.url })),
+    ...extra,
+  };
+}
+
+/** My profile for the pro on this device; null when this device has no profile yet (nothing is made). */
+export async function loadMyProfile(): Promise<ProfilePage | null> {
+  const id = await currentVendor();
+  return id ? profilePage(id) : null;
+}
+
+/** One change from My profile. Code checks it; once approved it waits for the team (hard rules 2, 11). */
+export async function changeProfileAction(raw: unknown): Promise<ProfilePage | null> {
+  const id = await currentVendor();
+  if (!id) return null;
+  const change = parseChange(raw);
+  if (!change) return profilePage(id, { error: "That change didn't come through. Please try again." });
+  const r = await changeProfile({ ...deps(), send: serverSenders(db()) }, id, change);
+  return profilePage(id, r.ok ? { notice: r.notice ?? "Saved." } : { error: r.reason });
+}
+
+export async function withdrawChangeAction(editId: string): Promise<ProfilePage | null> {
+  const id = await currentVendor();
+  if (!id) return null;
+  if (!/^[0-9a-f-]{36}$/.test(String(editId))) return profilePage(id, { error: "That change isn't waiting any more." });
+  const r = await withdrawChange(deps(), id, String(editId));
+  return profilePage(id, r.ok ? { notice: r.notice } : { error: r.reason });
 }

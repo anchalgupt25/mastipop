@@ -46,3 +46,12 @@ export async function endOpsSession(deps: { db: Database; clock: Clock }, token:
   if (!token) return;
   await deps.db.update(hostSessions).set({ revokedAt: deps.clock.now() }).where(eq(hostSessions.tokenHash, tokenHash(token)));
 }
+
+/** Who hears about reviews and pro changes: OPS_ALERT_EMAILS, else the /ops allow-list. Never in git. */
+export function opsAlertEmails(env: Record<string, string | undefined> = process.env): string[] {
+  const list = (env.OPS_ALERT_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes("@"));
+  return list.length ? list : opsEmails(env);
+}

@@ -61,6 +61,11 @@ const expected: Record<MachineName, Edge[]> = {
     ["AWAITING_HOST", "AWAITING_VENDOR"],
     ["AWAITING_HOST", "FAILED"],
   ],
+  profile_edit: [
+    ["PENDING", "APPROVED"],
+    ["PENDING", "DECLINED"],
+    ["PENDING", "WITHDRAWN"],
+  ],
   job: [
     ["OPEN", "SOURCING"],
     ["SOURCING", "HELD"],
@@ -133,6 +138,17 @@ describe("guards and who may act", () => {
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "mia" }).ok).toBe(false);
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "system" }).ok).toBe(false);
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "founder" }).ok).toBe(true);
+  });
+
+  it("only the founder approves or declines a pro's profile change; the pro may take it back (decisions 2026-12-14)", () => {
+    for (const actor of ["mia", "system", "vendor", "host"] as const) {
+      expect(checkTransition("profile_edit", "PENDING", "APPROVED", { actor }).ok).toBe(false);
+      expect(checkTransition("profile_edit", "PENDING", "DECLINED", { actor }).ok).toBe(false);
+    }
+    expect(checkTransition("profile_edit", "PENDING", "APPROVED", { actor: "founder" }).ok).toBe(true);
+    expect(checkTransition("profile_edit", "PENDING", "WITHDRAWN", { actor: "vendor" }).ok).toBe(true);
+    expect(checkTransition("profile_edit", "PENDING", "WITHDRAWN", { actor: "mia" }).ok).toBe(false);
+    expect(checkTransition("profile_edit", "APPROVED", "PENDING", { actor: "founder" }).ok).toBe(false);
   });
 
   it("only the founder sends a reviewed package to the parent (decisions 2026-12-10)", () => {

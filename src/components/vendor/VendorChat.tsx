@@ -175,6 +175,11 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
             );
           return (
             <>
+              {view.profile.state !== "STARTED" && view.step.id === "11" && (
+                <Link href="/pro/profile" className="linkish photos-open">
+                  My profile: see or change anything
+                </Link>
+              )}
               {canPhotos && (
                 <button type="button" className="linkish photos-open" aria-expanded={false} onClick={() => setPanel("photos")}>
                   Your photos ({view.photos.length}): remove or add
@@ -221,7 +226,7 @@ export function VendorChat({ codeTtlMinutes, minPhotos, terms }: { codeTtlMinute
   );
 }
 
-function Chip({ children, onClick, pressed, disabled }: { children: React.ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean }) {
+export function Chip({ children, onClick, pressed, disabled }: { children: React.ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean }) {
   return (
     <button type="button" className="chip" aria-pressed={pressed} onClick={onClick} disabled={disabled}>
       {children}
@@ -502,7 +507,7 @@ function AgeStepper({ id, label, value, min, busy, onChange }: { id: string; lab
 }
 
 /** The ages for one activity: tap the youngest safe age, then the best range (it never starts below it). */
-function AgesEditor({ name, initial, busy, saveText, onSave }: { name: string; initial: ActivityAges | null | undefined; busy: boolean; saveText: string; onSave: (a: ActivityAges) => void }) {
+export function AgesEditor({ name, initial, busy, saveText, onSave }: { name: string; initial: ActivityAges | null | undefined; busy: boolean; saveText: string; onSave: (a: ActivityAges) => void }) {
   const [a, setA] = useState<ActivityAges | null>(initial ?? null);
   const pickSafe = (n: number) => setA((cur) => clampRange(cur ? { ...cur, safeMin: n } : { safeMin: n, bestMin: n, bestMax: Math.min(n + 4, AGE_STEPS.at(-1)!) }));
   const slug = name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
@@ -1164,7 +1169,7 @@ function PhotosPanel(props: WidgetProps & { minPhotos: number; onClose: () => vo
   );
 }
 
-function PhotoManager({ view, busy, run, minPhotos, manage }: WidgetProps & { minPhotos: number; manage: boolean }) {
+export function PhotoManager({ view, busy, run, minPhotos, manage }: WidgetProps & { minPhotos: number; manage: boolean }) {
   const [own, setOwn] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);

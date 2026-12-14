@@ -13,6 +13,8 @@ import {
   confirmPhoneAction,
   declineProAction,
   photoLooksFineAction,
+  photoNotApprovedAction,
+  decideChangeAction,
   removeProAction,
   reviewPro,
   type ReviewPage,
@@ -129,6 +131,15 @@ export function OpsReviewPro() {
         <p className="ops-ok" role="status">
           {done}
         </p>
+      )}
+
+      {p.changes.length > 0 && (
+        <Changes
+          vendorId={p.id}
+          changes={p.changes}
+          busy={pending}
+          act={act}
+        />
       )}
 
       <section className="plan-widget stack" aria-labelledby="contact-title">
@@ -265,6 +276,18 @@ export function OpsReviewPro() {
                   >
                     New: looks fine
                   </button>
+                )}
+                {p.photosToCheck.includes(ph) && (
+                  <NotApproved
+                    what={`photo ${i + 1}`}
+                    busy={pending}
+                    onSend={(note) =>
+                      act(
+                        () => photoNotApprovedAction(p.id, ph, note),
+                        "Photo removed. The pro sees your note.",
+                      )
+                    }
+                  />
                 )}
               </li>
             ))}
@@ -485,6 +508,137 @@ export function OpsReviewPro() {
 }
 
 /** Remove a pro: a first tap opens the confirm, and the confirm button names the pro. */
+type Act = (
+  fn: () => Promise<{ ok: boolean; error?: string }>,
+  said: string,
+  after?: () => void,
+) => void;
+
+/** Changes an approved pro made: clients see the "Was" side until Approve. */
+function Changes({
+  vendorId,
+  changes,
+  busy,
+  act,
+}: {
+  vendorId: string;
+  changes: ReviewPage["changes"];
+  busy: boolean;
+  act: Act;
+}) {
+  return (
+    <section className="plan-widget stack" aria-labelledby="changes-title">
+      <h2 id="changes-title" className="ops-option-name">
+        Changes waiting ({changes.length})
+      </h2>
+      <p className="fine">
+        Clients see the profile as it was until you approve a change.
+      </p>
+      <ul className="stack">
+        {changes.map((c) => (
+          <li key={c.id} className="ops-option stack">
+            <div>
+              <p>
+                <strong>{c.label}</strong>{" "}
+                <span className="fine">· {c.atText}</span>
+              </p>
+              <dl className="ops-dl">
+                <dt>Was</dt>
+                <dd>{c.was}</dd>
+                <dt>Now</dt>
+                <dd>{c.now}</dd>
+              </dl>
+            </div>
+            <div className="chips">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                aria-label={`Approve: ${c.label}`}
+                onClick={() =>
+                  act(
+                    () => decideChangeAction(vendorId, c.id, true, ""),
+                    `Approved: ${c.label}. Clients see it now.`,
+                  )
+                }
+              >
+                Approve
+              </button>
+              <NotApproved
+                what={c.label}
+                busy={busy}
+                onSend={(note) =>
+                  act(
+                    () => decideChangeAction(vendorId, c.id, false, note),
+                    `Not approved: ${c.label}. The pro sees your note.`,
+                  )
+                }
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "Not approved" opens a short note box: the pro always hears why. */
+function NotApproved({
+  what,
+  busy,
+  onSend,
+}: {
+  what: string;
+  busy: boolean;
+  onSend: (note: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const id = `na-${what.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="chip"
+        disabled={busy}
+        aria-label={`Not approved: ${what}`}
+        onClick={() => setOpen(true)}
+      >
+        Not approved
+      </button>
+    );
+  return (
+    <div className="stack">
+      <label htmlFor={id}>Note to the pro: why not</label>
+      <textarea
+        id={id}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        rows={2}
+        maxLength={1000}
+      />
+      <div className="chips">
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || !note.trim()}
+          onClick={() => onSend(note)}
+        >
+          Send
+        </button>
+        <button
+          type="button"
+          className="linkish"
+          disabled={busy}
+          onClick={() => setOpen(false)}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Remove({
   name,
   mode,

@@ -33,6 +33,11 @@ export interface OnboardingDeps {
   config: Config;
   media?: MediaStore;
   model?: { provider: ModelProvider; log: ModelLog };
+  /**
+   * Set only by profile-edits.ts: a change the profile rules already allow in this state (sent for
+   * review, or approved by the founder) is written past the sign-up lock. Never set from a request.
+   */
+  override?: boolean;
 }
 
 export interface OnboardingState {
@@ -88,6 +93,7 @@ async function ensureDraft(deps: OnboardingDeps, vendorId: string) {
 }
 
 async function editable(deps: OnboardingDeps, vendorId: string): Promise<boolean> {
+  if (deps.override) return true;
   const [v] = await deps.db.select({ state: vendors.onboardingState }).from(vendors).where(eq(vendors.id, vendorId));
   return !!v && EDITABLE.includes(v.state);
 }
@@ -219,13 +225,15 @@ export async function confirmSpecialties(deps: OnboardingDeps, vendorId: string,
 
 /**
  * Step 1d, and "Activity ages" later: the pro taps the youngest safe age and the best range for one
- * activity they run, or skips it (null). Code checks the range. Changeable whenever photos are (before
- * approval and after it), since ages only describe the work; the founder sees them on the review screen.
+ * activity they run, or skips it (null). Code checks the range. Saved straight away before approval; once
+ * approved, a change goes through My profile and waits for the founder (profile-edits.ts, 2026-12-14).
  */
 export async function saveActivityAges(deps: OnboardingDeps, vendorId: string, activity: string, ages: ActivityAges | null): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
   const who = await photoState(deps, vendorId);
-  if (!who.canEdit) return after(deps, vendorId, before, { ok: false, reason: "Your ages can't be changed right now. Write to the team if something needs fixing." });
+  // Once approved, a change waits for the founder (profile-edits.ts writes it with override on Approve).
+  const live = isLive(who.state) && !deps.override;
+  if (!who.canEdit || live) return after(deps, vendorId, before, { ok: false, reason: live ? "Change your ages from My profile, so the team can check them first." : "Your ages can't be changed right now. Write to the team if something needs fixing." });
   const p = await loadProfile(deps.db, vendorId);
   const all = activitiesToAge(p);
   if (!all.some((a) => a.key === activity)) return after(deps, vendorId, before, { ok: false, reason: "Let's add that activity first, then its ages." });
@@ -286,18 +294,28 @@ const WORK_ERRORS = {
  * Step 2 and 2w: their Instagram and/or Facebook page, and their website. Each is checked to be what
  * its box says; nothing is saved if one is wrong. Saving a page clears an earlier "I don't have one".
  */
-export async function saveWorkLinks(deps: OnboardingDeps, vendorId: string, input: { instagram?: string; facebook?: string; website?: string }): Promise<SaveResult> {
-  const before = await stepNow(deps, vendorId);
-  const found: { kind: "instagram" | "facebook" | "website"; url: string }[] = [];
+export type WorkLink = { kind: "instagram" | "facebook" | "website"; url: string };
+
+/** Each link must be what its box says. Pure, so a change waiting for review is checked the same way. */
+export function checkWorkLinks(input: { instagram?: string; facebook?: string; website?: string }): { ok: true; value: WorkLink[] } | { ok: false; reason: string } {
+  const found: WorkLink[] = [];
   for (const kind of ["instagram", "facebook", "website"] as const) {
     let raw = String(input[kind] ?? "").trim().slice(0, 300);
     if (!raw) continue;
     if (kind === "instagram" && /^[A-Za-z0-9._]{2,30}$/.test(raw)) raw = `@${raw}`;
     const d = detectSource(raw);
-    if (!d || d.kind !== kind) return after(deps, vendorId, before, { ok: false, reason: WORK_ERRORS[kind] });
+    if (!d || d.kind !== kind) return { ok: false, reason: WORK_ERRORS[kind] };
     found.push({ kind, url: d.url });
   }
-  if (!found.length) return after(deps, vendorId, before, { ok: false, reason: "Please share at least one link." });
+  if (!found.length) return { ok: false, reason: "Please share at least one link." };
+  return { ok: true, value: found };
+}
+
+export async function saveWorkLinks(deps: OnboardingDeps, vendorId: string, input: { instagram?: string; facebook?: string; website?: string }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  const checked = checkWorkLinks(input);
+  if (!checked.ok) return after(deps, vendorId, before, checked);
+  const found = checked.value;
   const have = await deps.db.select({ url: vendorSources.urlOrFile }).from(vendorSources).where(eq(vendorSources.vendorId, vendorId));
   for (const f of found) {
     if (have.some((h) => h.url === f.url)) continue;
@@ -543,6 +561,7 @@ export async function setSeatingExtra(deps: OnboardingDeps, vendorId: string, pa
 
 export async function removePackage(deps: OnboardingDeps, vendorId: string, packageId: string): Promise<SaveResult> {
   const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
   if (await ownPackage(deps, vendorId, packageId)) await deps.db.delete(vendorPackages).where(eq(vendorPackages.id, packageId));
   return after(deps, vendorId, before);
 }
@@ -588,7 +607,7 @@ const PHOTOS_LOCKED = "Your photos can't be changed right now. Write to the team
 
 async function photoState(deps: OnboardingDeps, vendorId: string) {
   const [v] = await deps.db.select({ state: vendors.onboardingState, removedAt: vendors.removedAt }).from(vendors).where(eq(vendors.id, vendorId));
-  return { state: v?.state ?? "", canEdit: !!v && canEditPhotos(v.state, !!v.removedAt) };
+  return { state: v?.state ?? "", canEdit: !!v && (canEditPhotos(v.state, !!v.removedAt) || (!!deps.override && !v.removedAt)) };
 }
 
 /** Sent for review or live: one "I updated my photos" line in the founder's thread per hour of changes. */
