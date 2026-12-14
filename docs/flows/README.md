@@ -13,6 +13,6 @@ One file per flow. Each has its goal, steps, the copy to use, **acceptance crite
 | 07 | [Job offer and photo check](07-job-offer-and-photo-check.md) | Vendor app + host + ops | A2 |
 | 08 | [Booked job, changes and party day](08-booked-job-and-changes.md) | Vendor app + host | A2–A3 |
 | 09 | [Ops console](09-ops-console.md) | Ops | A1–A3 |
-| 10 | [Quotes first: pictures to pros before the package](10-quotes-first.md) (draft) | Host website + vendor app + ops | A3 |
+| 10 | [Quotes first: pictures to pros before the package](10-quotes-first.md) | Host website + vendor app + ops | A3 |
 
 The prototypes are the visual reference, not the spec. Where a prototype and a flow doc differ, the flow doc wins. See `../prototypes.md`.
