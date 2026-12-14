@@ -7,6 +7,7 @@ import { bookings, hosts, intakeSessions } from "@/db/schema";
 import { localDate, type Clock } from "@/time";
 import { validateAnswer, type Brief, type Field } from "./fields";
 import { logFunnel } from "./funnel";
+import { ownsInspiration } from "./inspiration";
 import { nextStep, type Step } from "./steps";
 
 export interface IntakeDeps {
@@ -129,6 +130,11 @@ export async function answer(
 
   const checked = validateAnswer(input.field, input.value, { today: localDate(deps.clock.now(), deps.config), config: deps.config });
   if (!checked.ok) return { ok: false, reason: checked.reason, step: before.step };
+  if (input.field === "inspiration_decor" || input.field === "inspiration_cake") {
+    const area = input.field === "inspiration_decor" ? "decor" : "cake";
+    const ids = (checked.value as { photos: { id: string }[] }).photos.map((p) => p.id);
+    if (!(await ownsInspiration(deps.db, before.bookingId, area, ids))) return { ok: false, reason: "One of those pictures is missing. Please add it again.", step: before.step };
+  }
 
   const brief: Brief = { ...before.brief, [input.field]: checked.value };
   brief.skipped = (brief.skipped ?? []).filter((f) => f !== input.field);

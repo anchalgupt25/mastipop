@@ -77,3 +77,14 @@
 @keyframes garland-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { .garland-flag.active .garland-pennant svg:first-child { animation: none; } }
 .as-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Flow 10: importance rating, the family's pictures, quotes they already have */
+.importance { margin-top: 8px; }
+.insp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.insp-item { display: flex; flex-direction: column; gap: 6px; }
+.insp-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #f3eee8; }
+.insp-item input { min-height: 44px; }
+label.upload { cursor: pointer; min-height: 44px; }
+label.upload.busy { opacity: 0.6; }
+label.upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.quote-row { display: flex; flex-direction: column; gap: 6px; }
