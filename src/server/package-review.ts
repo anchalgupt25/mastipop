@@ -374,4 +374,9 @@ async function tellHost(deps: ReviewDeps, bookingId: string) {
     subject: names?.length ? `Your package for ${names.join(" and ")}'s party is ready` : "Your party package is ready",
     body: `Mia and the MastiPop team have put your package together. Every pro is vetted, and you pay what the pros charge.\n\nSee your package: ${SITE_URL}/plan/r/${token}?to=package\n\nThe link works once. You can also sign in at ${SITE_URL}/plan with this email.\n\nMia, from MastiPop`,
   });
+  // Flow 10 step 12b: a text too, if they asked for one. It points to sign-in, not the one-time link.
+  const textMe = (b?.brief as Brief | undefined)?.text_me;
+  if (textMe?.wanted) {
+    await deps.send.sms({ to: textMe.phone, template: "package_ready", body: `MastiPop: your party package is ready. We've emailed you a link, or sign in at ${SITE_URL}/plan. Reply STOP to opt out.` });
+  }
 }

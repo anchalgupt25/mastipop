@@ -50,7 +50,7 @@ export const FUNNEL_EVENTS = [
 ] as const;
 export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
 
-const ALLOWED_PROPS = new Set(["n", "field", "source", "picked", "result", "valid", "count", "choice", "occasion", "city", "device", "error", "kind", "last_step", "channel"]);
+const ALLOWED_PROPS = new Set(["n", "field", "source", "picked", "result", "valid", "count", "choice", "occasion", "city", "device", "error", "kind", "last_step", "channel", "area"]);
 
 export interface FunnelEventInput {
   event: string;

@@ -68,7 +68,7 @@ export function OpsBookingReview() {
       <h1 className="ops-title">Booking #{view.ref}</h1>
       <p className="fine">
         {b.occasion === "baby_shower" ? "Baby shower" : `Birthday${b.child?.age_turning ? `, turning ${b.child.age_turning}` : ""}`} · {b.date ?? "no date"} · {b.zip ?? ""} · {b.kids ?? "?"} kids
-        {b.theme ? ` · ${b.theme}` : ""} · budget {b.budget_cents ? `${money(b.budget_cents)}${b.budget_firm ? " (firm)" : ""}` : "not set"}
+        {b.theme ? ` · ${b.theme}` : ""} · budget {b.budget_cents ? `${money(b.budget_cents)} (${b.budget_firm ? "firm" : "flexible"})` : b.budget_firm === false ? "flexible, no number" : "not set"}
         {view.hostEmail ? ` · ${view.hostEmail}` : ""}
       </p>
       <p role="status">
@@ -81,6 +81,7 @@ export function OpsBookingReview() {
           {error}
         </p>
       )}
+      <FamilyAsks b={b} />
       <section className="plan-widget stack" aria-labelledby="pros-title">
         <div className="ops-bar">
           <h2 id="pros-title" className="ops-title">
@@ -248,5 +249,63 @@ function AreaBlock({ a, view, busy, onChange }: { a: ReviewArea; view: ReviewVie
         </div>
       )}
     </div>
+  );
+}
+
+const AREA_WORDS: Record<string, string> = { decor: "Decor", cake: "Cake", activities: "Activities", photography: "Photography", return_gifts: "Return gifts", rentals: "Rentals" };
+const FIDELITY_WORDS: Record<string, string> = { exact: "Just like the picture", close: "Close is fine", open: "Open to better ideas" };
+const PRIORITY_WORDS: Record<string, string> = { price: "Best price", quality: "Top quality", likeness: "Looking like their pictures", wow: "A wow moment" };
+
+/** Flow 10: what the family asked for, their pictures and what matters most. For the founder only. */
+function FamilyAsks({ b }: { b: ReviewView["brief"] }) {
+  const prios = Object.entries(b.priorities ?? {}) as [string, { wish: string; rating?: number }][];
+  const pics = (["decor", "cake"] as const).map((area) => ({ area, v: b[`inspiration_${area}`] })).filter((x) => x.v && x.v.photos.length);
+  const quotes = b.existing_quotes?.has ? b.existing_quotes.quotes : [];
+  return (
+    <section className="plan-widget stack" aria-labelledby="asks-title">
+      <h2 id="asks-title" className="ops-title">
+        What the family asked for
+      </h2>
+      {prios.length > 0 && (
+        <ul className="fine">
+          {prios.map(([area, p]) => (
+            <li key={area}>
+              {AREA_WORDS[area] ?? area}: {p.wish === "sorted" ? "already sorted" : p.wish === "dont_want" ? "don't need" : `MastiPop${p.rating ? `, ${p.rating} of 5` : ""}${p.wish === "must_have" ? " (must have)" : ""}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {b.top_priority && (
+        <p className="fine">
+          Matters most: <strong>{PRIORITY_WORDS[b.top_priority.first]}</strong>
+          {b.top_priority.second ? `, then ${PRIORITY_WORDS[b.top_priority.second].toLowerCase()}` : ""}
+        </p>
+      )}
+      {pics.map(({ area, v }) => (
+        <div key={area} className="stack">
+          <h3 className="ops-option-name">
+            {AREA_WORDS[area]} pictures · {FIDELITY_WORDS[v!.fidelity ?? ""] ?? ""}
+          </h3>
+          <ul className="insp-grid">
+            {v!.photos.map((ph, i) => (
+              <li key={ph.id} className="insp-item">
+                <a href={`/ops/media/${ph.id}`} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private picture served by our own route */}
+                  <img src={`/ops/media/${ph.id}`} alt={`${AREA_WORDS[area]} picture ${i + 1}`} />
+                </a>
+                {ph.note && <span className="fine">&ldquo;{ph.note}&rdquo;</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {quotes.length > 0 && (
+        <p className="fine">
+          Quotes they already have (never show pros):{" "}
+          {quotes.map((q) => `${AREA_WORDS[q.area]}${q.cents ? ` ${money(q.cents)}` : ""}${q.includes ? ` (${q.includes})` : ""}`).join("; ")}
+        </p>
+      )}
+      {b.text_me?.wanted && <p className="fine">Wants a text when the package is ready.</p>}
+    </section>
   );
 }
