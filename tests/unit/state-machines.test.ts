@@ -18,6 +18,13 @@ const expected: Record<MachineName, Edge[]> = {
     ["NEEDS_INFO", "IN_REVIEW"],
     ["APPROVED", "ACTIVE"],
   ],
+  quote_request: [
+    ["SENT", "ANSWERED"],
+    ["SENT", "DECLINED"],
+    ["SENT", "EXPIRED"],
+    ["SENT", "CANCELLED"],
+    ["ANSWERED", "CANCELLED"],
+  ],
   booking: [
     ["INTAKE", "PACKAGE_SHOWN"],
     ["INTAKE", "PACKAGE_REVIEW"],
@@ -201,5 +208,14 @@ describe("guards and who may act", () => {
 
   it("photo checks for picked photos tagged to the vendor may start CLEAR", () => {
     expect(machines.photo_check.initial).toEqual(["AWAITING_VENDOR", "CLEAR"]);
+  });
+});
+
+describe("quote requests (flow 10)", () => {
+  it("only the pro (or the founder) answers or declines; only the system or founder expires or cancels", () => {
+    expect(checkTransition("quote_request", "SENT", "ANSWERED", { actor: "vendor" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "SENT", "ANSWERED", { actor: "mia" })).toEqual({ ok: false, reason: "actor_not_allowed:mia" });
+    expect(checkTransition("quote_request", "SENT", "EXPIRED", { actor: "vendor" }).ok).toBe(false);
+    expect(checkTransition("quote_request", "ANSWERED", "SENT", { actor: "founder" }).ok).toBe(false);
   });
 });

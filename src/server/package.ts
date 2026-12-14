@@ -10,6 +10,7 @@ import { buildPackage, swapOption, type BuildResult } from "@/package/build";
 import { busyVendorIds, latestSnapshot, loadOffers, saveSnapshot, type Snapshot } from "@/package/store";
 import type { Senders } from "@/adapters";
 import { startReview } from "./package-review";
+import { startQuoteRound } from "./quotes";
 import { transition } from "@/state/transition";
 import { localDate, type Clock } from "@/time";
 
@@ -45,6 +46,8 @@ export async function openPackage(deps: PackageDeps, input: { bookingId: string;
   if (deps.config.package_review.enabled && b.state === "INTAKE") {
     if (!deps.send) throw new Error("package review needs senders");
     const { dueAt } = await startReview({ ...deps, send: deps.send }, { bookingId: input.bookingId, version: b.version, built });
+    // Flow 10: pros quote on the family's pictures while the founder reviews.
+    await startQuoteRound({ ...deps, send: deps.send, includeSample: sampleProsAllowed() }, input.bookingId);
     await logFunnel(db, { sessionId: input.sessionId, bookingId: input.bookingId, hostId: input.hostId ?? undefined, event: "package_review_wait", props: { count: built.lines.length }, source: "server", at: deps.clock.now() });
     return { status: "in_review", dueAt };
   }

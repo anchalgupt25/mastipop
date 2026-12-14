@@ -11,13 +11,14 @@ import { config } from "@/config";
 export const metadata = { title: "Sign in · MastiPop Pros" };
 
 /** Links in our messages come here. Already signed in on this phone: straight to their profile. */
-async function ToProfileIfSignedIn() {
+async function ToProfileIfSignedIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection(); // per request: it reads the session and the clock
-  if (await signedInPro()) redirect("/pro");
+  const next = (await searchParams).next ?? "";
+  if (await signedInPro()) redirect(/^\/pro\/quote\/[0-9a-f-]{36}$/.test(next) ? next : "/pro");
   return null;
 }
 
-export default function VendorSignInPage() {
+export default function VendorSignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   return (
     <div className="plan-page">
       <header className="plan-head">
@@ -26,7 +27,7 @@ export default function VendorSignInPage() {
         </Link>
       </header>
       <Suspense fallback={null}>
-        <ToProfileIfSignedIn />
+        <ToProfileIfSignedIn searchParams={searchParams} />
       </Suspense>
       <main className="signin">
         <h1>Welcome back</h1>

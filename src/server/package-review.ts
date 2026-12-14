@@ -147,6 +147,8 @@ export interface ReviewArea {
   jobState: string | null;
 }
 
+import { quotesForBooking, type OpsQuote } from "./quotes";
+
 export interface ReviewView {
   id: string;
   ref: string;
@@ -163,6 +165,8 @@ export interface ReviewView {
   /** Assign or replace allowed in this state; after the hold, only at the same price or less. */
   canChange: boolean;
   afterHold: boolean;
+  /** Flow 10: quotes from pros on the family's pictures. */
+  quotes: OpsQuote[];
 }
 
 const CHANGE_BEFORE_HOLD = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"];
@@ -239,6 +243,7 @@ export async function reviewView(deps: ReviewDeps, bookingId: string): Promise<R
     })),
     canChange: CHANGE_BEFORE_HOLD.includes(b.state) || CHANGE_AFTER_HOLD.includes(b.state),
     afterHold: CHANGE_AFTER_HOLD.includes(b.state),
+    quotes: await quotesForBooking(db, cfg, bookingId),
   };
 }
 

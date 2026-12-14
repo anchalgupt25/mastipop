@@ -9,12 +9,17 @@ import type { Clock } from "@/time";
 import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
 import { HOLD_EXPIRY_JOB, holdExpiryHandler } from "./booking";
 import { REVIEW_REMINDER_JOB, reviewReminderHandler } from "./package-review";
+import { QUOTE_EXPIRE_JOB, QUOTE_REMINDER_JOB, quoteExpireHandler, quoteReminderHandler } from "./quotes";
 
 export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders };
 
 /** Every timer kind the app runs, and who handles it. */
 export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
-  return { [REMINDER_JOB]: reminderHandler(deps), [HOLD_EXPIRY_JOB]: holdExpiryHandler(deps), [REVIEW_REMINDER_JOB]: reviewReminderHandler(deps) };
+  return {
+    [REMINDER_JOB]: reminderHandler(deps), [HOLD_EXPIRY_JOB]: holdExpiryHandler(deps), [REVIEW_REMINDER_JOB]: reviewReminderHandler(deps),
+    [QUOTE_REMINDER_JOB]: quoteReminderHandler(deps),
+    [QUOTE_EXPIRE_JOB]: quoteExpireHandler(deps),
+  };
 }
 
 /** True only for "Bearer <CRON_SECRET>", compared in constant time. No secret set: nobody gets in. */

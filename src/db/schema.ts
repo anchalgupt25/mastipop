@@ -329,7 +329,9 @@ export const vendorLinks = pgTable("vendor_links", {
   vendorId: uuid("vendor_id")
     .notNull()
     .references(() => vendors.id, { onDelete: "cascade" }),
-  purpose: text("purpose", { enum: ["resume"] }).notNull(),
+  purpose: text("purpose", { enum: ["resume", "quote"] }).notNull(),
+  /** A quote link opens that request after signing in (only /pro/quote/<id>). */
+  redirectTo: text("redirect_to"),
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
@@ -635,4 +637,46 @@ export const inspirationPhotos = pgTable("inspiration_photos", {
     contentType: text("content_type").notNull(),
     sha256: text("sha256").notNull(),
     removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** Flow 10 part 2: a pro asked to quote on a family's pictures, before the package. */
+export const quoteRequests = pgTable("quote_requests", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  bookingId: uuid("booking_id")
+    .notNull()
+    .references(() => bookings.id, { onDelete: "cascade" }),
+  area: text("area", { enum: ["decor", "cake"] }).notNull(),
+  vendorId: uuid("vendor_id")
+    .notNull()
+    .references(() => vendors.id),
+  state: text("state").notNull().default("SENT"),
+  version: version(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  replyBy: timestamp("reply_by", { withTimezone: true }).notNull(),
+  remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+  freeThatDay: boolean("free_that_day"),
+  needsFounderOk: boolean("needs_founder_ok").notNull().default(false),
+  founderOkAt: timestamp("founder_ok_at", { withTimezone: true }),
+  founderOkBy: text("founder_ok_by"),
+});
+
+/** One answer per family picture: can they make it, what changes, how close, and the price per size. */
+export const quoteItems = pgTable("quote_items", {
+  id: id(),
+  createdAt: createdAt(),
+  quoteRequestId: uuid("quote_request_id")
+    .notNull()
+    .references(() => quoteRequests.id, { onDelete: "cascade" }),
+  inspirationPhotoId: uuid("inspiration_photo_id")
+    .notNull()
+    .references(() => inspirationPhotos.id),
+  answer: text("answer", { enum: ["as_is", "with_changes", "not_this"] }).notNull(),
+  changes: text("changes"),
+  closeness: text("closeness", { enum: ["same", "close", "different"] }),
+  backdropCents: integer("backdrop_cents"),
+  fullCents: integer("full_cents"),
+  cakeCents: integer("cake_cents"),
 });

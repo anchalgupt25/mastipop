@@ -152,6 +152,13 @@ const schema = z.object({
     max_people_per_reply: z.number().int().positive(),
     max_replies_per_invite: z.number().int().positive(),
   }),
+  quotes: z.object({
+    enabled: z.boolean(),
+    pros_per_category: z.number().int().positive(),
+    reply_daytime_minutes: z.number().int().positive(),
+    reminder_daytime_minutes: z.number().int().positive(),
+    max_price_cents: z.number().int().positive(),
+  }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),
     host_line: z.literal("ceil_dollar"),

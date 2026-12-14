@@ -143,6 +143,18 @@ export const machines = {
     ],
   ),
 
+  // Flow 10: a pro quoting on a family's pictures before the package. Answering is a tap.
+  quote_request: define(
+    ["SENT"],
+    [
+      { from: "SENT", to: "ANSWERED", actors: VENDOR_TAP },
+      { from: "SENT", to: "DECLINED", actors: VENDOR_TAP },
+      { from: "SENT", to: "EXPIRED", actors: ["system", "founder"] },
+      { from: "SENT", to: "CANCELLED", actors: ["system", "founder"] },
+      { from: "ANSWERED", to: "CANCELLED", actors: ["system", "founder"] },
+    ],
+  ),
+
   job: define(
     ["OPEN"],
     [
