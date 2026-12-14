@@ -4,6 +4,8 @@
 
 **Goal:** In about 5–8 minutes the host tells Mia about the party in their own words and ends with a confirmed brief that Mia clearly understood: must-haves, nice-to-haves, no-gos, firm limits. The package built from it should make the host think "this is a great deal, I can't miss it", not "I'll find these vendors myself for less". No account needed to start; a verified email is asked just before the package is shown (step 13).
 
+> **Dec 13:** for decor and cake, [flow 10 · Quotes first](10-quotes-first.md) changes steps 6, 7, 9 and 13: what is already sorted, the family's own pictures, exact or flexible design, existing quotes, firm or flexible budget, what matters most, and no package shown at the end of the chat. Flow 10 wins where they differ.
+
 ## Principles
 - Mia leads with one question at a time. Chips for quick answers, and a free-text box always open.
 - **Mia listens first.** If the host already has ideas, Mia builds around them. She suggests only when the host asks or has nothing in mind.

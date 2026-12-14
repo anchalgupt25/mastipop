@@ -4,6 +4,8 @@
 
 **Goal:** Show one draft package the host doesn't want to leave because it plainly matches what they asked for and is fairly priced, let them tune it, hold the date, and book once vendors confirm.
 
+> **Dec 13:** for decor and cake, [flow 10 · Quotes first](10-quotes-first.md) changes how the package is made: pros quote on the family's pictures first, decor comes in two sizes, and photography is offered as an add-on. Flow 10 wins where they differ.
+
 ## Package screen
 - **Founder review first** (Dec 10, business-rules §1.4 rule 13): after the email gate, Mia says she's picked the pros and the team is checking them, and the chat card reads "Your package is on its way" with a "Where's my package?" link. `/plan/package` shows "Your package is on its way… We'll email it to you at {email} by {time}" (48 h), with no prices, until the founder approves; then a `package_ready` email links straight to the package. The party flag reads "Package · Team checking".
 - An area with no pro yet (rule 12) shows "We're finding you a {decorator}. We'll add their price before you book." with no price.
