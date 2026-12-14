@@ -1,7 +1,7 @@
 // Code decides the next question (flow 02 step order). Mia only phrases it.
 import type { Brief, Field } from "./fields";
 
-export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "6d" | "7" | "8" | "10" | "11" | "12" | "13";
+export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "6d" | "6e" | "6g" | "7" | "7b" | "8" | "10" | "11" | "12" | "12b" | "13";
 
 export type Widget =
   | "venue_status_chips"
@@ -19,7 +19,11 @@ export type Widget =
   | "activity_ideas"
   | "return_gifts"
   | "glam"
+  | "inspiration"
+  | "existing_quotes"
   | "budget"
+  | "top_priority"
+  | "text_me"
   | "kids_ages"
   | "details"
   | "people"
@@ -31,6 +35,8 @@ export interface Step {
   widget: Widget;
   /** Step 5 asks the child's interests, or the parents' ideas for babies and baby showers. */
   audience?: "child" | "parents";
+  /** Step 6e: which photo-based area the pictures are for. */
+  area?: "decor" | "cake";
   /** The flow 02 sample question; Mia rephrases it in her own words. */
   question: string;
 }
@@ -102,12 +108,29 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
   }
 
   if (!has(b, "priorities")) {
-    return { id: "6", fields: ["priorities"], widget: "priorities", question: "What matters most to you? Must have, nice to have, or not needed." };
+    return {
+      id: "6",
+      fields: ["priorities"],
+      widget: "priorities",
+      question: "Some families already have a few things sorted. For each of these, should we take care of it, or do you have it covered? And how important is each one?",
+    };
   }
 
-  const wanted = (c: "cake" | "activities") => ["must_have", "nice_to_have"].includes(b.priorities?.[c]?.wish ?? "");
+  const wanted = (c: "decor" | "cake" | "activities") => ["must_have", "nice_to_have"].includes(b.priorities?.[c]?.wish ?? "");
+  if (wanted("decor") && !has(b, "inspiration_decor")) {
+    return {
+      id: "6e",
+      fields: ["inspiration_decor"],
+      widget: "inspiration",
+      area: "decor",
+      question: "Do you have any pictures in mind for the decor? Screenshots from Instagram or Pinterest are perfect.",
+    };
+  }
   if (wanted("cake") && !has(b, "cake")) {
     return { id: "6b", fields: ["cake"], widget: "cake", question: "Let's talk cake. A theme cake, a simple cake, cupcakes, or are you getting your own?" };
+  }
+  if (wanted("cake") && b.cake?.style !== "own" && !has(b, "inspiration_cake")) {
+    return { id: "6e", fields: ["inspiration_cake"], widget: "inspiration", area: "cake", question: "Any pictures of a cake you love? A screenshot is perfect." };
   }
   if (wanted("activities") && !has(b, "activities")) {
     return {
@@ -134,8 +157,22 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
     };
   }
 
-  if (!has(b, "budget_cents") || !has(b, "budget_firm")) {
-    return { id: "7", fields: ["budget_cents", "budget_firm"], widget: "budget", question: "What budget feels comfortable, not counting venue and food? Is that firm, or flexible if something is worth it?" };
+  if (!has(b, "existing_quotes")) {
+    return { id: "6g", fields: ["existing_quotes"], widget: "existing_quotes", question: "Have you already got any quotes, say from a decorator or baker? It helps me know what you've seen." };
+  }
+
+  // Flow 10 step 7: firm or flexible first; a number is asked only when it's firm.
+  if (!has(b, "budget_firm") || (b.budget_firm === true && !has(b, "budget_cents"))) {
+    return {
+      id: "7",
+      fields: ["budget_firm", "budget_cents"],
+      widget: "budget",
+      question: b.budget_firm === true ? "What's the number, not counting venue and food?" : "Do you have a budget in mind for all this? Is it a firm number, or are you flexible?",
+    };
+  }
+
+  if (!has(b, "top_priority")) {
+    return { id: "7b", fields: ["top_priority"], widget: "top_priority", question: "What matters most to you for the party: the best price, top quality, looking like your pictures, or a wow moment?" };
   }
 
   if (b.occasion !== "baby_shower" && !has(b, "kids_ages")) {
@@ -159,5 +196,14 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
     return { id: "12", fields: ["people"], widget: "people", question: "Is anyone else deciding with you? I can share the plan with them." };
   }
 
-  return { id: "13", fields: [], widget: "summary", question: "Here's everything I have. I'll create a draft package you can customise further." };
+  if (!has(b, "text_me")) {
+    return { id: "12b", fields: ["text_me"], widget: "text_me", question: "Want a text when your package is ready? Only about your party." };
+  }
+
+  return {
+    id: "13",
+    fields: [],
+    widget: "summary",
+    question: "Here's everything I have. Once you confirm, I'll share your pictures with our pros, check what they can do and what it costs, and come back with your package.",
+  };
 }

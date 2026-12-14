@@ -4,6 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 
+// A real 1×1 PNG, for the family's picture upload.
+const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
 // Every run signs in from this computer, so clear its code history first: the hourly send limit
@@ -66,17 +69,32 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await pick.click();
 
   // "What's she into?" is skipped: the parent already said (dinosaurs) on the theme form.
-  await widget(page).getByRole("group", { name: "Decor" }).getByRole("button", { name: "Must have" }).click();
-  await widget(page).getByRole("group", { name: "Return gifts" }).getByRole("button", { name: "Nice to have" }).click();
-  await widget(page).getByRole("group", { name: "Cake" }).getByRole("button", { name: "Must have" }).click();
-  await widget(page).getByRole("group", { name: "Activities" }).getByRole("button", { name: "Must have" }).click();
+  // What MastiPop takes care of, and how much each matters (flow 10 step 6).
+  for (const [area, n] of [["Decor", 5], ["Return gifts", 3], ["Cake", 4], ["Activities", 5]] as const) {
+    await widget(page).getByRole("group", { name: area, exact: true }).getByRole("button", { name: "MastiPop please" }).click();
+    await expect(widget(page).getByRole("button", { name: "Continue" })).toBeDisabled(); // rate it first
+    await widget(page).getByRole("button", { name: `${area} importance ${n} of 5` }).click();
+  }
+  await widget(page).getByRole("group", { name: "Photography", exact: true }).getByRole("button", { name: "Already sorted" }).click();
+  if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q1-priorities.png` });
   await widget(page).getByRole("button", { name: "Continue" }).click();
+
+  // Decor pictures (step 6e): add one, say what they love, and how closely to follow it.
+  await widget(page).locator('input[type="file"]').setInputFiles({ name: "arch.png", mimeType: "image/png", buffer: TINY_PNG });
+  await expect(widget(page).getByRole("img", { name: "Your decor picture 1" })).toBeVisible();
+  await widget(page).getByLabel("What do you love about picture 1?").fill("The pastel balloon arch");
+  await expect(widget(page).getByRole("button", { name: "Continue" })).toBeDisabled();
+  await widget(page).getByRole("button", { name: "Close is fine" }).click();
+  if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q2-pictures.png` });
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator(".bubble.me").last()).toContainText("Here is 1 picture for the decor. Close is fine.");
 
   // Cake: style, flavour, diet.
   await widget(page).getByRole("button", { name: "Theme cake" }).click();
   await widget(page).getByRole("button", { name: "Chocolate" }).click();
   await widget(page).getByRole("button", { name: "Eggless" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "No pictures yet" }).click(); // cake pictures
 
   // Activities: 3 from the list (the first fits the theme) plus Mia's labelled idea; ranked by tapping.
   const cards = widget(page).locator("button.activity");
@@ -110,8 +128,16 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await expect(page.locator(".bubble.me").last()).toContainText("Makeup for 2 people (mom).");
 
-  await widget(page).getByLabel(/Rough budget/).fill("1500");
-  await widget(page).getByRole("button", { name: "Firm" }).click();
+  await widget(page).getByRole("button", { name: "No", exact: true }).click(); // quotes they already have
+
+  // Budget (step 7): a number only when it's firm; then what matters most (7b).
+  await widget(page).getByRole("button", { name: "I have a firm number" }).click();
+  await expect(widget(page).getByRole("button", { name: "Continue" })).toBeDisabled();
+  await widget(page).getByLabel(/What's the number/).fill("1500");
+  if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q3-budget.png` });
+  await widget(page).getByRole("button", { name: "Continue" }).click();
+  await widget(page).getByRole("button", { name: "Looking like my pictures" }).click();
+  if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q4-matters-most.png` });
   await widget(page).getByRole("button", { name: "Continue" }).click();
 
   await widget(page).getByRole("button", { name: "3-5" }).click();
@@ -121,11 +147,15 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Nut-free" }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await widget(page).getByRole("button", { name: "Just me" }).click();
+  await widget(page).getByRole("button", { name: "Email is fine" }).click(); // text when ready (12b)
 
   // Summary lists what was said, with a way to change each item.
-  await expect(widget(page).getByText("Up to $1,500")).toBeVisible();
+  await expect(widget(page).getByText("$1,500", { exact: true })).toBeVisible();
+  await expect(widget(page).getByText("1 picture, close is fine")).toBeVisible();
+  await expect(widget(page).getByText(/Photography: already sorted/)).toBeVisible();
   await expect(widget(page).getByRole("button", { name: "Change Theme" })).toBeVisible();
-  await widget(page).getByRole("button", { name: "Confirm and see my package" }).click();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/q5-summary.png`, fullPage: true });
+  await widget(page).getByRole("button", { name: "Looks right. Send it to Mia" }).click();
 
   // Email gate: the package isn't shown until the code is verified.
   await widget(page).getByLabel("Your email").fill(email);
@@ -134,7 +164,7 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await widget(page).getByRole("button", { name: "Verify and continue" }).click();
   // Mia's pick waits for the founder (decisions 2026-12-10); the package screen itself is covered in booking.spec.ts.
   await expect(page.getByRole("heading", { name: "Your package is on its way" })).toBeVisible();
-  await expect(page.getByText(/our team is checking each one/).first()).toBeVisible();
+  await expect(page.getByText(/sharing your pictures and wishes with our pros/).first()).toBeVisible();
   await page.getByRole("link", { name: "Where's my package?" }).click();
   await expect(page.getByRole("heading", { name: "Your package is on its way" })).toBeVisible();
   await expect(page.getByText(/We.ll email it to you at .*@example\.com by /)).toBeVisible();

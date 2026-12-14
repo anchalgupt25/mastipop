@@ -56,9 +56,9 @@ function setup(start = localDateTime("2027-05-04", "14:00")) {
   return { clock, outbox, deps };
 }
 
-async function finishedIntake(date = partyDate()) {
+async function finishedIntake(date = partyDate(), extra: Partial<Brief> = {}) {
   const [h] = await db.insert(hosts).values({ email: `review-${Math.random().toString(36).slice(2)}@example.com` }).returning({ id: hosts.id, email: hosts.email });
-  const [b] = await db.insert(bookings).values({ brief: brief(date), hostId: h.id, zip: "94538", partyDate: date, venueStatus: "booked", intakeCompletedAt: new Date() }).returning({ id: bookings.id });
+  const [b] = await db.insert(bookings).values({ brief: { ...brief(date), ...extra }, hostId: h.id, zip: "94538", partyDate: date, venueStatus: "booked", intakeCompletedAt: new Date() }).returning({ id: bookings.id });
   const [s] = await db.insert(intakeSessions).values({ bookingId: b.id, hostId: h.id }).returning({ id: intakeSessions.id });
   made.push(b.id);
   return { bookingId: b.id, sessionId: s.id, hostId: h.id, email: h.email!, date };
@@ -139,6 +139,25 @@ describe("Mia's first pick waits for the founder", () => {
     expect(d).toMatchObject({ action: "approve", actor: "ops@example.com", note: "Good fit" });
     // Approving twice is turned away.
     expect((await approveForHost(deps, { bookingId: ids.bookingId, expectedVersion: 1, actor: "ops@example.com" })).ok).toBe(false);
+  });
+});
+
+describe("package ready by text (flow 10 step 12b)", () => {
+  it("a parent who asked for a text gets one with no prices and no one-time link; others get email only", async () => {
+    const { deps, outbox } = setup();
+    const ids = await finishedIntake(partyDate(), { text_me: { wanted: true, phone: "+14085550123" } });
+    await openPackage(deps, ids);
+    expect((await approveForHost(deps, { bookingId: ids.bookingId, expectedVersion: 1, actor: "ops@example.com" })).ok).toBe(true);
+    const texts = sent(outbox, "package_ready").filter((m) => m.channel === "sms");
+    expect(texts).toHaveLength(1);
+    expect(texts[0].to).toBe("+14085550123");
+    expect(texts[0].body).not.toMatch(/\$\d|\/plan\/r\//);
+
+    const other = setup();
+    const ids2 = await finishedIntake(partyDate(), { text_me: { wanted: false } });
+    await openPackage(other.deps, ids2);
+    await approveForHost(other.deps, { bookingId: ids2.bookingId, expectedVersion: 1, actor: "ops@example.com" });
+    expect(sent(other.outbox, "package_ready").map((m) => m.channel)).toEqual(["email"]);
   });
 });
 

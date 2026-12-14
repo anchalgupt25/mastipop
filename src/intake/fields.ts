@@ -14,7 +14,23 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please pick a date.");
 const yearMonth = z.string().regex(/^\d{4}-\d{2}$/);
 const shortText = (max = 200) => z.string().trim().min(1).max(max);
 
-const wish = z.enum(["must_have", "nice_to_have", "dont_want", "dont_care"]);
+/** "sorted" = the family already has it arranged (flow 10 step 6), so MastiPop leaves it out. */
+const wish = z.enum(["must_have", "nice_to_have", "dont_want", "dont_care", "sorted"]);
+
+/** Photo-based areas: the family can add their own pictures, and pros quote on them (flow 10). */
+export const PHOTO_AREAS = ["decor", "cake"] as const;
+export type PhotoArea = (typeof PHOTO_AREAS)[number];
+export const TOP_PRIORITIES = ["price", "quality", "likeness", "wow"] as const;
+
+const inspiration = z
+  .object({
+    photos: z
+      .array(z.object({ id: z.string().uuid(), note: shortText(200).optional() }).strict())
+      .max(6, "Up to 6 pictures, please."),
+    fidelity: z.enum(["exact", "close", "open"]).optional(),
+  })
+  .strict()
+  .refine((v) => v.photos.length === 0 || v.fidelity !== undefined, "Just like the picture, close, or open to ideas?");
 
 export const fieldSchemas = {
   venue_status: z.enum(["booked", "tentative", "pending"]),
@@ -91,8 +107,29 @@ export const fieldSchemas = {
       })
       .strict(),
   ]),
+  /** Flow 10 steps 6e/6f: the family's own pictures (none is fine) and how closely to follow them. */
+  inspiration_decor: inspiration,
+  inspiration_cake: inspiration,
+  /** Flow 10 step 6g: quotes the family already has. Never shown to pros. */
+  existing_quotes: z.union([
+    z.object({ has: z.literal(false) }).strict(),
+    z
+      .object({
+        has: z.literal(true),
+        quotes: z
+          .array(z.object({ area: z.enum(PRIORITY_AREAS), cents: z.number().int().positive().max(5_000_000).optional(), includes: shortText(300).optional() }).strict())
+          .min(1, "Which one is the quote for?")
+          .max(6),
+      })
+      .strict(),
+  ]),
   budget_cents: z.number().int().positive().max(5_000_000),
   budget_firm: z.boolean(),
+  /** Flow 10 step 7b: what matters most (and an optional second). */
+  top_priority: z
+    .object({ first: z.enum(TOP_PRIORITIES), second: z.enum(TOP_PRIORITIES).optional() })
+    .strict()
+    .refine((v) => v.first !== v.second, "Pick a different second choice, or leave it."),
   kids_ages: z.array(z.enum(["0-2", "3-5", "4-6", "6-8", "8-10", "10+"])).min(1),
   what_kids_remember: shortText(300),
   details: z
@@ -106,6 +143,11 @@ export const fieldSchemas = {
   people: z.union([
     z.object({ just_me: z.literal(true) }).strict(),
     z.object({ name: shortText(60), whatsapp: z.string().regex(/^\+[1-9]\d{7,14}$/, "Please include the country code, like +1 or +91.").optional() }).strict(),
+  ]),
+  /** Flow 10 step 12b: a text when the package is ready. Only about this party. */
+  text_me: z.union([
+    z.object({ wanted: z.literal(false) }).strict(),
+    z.object({ wanted: z.literal(true), phone: z.string().regex(/^\+[1-9]\d{7,14}$/, "Please check the number.") }).strict(),
   ]),
 } as const;
 

@@ -3,10 +3,12 @@
 // that's always open. Widgets save through code; typed messages go to Mia.
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  addInspirationPhoto,
   clearField,
   earlySave,
   loadPlan,
   pickVenue,
+  removeInspirationPhoto,
   sendGateCode,
   sendMessage,
   startGate,
@@ -16,6 +18,7 @@ import {
   type PlanView,
 } from "@/app/plan/actions";
 import { COUNTRIES, intlNumber } from "@/intake/phone";
+import { shrinkPhoto } from "@/components/media/shrinkPhoto";
 import { PartyFlags, useReportFlags } from "./PartyFlags";
 import type { FoundVenue } from "@/intake/venues";
 
@@ -231,8 +234,16 @@ function StepWidget({ view, busy, save, skip, run, minNoticeDays }: WidgetProps)
       return <ReturnGifts busy={busy} save={save} skip={skip} />;
     case "glam":
       return <Glam busy={busy} save={save} skip={skip} baby={brief.occasion === "baby_shower"} />;
+    case "inspiration":
+      return <Inspiration key={step.area} area={step.area ?? "decor"} initial={view.photos} busy={busy} save={save} />;
+    case "existing_quotes":
+      return <ExistingQuotes brief={brief} busy={busy} save={save} skip={skip} />;
     case "budget":
-      return <Budget busy={busy} save={save} skip={skip} />;
+      return <Budget firmAlready={brief.budget_firm === true} busy={busy} save={save} skip={skip} />;
+    case "top_priority":
+      return <TopPriority busy={busy} save={save} skip={skip} />;
+    case "text_me":
+      return <TextMe busy={busy} save={save} />;
     case "kids_ages":
       return <KidsAges busy={busy} save={save} skip={skip} />;
     case "details":
@@ -513,14 +524,24 @@ function ChildForm({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
   );
 }
 
+const IMPORTANCE: [number, string][] = [
+  [1, "1"],
+  [2, "2"],
+  [3, "3"],
+  [4, "4"],
+  [5, "5"],
+];
+
+/** Flow 10 step 6: MastiPop please, already sorted, or not needed; then how important (4–5 = must have). */
 function Priorities({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
-  const [p, setP] = useState<Record<string, string>>({});
+  const [p, setP] = useState<Record<string, { wish: string; rating?: number }>>({});
   const options: [string, string][] = [
-    ["must_have", "Must have"],
-    ["nice_to_have", "Nice to have"],
-    ["dont_want", "Not needed"],
+    ["want", "MastiPop please"],
+    ["sorted", "Already sorted"],
+    ["dont_want", "Don't need"],
   ];
   const chosen = Object.keys(p).length > 0;
+  const unrated = Object.values(p).some((v) => v.wish === "want" && !v.rating);
   return (
     <div className="stack">
       {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
@@ -528,21 +549,215 @@ function Priorities({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
           <legend>{label}</legend>
           <div className="chips">
             {options.map(([v, l]) => (
-              <Chip key={v} pressed={p[cat] === v} onClick={() => setP({ ...p, [cat]: v })}>
+              <Chip key={v} pressed={p[cat]?.wish === v} onClick={() => setP({ ...p, [cat]: { wish: v, rating: v === "want" ? p[cat]?.rating : undefined } })}>
                 {l}
               </Chip>
             ))}
           </div>
+          {p[cat]?.wish === "want" && (
+            <div className="importance">
+              <span className="venue-meta" id={`imp-${cat}`}>
+                How important? 1 is a small extra, 5 is a must.
+              </span>
+              <div className="chips" role="group" aria-labelledby={`imp-${cat}`}>
+                {IMPORTANCE.map(([n, l]) => (
+                  <Chip key={n} pressed={p[cat]?.rating === n} onClick={() => setP({ ...p, [cat]: { wish: "want", rating: n } })}>
+                    <span aria-label={`${label} importance ${n} of 5`}>{l}</span>
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
         </fieldset>
       ))}
       <button
         className="primary"
         type="button"
-        disabled={busy || !chosen}
+        disabled={busy || !chosen || unrated}
         onClick={() => {
-          const value = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { wish: v }]));
-          const say = (w: string) => Object.entries(p).filter(([, v]) => v === w).map(([k]) => CATEGORY_LABELS[k].toLowerCase());
-          save([{ field: "priorities", value }], [say("must_have").length ? `Must have: ${say("must_have").join(", ")}.` : "", say("nice_to_have").length ? `Nice to have: ${say("nice_to_have").join(", ")}.` : "", say("dont_want").length ? `Not needed: ${say("dont_want").join(", ")}.` : ""].filter(Boolean).join(" "));
+          const value = Object.fromEntries(
+            Object.entries(p).map(([k, v]) => [k, v.wish === "want" ? { wish: (v.rating ?? 3) >= 4 ? "must_have" : "nice_to_have", rating: v.rating } : { wish: v.wish }]),
+          );
+          const say = (w: string) => Object.entries(p).filter(([, v]) => v.wish === w).map(([k, v]) => `${CATEGORY_LABELS[k].toLowerCase()}${v.rating ? ` (${v.rating} of 5)` : ""}`);
+          save(
+            [{ field: "priorities", value }],
+            [say("want").length ? `MastiPop please: ${say("want").join(", ")}.` : "", say("sorted").length ? `Already sorted: ${say("sorted").join(", ")}.` : "", say("dont_want").length ? `Don't need: ${say("dont_want").join(", ")}.` : ""]
+              .filter(Boolean)
+              .join(" "),
+          );
+        }}
+      >
+        Continue
+      </button>
+      {unrated && <p className="venue-meta">Please rate how important each one is.</p>}
+    </div>
+  );
+}
+
+const FIDELITY: [string, string][] = [
+  ["exact", "Just like the picture"],
+  ["close", "Close is fine"],
+  ["open", "Open to better ideas"],
+];
+
+/** Flow 10 steps 6e/6f: the family's own pictures, a note on each, and how closely to follow them. */
+function Inspiration({ area, initial, busy, save }: { area: "decor" | "cake"; initial: { id: string }[] } & Pick<WidgetProps, "busy" | "save">) {
+  const [photos, setPhotos] = useState(initial);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [fidelity, setFidelity] = useState<string | undefined>();
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const full = photos.length >= 6;
+  const what = area === "decor" ? "decor" : "cake";
+  return (
+    <div className="stack">
+      {photos.length > 0 && (
+        <ul className="insp-grid" aria-label={`Your ${what} pictures`}>
+          {photos.map((ph, i) => (
+            <li key={ph.id} className="insp-item">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private picture served by our own route */}
+              <img src={`/plan/media/${ph.id}`} alt={`Your ${what} picture ${i + 1}`} />
+              <label htmlFor={`note-${ph.id}`} className="sr-only">
+                What do you love about picture {i + 1}?
+              </label>
+              <input id={`note-${ph.id}`} placeholder="What do you love about it? (optional)" maxLength={200} value={notes[ph.id] ?? ""} onChange={(e) => setNotes({ ...notes, [ph.id]: e.target.value })} />
+              <button type="button" className="linkish" disabled={busy || uploading} onClick={async () => setPhotos(await removeInspirationPhoto(area, ph.id))}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!full && (
+        <label className={`chip as-button upload${uploading ? " busy" : ""}`}>
+          {uploading ? "Adding…" : photos.length ? "Add another picture" : "Add pictures"}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            disabled={busy || uploading}
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? []).slice(0, 6 - photos.length);
+              e.target.value = "";
+              if (!files.length) return;
+              setUploading(true);
+              setError(null);
+              for (const f of files) {
+                const fd = new FormData();
+                fd.append("photo", await shrinkPhoto(f));
+                const r = await addInspirationPhoto(area, fd);
+                if (r.ok) setPhotos(r.photos);
+                else setError(r.reason);
+              }
+              setUploading(false);
+            }}
+          />
+        </label>
+      )}
+      {error && (
+        <p className="plan-error" role="alert">
+          {error}
+        </p>
+      )}
+      {photos.length > 0 && (
+        <fieldset>
+          <legend>Would you like it just like the picture, or are you open to our pro doing something that could look even better?</legend>
+          <div className="chips">
+            {FIDELITY.map(([v, l]) => (
+              <Chip key={v} pressed={fidelity === v} onClick={() => setFidelity(v)}>
+                {l}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {photos.length > 0 ? (
+        <button
+          className="primary"
+          type="button"
+          disabled={busy || uploading || !fidelity}
+          onClick={() =>
+            save(
+              [{ field: `inspiration_${area}`, value: { photos: photos.map((ph) => ({ id: ph.id, ...(notes[ph.id]?.trim() ? { note: notes[ph.id].trim() } : {}) })), fidelity } }],
+              `Here ${photos.length === 1 ? "is 1 picture" : `are ${photos.length} pictures`} for the ${what}. ${labelOf(FIDELITY, fidelity ?? "")}.`,
+            )
+          }
+        >
+          Continue
+        </button>
+      ) : (
+        <button type="button" className="linkish" disabled={busy || uploading} onClick={() => save([{ field: `inspiration_${area}`, value: { photos: [] } }], "No pictures yet.")}>
+          No pictures yet
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Flow 10 step 6g: quotes the family already has. Never shown to pros. */
+function ExistingQuotes({ brief, busy, save, skip }: { brief: PlanView["brief"] } & Pick<WidgetProps, "busy" | "save" | "skip">) {
+  const wanted = Object.entries(brief.priorities ?? {})
+    .filter(([, v]) => v && ["must_have", "nice_to_have"].includes(v.wish))
+    .map(([k]) => k);
+  const areas = wanted.length ? wanted : Object.keys(CATEGORY_LABELS);
+  const [yes, setYes] = useState(false);
+  const [rows, setRows] = useState<{ area: string; dollars: string; includes: string }[]>([{ area: areas[0], dollars: "", includes: "" }]);
+  if (!yes) {
+    return (
+      <div className="stack">
+        <div className="chips">
+          <Chip disabled={busy} onClick={() => setYes(true)}>
+            Yes
+          </Chip>
+          <Chip disabled={busy} onClick={() => save([{ field: "existing_quotes", value: { has: false } }], "No quotes yet.")}>
+            No
+          </Chip>
+        </div>
+        <NotSure busy={busy} onClick={() => skip(["existing_quotes"])} />
+      </div>
+    );
+  }
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <div className="stack">
+      <p className="venue-meta">Only Mia and the MastiPop team see these. Pros never do.</p>
+      {rows.map((r, i) => (
+        <fieldset key={i} className="quote-row">
+          <legend>Quote {i + 1}</legend>
+          <label htmlFor={`q-area-${i}`}>For</label>
+          <select id={`q-area-${i}`} value={r.area} onChange={(e) => set(i, { area: e.target.value })}>
+            {areas.map((a) => (
+              <option key={a} value={a}>
+                {CATEGORY_LABELS[a]}
+              </option>
+            ))}
+          </select>
+          <label htmlFor={`q-amt-${i}`}>
+            Amount <span className="opt">in dollars, optional</span>
+          </label>
+          <input id={`q-amt-${i}`} inputMode="numeric" value={r.dollars} onChange={(e) => set(i, { dollars: e.target.value.replace(/\D/g, "").slice(0, 6) })} />
+          <label htmlFor={`q-inc-${i}`}>
+            What it includes <span className="opt">optional</span>
+          </label>
+          <input id={`q-inc-${i}`} maxLength={300} value={r.includes} onChange={(e) => set(i, { includes: e.target.value })} />
+        </fieldset>
+      ))}
+      {rows.length < 6 && (
+        <button type="button" className="linkish" onClick={() => setRows([...rows, { area: areas[0], dollars: "", includes: "" }])}>
+          Add another quote
+        </button>
+      )}
+      <button
+        className="primary"
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          const quotes = rows.map((r) => ({ area: r.area, ...(Number(r.dollars) > 0 ? { cents: Number(r.dollars) * 100 } : {}), ...(r.includes.trim() ? { includes: r.includes.trim() } : {}) }));
+          save(
+            [{ field: "existing_quotes", value: { has: true, quotes } }],
+            rows.map((r) => `${CATEGORY_LABELS[r.area]}${Number(r.dollars) > 0 ? ` $${Number(r.dollars).toLocaleString("en-US")}` : ""}${r.includes.trim() ? ` (${r.includes.trim()})` : ""}`).join("; ") + ".",
+          );
         }}
       >
         Continue
@@ -823,31 +1038,138 @@ function Glam({ busy, save, skip, baby }: Pick<WidgetProps, "busy" | "save" | "s
   );
 }
 
-function Budget({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
+/** Flow 10 step 7: firm or flexible first. A number is needed only when it's firm. */
+function Budget({ firmAlready, busy, save, skip }: { firmAlready: boolean } & Pick<WidgetProps, "busy" | "save" | "skip">) {
   const [dollars, setDollars] = useState("");
-  const [firm, setFirm] = useState<boolean | undefined>();
+  const [firm, setFirm] = useState<boolean | undefined>(firmAlready ? true : undefined);
   const cents = Math.round(Number(dollars) * 100);
+  const amount = `$${Number(dollars).toLocaleString("en-US")}`;
   return (
     <div className="stack">
-      <label htmlFor="budget">
-        Rough budget <span className="opt">in dollars, not counting venue and food</span>
-      </label>
-      <input id="budget" inputMode="numeric" value={dollars} onChange={(e) => setDollars(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+      <div className="chips">
+        <Chip pressed={firm === true} onClick={() => setFirm(true)}>
+          I have a firm number
+        </Chip>
+        <Chip pressed={firm === false} onClick={() => setFirm(false)}>
+          I&apos;m flexible
+        </Chip>
+      </div>
+      {firm !== undefined && (
+        <>
+          <label htmlFor="budget">
+            {firm ? "What's the number?" : "A rough number helps, but no pressure"} <span className="opt">{firm ? "in dollars, not counting venue and food" : "optional, in dollars"}</span>
+          </label>
+          <input id="budget" inputMode="numeric" value={dollars} onChange={(e) => setDollars(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <button
+            className="primary"
+            type="button"
+            disabled={busy || (firm && !cents)}
+            onClick={() =>
+              firm
+                ? save([{ field: "budget_firm", value: true }, { field: "budget_cents", value: cents }], `Up to ${amount}, and that's firm.`)
+                : save(
+                    cents ? [{ field: "budget_firm", value: false }, { field: "budget_cents", value: cents }] : [{ field: "budget_firm", value: false }],
+                    cents ? `Around ${amount}, and I'm flexible.` : "I'm flexible.",
+                  )
+            }
+          >
+            Continue
+          </button>
+        </>
+      )}
+      <NotSure busy={busy} onClick={() => skip(["budget_firm", "budget_cents"])} />
+    </div>
+  );
+}
+
+const PRIORITY_LABELS: [string, string][] = [
+  ["price", "Best price"],
+  ["quality", "Top quality"],
+  ["likeness", "Looking like my pictures"],
+  ["wow", "A wow moment"],
+];
+
+/** Flow 10 step 7b: what matters most, and an optional second. */
+function TopPriority({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
+  const [first, setFirst] = useState<string | undefined>();
+  const [second, setSecond] = useState<string | undefined>();
+  return (
+    <div className="stack">
       <fieldset>
-        <legend>Is that firm?</legend>
+        <legend>Most important</legend>
         <div className="chips">
-          <Chip pressed={firm === true} onClick={() => setFirm(true)}>
-            Firm
-          </Chip>
-          <Chip pressed={firm === false} onClick={() => setFirm(false)}>
-            Flexible if it&apos;s worth it
-          </Chip>
+          {PRIORITY_LABELS.map(([v, l]) => (
+            <Chip
+              key={v}
+              pressed={first === v}
+              onClick={() => {
+                setFirst(v);
+                if (second === v) setSecond(undefined);
+              }}
+            >
+              {l}
+            </Chip>
+          ))}
         </div>
       </fieldset>
-      <button className="primary" type="button" disabled={busy || !cents || firm === undefined} onClick={() => save([{ field: "budget_cents", value: cents }, { field: "budget_firm", value: firm }], `Up to $${Number(dollars).toLocaleString("en-US")}, ${firm ? "firm" : "flexible"}.`)}>
+      {first && (
+        <fieldset>
+          <legend>
+            And next? <span className="opt">optional</span>
+          </legend>
+          <div className="chips">
+            {PRIORITY_LABELS.filter(([v]) => v !== first).map(([v, l]) => (
+              <Chip key={v} pressed={second === v} onClick={() => setSecond(second === v ? undefined : v)}>
+                {l}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <button
+        className="primary"
+        type="button"
+        disabled={busy || !first}
+        onClick={() => save([{ field: "top_priority", value: { first, ...(second ? { second } : {}) } }], `${labelOf(PRIORITY_LABELS, first!)} matters most${second ? `, then ${labelOf(PRIORITY_LABELS, second).toLowerCase()}` : ""}.`)}
+      >
         Continue
       </button>
-      <NotSure busy={busy} onClick={() => skip(["budget_cents", "budget_firm"])} />
+      <NotSure busy={busy} onClick={() => skip(["top_priority"])} />
+    </div>
+  );
+}
+
+/** Flow 10 step 12b: a text when the package is ready. */
+function TextMe({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
+  const [country, setCountry] = useState("+1");
+  const [phone, setPhone] = useState("");
+  const intl = intlNumber(country, phone);
+  const badPhone = phone.trim() !== "" && !intl;
+  return (
+    <div className="stack">
+      <label htmlFor="text-me-phone">Your mobile</label>
+      <div className="row">
+        <select aria-label="Country code" value={country} onChange={(e) => setCountry(e.target.value)}>
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <input id="text-me-phone" type="tel" autoComplete="tel" aria-invalid={badPhone} value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </div>
+      {badPhone && (
+        <p className="venue-meta" role="alert">
+          That number looks too short or too long. Please check it.
+        </p>
+      )}
+      <p className="venue-meta">Only about your party. Reply STOP any time.</p>
+      <button className="primary" type="button" disabled={busy || !intl} onClick={() => save([{ field: "text_me", value: { wanted: true, phone: intl } }], "Please text me when it's ready.")}>
+        Text me
+      </button>
+      <button type="button" className="linkish" disabled={busy} onClick={() => save([{ field: "text_me", value: { wanted: false } }], "Email is fine.")}>
+        Email is fine
+      </button>
     </div>
   );
 }
@@ -972,27 +1294,45 @@ const SUMMARY_FIELDS: [string, string][] = [
   ["theme", "Theme"],
   ["ideas", "Your ideas"],
   ["loves", "Loves"],
-  ["priorities", "Priorities"],
+  ["priorities", "What we'll take care of"],
+  ["inspiration_decor", "Decor pictures"],
   ["cake", "Cake"],
+  ["inspiration_cake", "Cake pictures"],
   ["activities", "Activities, in order"],
   ["return_gifts", "Return gifts"],
   ["glam", "Makeup and hair"],
-  ["budget_cents", "Budget"],
+  ["existing_quotes", "Quotes you have"],
   ["budget_firm", "Budget is"],
+  ["budget_cents", "Budget"],
+  ["top_priority", "Matters most"],
   ["kids_ages", "Kids' ages"],
   ["what_kids_remember", "What they should remember"],
   ["details", "Details"],
   ["people", "Deciding with"],
+  ["text_me", "Text when ready"],
 ];
 
 function show(field: string, v: unknown): string {
   if (v === undefined) return "Not sure yet";
-  if (field === "budget_cents") return `Up to $${(Number(v) / 100).toLocaleString("en-US")}`;
+  if (field === "budget_cents") return `$${(Number(v) / 100).toLocaleString("en-US")}`;
   if (field === "budget_firm") return v ? "Firm" : "Flexible";
   if (field === "priorities")
-    return Object.entries(v as Record<string, { wish: string }>)
-      .map(([k, x]) => `${CATEGORY_LABELS[k]}: ${x.wish.replace(/_/g, " ").replace("dont", "don't")}`)
+    return Object.entries(v as Record<string, { wish: string; rating?: number }>)
+      .map(([k, x]) => `${CATEGORY_LABELS[k]}: ${x.wish === "sorted" ? "already sorted" : x.wish === "dont_want" ? "don't need" : x.rating ? `MastiPop, ${x.rating} of 5` : x.wish.replace(/_/g, " ").replace("dont", "don't")}`)
       .join(", ");
+  if (field === "inspiration_decor" || field === "inspiration_cake") {
+    const i = v as { photos: unknown[]; fidelity?: string };
+    return i.photos.length ? `${i.photos.length === 1 ? "1 picture" : `${i.photos.length} pictures`}, ${labelOf(FIDELITY, i.fidelity ?? "").toLowerCase()}` : "No pictures";
+  }
+  if (field === "existing_quotes") {
+    const q = v as { has: boolean; quotes?: { area: string; cents?: number }[] };
+    return q.has ? q.quotes!.map((x) => `${CATEGORY_LABELS[x.area]}${x.cents ? ` $${(x.cents / 100).toLocaleString("en-US")}` : ""}`).join(", ") : "None";
+  }
+  if (field === "top_priority") {
+    const t = v as { first: string; second?: string };
+    return [labelOf(PRIORITY_LABELS, t.first), t.second ? labelOf(PRIORITY_LABELS, t.second) : ""].filter(Boolean).join(", then ");
+  }
+  if (field === "text_me") return (v as { wanted: boolean; phone?: string }).wanted ? String((v as { phone: string }).phone) : "No, email is fine";
   if (field === "venue") return (v as { address: string }).address;
   if (field === "venue_pick") return (v as { name: string }).name;
   if (field === "child") {
@@ -1039,7 +1379,7 @@ function Summary({ view, busy, run }: { view: PlanView; busy: boolean; run: Run 
         ))}
       </dl>
       <button className="primary" type="button" disabled={busy} onClick={() => run(() => startGate())}>
-        Confirm and see my package
+        Looks right. Send it to Mia
       </button>
     </div>
   );
@@ -1094,7 +1434,7 @@ function Done({ reviewHours }: { reviewHours: number | null }) {
     <div className="done-card stack" role="status">
       <h2>{reviewHours ? "Your package is on its way" : "Your package is ready"}</h2>
       {reviewHours ? (
-        <p>Mia has picked your pros from real price lists, and our team is checking each one. We&apos;ll email your package within {reviewHours} hours.</p>
+        <p>Mia is sharing your pictures and wishes with our pros and checking what they can do and what it costs. We&apos;ll email your package within {reviewHours} hours.</p>
       ) : (
         <p>One package for your party, built from real price lists from our pros. You can change anything you like.</p>
       )}

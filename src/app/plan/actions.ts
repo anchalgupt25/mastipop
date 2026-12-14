@@ -8,7 +8,9 @@ import { FIELDS, type Brief, type Field } from "@/intake/fields";
 import { logFunnel } from "@/intake/funnel";
 import { answer, attachToHost, clearAnswer, completeIntake, getIntake, markEarlySave, startIntake, type IntakeState } from "@/intake/session";
 import type { Step } from "@/intake/steps";
+import { addInspiration, listInspiration, removeInspiration } from "@/intake/inspiration";
 import { suggestThemes } from "@/intake/themes";
+import { vendorMedia } from "@/server/vendor-onboarding";
 import type { FoundVenue } from "@/intake/venues";
 import { partyProgress, type Flag } from "@/package/progress";
 import { bookings } from "@/db/schema";
@@ -35,6 +37,8 @@ export interface PlanView {
   /** Local test builds only (never live): the code, shown on the page so testing doesn't need an inbox. */
   devCode?: string;
   error?: string;
+  /** Step 6e: the family's pictures already added for this area. */
+  photos: { id: string }[];
   /** The party's progress flags (bunting). */
   flags: Flag[];
   /** Founder reviews Mia's pick first (decisions 2026-12-10): the parent hears within this many hours. */
@@ -59,6 +63,7 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
   }
   let activities = extra.activities ?? [];
   if (!activities.length && state.step.id === "6c") activities = await activityCardsFor(db, state);
+  const photos = state.step.widget === "inspiration" && state.step.area ? (await listInspiration(db, state.bookingId, state.step.area)).map((p) => ({ id: p.id })) : [];
   const [bk] = await db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, state.bookingId));
   const flags = partyProgress(
     { started: Object.keys(b).length > 0, stepNumber: parseInt(state.step.id, 10) || 1, intakeCompleted: state.intakeCompleted, bookingState: bk?.state ?? "INTAKE" },
@@ -73,6 +78,7 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
     venues,
     themes,
     activities,
+    photos,
     gate: extra.gate ?? (state.intakeCompleted ? "done" : "none"),
     reviewHours: config.package_review.enabled ? config.package_review.host_promise_hours : null,
     ...extra,
@@ -208,7 +214,12 @@ async function afterSave(label: string): Promise<PlanView> {
   }
 
   if (state.step.id === "13") {
-    await recordMessage(db, state.sessionId, "mia", "Here's everything I have. Check it over, change anything, and I'll create a draft package you can customise further.");
+    await recordMessage(
+      db,
+      state.sessionId,
+      "mia",
+      "Here's everything I have. Check it over and change anything. Once you confirm, I'll share your pictures with our pros, check what they can do and what it costs, and come back with your package.",
+    );
     return view(state);
   }
 
@@ -328,4 +339,26 @@ async function finishGate(state: IntakeState): Promise<PlanView> {
       : "Thank you. Your package is ready, built from real price lists from our pros. Have a look, and change anything you like.",
   );
   return view(await getIntake(deps(), state.sessionId), { gate: "done" });
+}
+
+/** Step 6e: one picture per call (the phone shrinks it first). Only while the chat is open. */
+export async function addInspirationPhoto(area: string, form: FormData): Promise<{ ok: true; photos: { id: string }[] } | { ok: false; reason: string }> {
+  closedGuard();
+  if (area !== "decor" && area !== "cake") return { ok: false, reason: "Unknown area." };
+  const state = await current();
+  if (state.intakeCompleted) return { ok: false, reason: "Your details are already with Mia. Reply to her email to send more pictures." };
+  const file = form.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, reason: "Please choose a picture." };
+  const r = await addInspiration({ db: serverDb(), media: vendorMedia(), config }, state.bookingId, area, new Uint8Array(await file.arrayBuffer()));
+  if (!r.ok) return r;
+  await logFunnel(serverDb(), { sessionId: state.sessionId, bookingId: state.bookingId, event: "photo_upload", step: "6e", props: { area }, source: "server" });
+  return { ok: true, photos: (await listInspiration(serverDb(), state.bookingId, area)).map((p) => ({ id: p.id })) };
+}
+
+export async function removeInspirationPhoto(area: string, id: string): Promise<{ id: string }[]> {
+  closedGuard();
+  if ((area !== "decor" && area !== "cake") || !/^[0-9a-f-]{36}$/.test(String(id))) return [];
+  const state = await current();
+  if (!state.intakeCompleted) await removeInspiration(serverDb(), state.bookingId, id);
+  return (await listInspiration(serverDb(), state.bookingId, area)).map((p) => ({ id: p.id }));
 }

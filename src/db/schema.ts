@@ -621,3 +621,18 @@ export const packageDecisions = pgTable("package_decisions", {
   note: text("note"),
   context: jsonb("context").$type<Record<string, unknown>>().notNull().default({}),
 });
+
+/** Flow 10: the family's own decor and cake pictures from the chat. Pros quote on them. */
+export const inspirationPhotos = pgTable("inspiration_photos", {
+    id: id(),
+    createdAt: createdAt(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    area: text("area", { enum: ["decor", "cake"] }).notNull(),
+    source: text("source", { enum: ["uploaded", "picked"] }).notNull().default("uploaded"),
+    storagePath: text("storage_path").notNull(),
+    contentType: text("content_type").notNull(),
+    sha256: text("sha256").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+});
