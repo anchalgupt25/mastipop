@@ -128,7 +128,8 @@ test("the first screen is a warm welcome and one question, never a checklist", a
   await expect(intro).toContainText("Free to join");
   // The founding-pro offer closed on 2026-12-07; from 2026-12-14 every pro pays 20%.
   await expect(intro).not.toContainText("Founding pros");
-  await expect(intro).toContainText("by Zelle: 20% of your price within 24 hours of booking, 60% on party day");
+  await expect(intro).toContainText("MastiPop keeps 20% of your price, taken from your final payment.");
+  await expect(intro).toContainText("by Zelle: 20% of your price within 24 hours of booking, and the other 60% on party day");
   await expect(intro).toContainText("5 short steps, about 10 minutes");
   await expect(intro.getByRole("listitem").filter({ hasText: /^(About you|Your best work|Your prices|Where and when|Last details)$/ })).toHaveCount(5);
   await noSeriousA11y(page);
