@@ -30,17 +30,17 @@ describe("config/business-rules.json", () => {
     expect(config.planning_fee.enabled).toBe(false);
   });
 
-  it("has a flat 20% commission", () => {
-    expect(config.commission.vendor_pct).toBe(20);
+  it("has a flat 10% commission", () => {
+    expect(config.commission.vendor_pct).toBe(10);
   });
 
-  it("pays the pro 20% of their price within 24 h of booking and 60% on party day", () => {
-    expect(config.vendor_payouts).toMatchObject({ first_pct_of_price: 20, first_due_hours_after_booked: 24, final_pct_of_price: 60 });
+  it("pays the pro 20% of their price within 24 h of booking and 70% on party day", () => {
+    expect(config.vendor_payouts).toMatchObject({ first_pct_of_price: 20, first_due_hours_after_booked: 24, final_pct_of_price: 70 });
   });
 
   it("refuses payouts that don't add up to the price minus the commission", () => {
-    expect(() => withOverrides({ vendor_payouts: { final_pct_of_price: 80 } })).toThrow(/final_pct_of_price must equal 100 - commission.vendor_pct \(80\)/);
-    expect(() => withOverrides({ commission: { vendor_pct: 10 } })).toThrow(/vendor_payouts/);
+    expect(() => withOverrides({ vendor_payouts: { final_pct_of_price: 80 } })).toThrow(/final_pct_of_price must equal 100 - commission.vendor_pct \(90\)/);
+    expect(() => withOverrides({ commission: { vendor_pct: 20 } })).toThrow(/vendor_payouts/);
   });
 
   it("can be overridden in tests without touching the file", () => {

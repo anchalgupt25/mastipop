@@ -14,9 +14,9 @@ Every number here is mirrored in `config/business-rules.json`. Code reads the co
 - **Switch:** `pricing.model` in config (`principal`). Margin above the pro's quote is only charged once the host-facing copy no longer carries the old promise (decisions 2026-12-14).
 
 ### 1.1 Commission (flat)
-- MastiPop takes a **flat 20% commission from the vendor's price** (from 2026-12-14; was 10%). There is no tier. It applies to every pro, including those who accepted the 10% terms (founder, 2026-12-14): they are told and see the new terms.
-- ~~Host's line price = the vendor's quote.~~ Superseded 2026-12-14 by the principal model (§1.0): the host's line price is set by §1.4 rules 16–18. **Vendor is offered = quote − 20%**, whatever the family pays.
-- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it. **Closed 2026-12-07:** every pro approved from then on pays the normal commission (20% from 2026-12-14); pros already approved as founding pros keep 0% until their date.
+- MastiPop takes a **flat 10% commission from the vendor's price**. There is no tier. (A move to 20% was decided and reversed the same day, 2026-12-14: at 20% pros would raise their prices and fewer would sign up while MastiPop is starting.)
+- ~~Host's line price = the vendor's quote.~~ Superseded 2026-12-14 by the principal model (§1.0): the host's line price is set by §1.4 rules 16–18. **Vendor is offered = quote − 10%**, whatever the family pays.
+- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it. **Closed 2026-12-07:** every pro approved from then on pays the normal commission (10%); pros already approved as founding pros keep 0% until their date.
 - ~~The promise to hosts: "You pay what pros charge. No MastiPop fees for you."~~ **Retired 2026-12-14** (principal model). It must be removed from the waitlist, the package screen, emails and Mia's words before any margin is charged. Replacement wording, used only where price comes up: **"One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout."**
 - **Quote guard (keeps our costs honest):** a vendor's MastiPop quote may not be above their recorded public price. If it is, the package is not used in any package until the vendor confirms or lowers the quote, or the founder overrides with a reason (`ops_flag: quote_above_public`).
 - Vendors see the commission in their agreement and in each offer, and are told MastiPop sets the price to the family. They never see what the family pays. Hosts never see a pro's name, details, rate, quote or the commission (§5).
@@ -68,7 +68,7 @@ When the fee is on, it is recalculated whenever add-ons change the total.
 15. **Photography add-on** (Dec 13): offered, switched off, on every package with an eligible photographer, unless the host chose Don't need.
 16. **Rough estimate before the pros are asked** (principal model, 2026-12-14, intake step 6h). For each photo-based area with pictures, code works out an estimate on the high side: the highest public price among eligible pros for the nearest size of that category (`pricing.estimate`), rounded up to $25. Mia says it as "A design like this usually costs about $X. Does that feel OK?" **Seems OK** → that's the area's **agreed price**. **Feels high** → Mia offers the category's middle price and a field for their own number; what they pick is the agreed price. Pros whose public price for that size is above the agreed price are not asked.
 17. **Line price (principal model).** For a quoted line: **host line price = the agreed price** (rule 16), as long as it is at least the pro's quote; never above it. With two decor sizes, the agreed price is for the size the estimate was given for (the fuller one), and the smaller size is priced at the same share of it as the pro's two quotes. For a line built from rate cards (no pictures): host line price = the pro's public price for that package (unchanged). Never below the pro's quote, so MastiPop never sells at a loss. Rounded up to the whole dollar.
-18. **Choosing among quotes (principal model).** Code ranks the answers by the family's top priority as in rule 14. Among quotes that do the same job for the family (same answer, same closeness, founder level within one step), it prefers the **lower quote**, which is the higher margin for MastiPop at the same price to the family. Example: pro A quotes $500, pro B $550, both "almost the same" and both Standard; the agreed price was $600 → A is picked, the family pays $600, A is offered $400 (20% commission), MastiPop keeps $200. A margin target (`pricing.target_margin_pct`) is a tie-break only; it never raises a price above the agreed price.
+18. **Choosing among quotes (principal model).** Code ranks the answers by the family's top priority as in rule 14. Among quotes that do the same job for the family (same answer, same closeness, founder level within one step), it prefers the **lower quote**, which is the higher margin for MastiPop at the same price to the family. Example: pro A quotes $500, pro B $550, both "almost the same" and both Standard; the agreed price was $600 → A is picked, the family pays $600, A is offered $450 (10% commission), MastiPop keeps $150. A margin target (`pricing.target_margin_pct`) is a tie-break only; it never raises a price above the agreed price.
 
 ### 1.5 Budget options (intake step 7)
 After priorities, code works out **3–4 budget options** for exactly what the host picked (for example: essentials, the full wish list, the full wish list with upgrades), each a range from eligible vendors' real price sheets. Mia says: *"For a party with everything you picked, packages usually come to $X–$Y."* Once at least **10 completed parties** exist, the basis switches to real host totals for similar parties, and only then may Mia say "families who planned a party like this spent…". Per-gift return-gift ranges (3 options) are worked out the same way.
@@ -82,9 +82,9 @@ After priorities, code works out **3–4 budget options** for exactly what the h
 ### 1.7 Worked examples (use as test cases)
 | # | Input | Expected |
 |---|---|---|
-| P1 | One vendor, quote $1,000 | vendor offer $800; host line $1,000; fee $0 (off); host total $1,000; MastiPop earns $200 |
-| P2 | Activity only, quote $300 | vendor $240; host line $300; fee $0; host total $300; earns $60 |
-| P3 | Quote $299.50 | host line $300 (ceil dollar); vendor $239.60 |
+| P1 | One vendor, quote $1,000 | vendor offer $900; host line $1,000; fee $0 (off); host total $1,000; MastiPop earns $100 |
+| P2 | Activity only, quote $300 | vendor $270; host line $300; fee $0; host total $300; earns $30 |
+| P3 | Quote $299.50 | host line $300 (ceil dollar); vendor $269.55 |
 | P4 | Quote $400, recorded public price $350 | package not eligible; `quote_above_public` flag |
 | P5 | Fee bands with fee **on** | total $499.99 → $50; $500.00 → $75; $999.99 → $75; $1,000.00 → $100 |
 | P6 | Tiered $525 / 15 kids / +$15, 18 kids | $570 |
@@ -122,18 +122,18 @@ Vendors keep any payout already sent to them when a party is cancelled.
 | M6 | Cancel on party day | refund $0; $300 still owed |
 
 ## 3. Vendor payouts
-Payouts are stated as a percent of the **pro's own price** (their quote), not of what they receive (founder, 2026-12-14). Together they are everything the pro receives: price − 20% commission = 80%.
+Payouts are stated as a percent of the **pro's own price** (their quote), not of what they receive (founder, 2026-12-14). Together they are everything the pro receives: price − 10% commission = 90%.
 - **20% of the price within 24 hours of the booking being confirmed** (after the host's free-cancel window).
-- **60% of the price on party day** (the rest of what the pro receives, so the cents always add up), after the vendor marks the job done **and** sends the setup photo, **and** the host's party-day payment is recorded. The founder can override the last condition with a reason.
+- **70% of the price on party day** (the rest of what the pro receives, so the cents always add up), after the vendor marks the job done **and** sends the setup photo, **and** the host's party-day payment is recorded. The founder can override the last condition with a reason.
 - A founding pro still in their 0% period gets 20% of the price first and the rest (80%) on party day.
 - If the party is cancelled, the vendor keeps the first payment if already paid. Nothing more is owed.
 - Config: `vendor_payouts.first_pct_of_price`, `final_pct_of_price`; the config check refuses values where first + final ≠ 100 − `commission.vendor_pct`. Code: `vendorPayouts()` in `src/money`.
 
 | # | Input | Expected |
 |---|---|---|
-| V1 | Quote $1,000 | pro receives $800: $200 within 24 h, $600 on party day |
-| V2 | Quote $299.50 | receives $239.60: $59.90, then $179.70 |
-| V3 | Quote $333.33 | receives $266.66: $66.67, then $199.99 (party day is the remainder) |
+| V1 | Quote $1,000 | pro receives $900: $200 within 24 h, $700 on party day |
+| V2 | Quote $299.50 | receives $269.55: $59.90, then $209.65 |
+| V3 | Quote $333.33 | receives $300.00: $66.67, then $233.33 (party day is the remainder) |
 | V4 | Founding pro at 0%, quote $300 | receives $300: $60, then $240 |
 - Alpha: Zelle by hand. The ledger shows due items; the founder taps Mark paid, which sends `payout_sent`.
 
