@@ -66,6 +66,10 @@ export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
   if (p.categories.some((c) => categoryOf(c).category === "cake")) {
     if (p.bakerPermit === "none" || !p.bakerPermit) flag("Baker with no permit: no cake jobs until one is added");
     else docNotes.push(`Baker permit: ${p.bakerPermit} (photo on file)`);
+    const d = p.categoryAnswers.cake_delivery;
+    const usd = (c: number | undefined) => `$${((c ?? 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+    if (d?.delivers_to_venue) docNotes.push(`Delivers cake to the venue: ${usd(d.same_city_fee_cents)} in ${p.city ?? "their city"}, ${usd(d.bay_area_fee_cents)} elsewhere in the Bay Area`);
+    else if (d?.delivers_to_venue === false) docNotes.push("Cake pickup only, no delivery");
   }
   if (doesWork(p, "activities", "face_painting")) {
     if (p.categoryAnswers.cosmetic_grade) docNotes.push("Cosmetic-grade paints");

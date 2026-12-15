@@ -3,7 +3,7 @@
 import type { Config } from "@/config";
 import { activitiesToAge, agesNudge, nextActivityForAges } from "./activity-ages";
 import { categoryLabel, categoryOf, doesWork, isStudioArea, SPECIALTIES } from "./categories";
-import { permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
+import { cakeDeliveryDone, permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
@@ -49,6 +49,8 @@ export interface VendorStep {
   variant?: string;
   /** The flow 05 sample question; Mia rephrases it. */
   question: string;
+  /** Amounts the widget suggests, in cents (from config), e.g. cake delivery fees. */
+  suggestCents?: Record<string, number>;
 }
 
 const isBaker = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "cake");
@@ -327,6 +329,19 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
               : "Please add a photo of your permit.",
         }
       : { id: "8a", widget: "permit", fields: ["baker_permit"], question: "Which baking permit do you have? It helps me send you the right cake requests." };
+  }
+  if (isBaker(p) && !cakeDeliveryDone(p)) {
+    const usd = (c: number) => `$${c / 100}`;
+    const same = cfg.cake.delivery_recommended_same_city_cents;
+    const bay = cfg.cake.delivery_recommended_bay_area_cents;
+    return {
+      id: "8b",
+      widget: "category_ask",
+      variant: "cake_delivery",
+      fields: [],
+      question: `Can you deliver cakes to the party venue? MastiPop prefers it, so the family doesn't have to pick up. If you can, we recommend ${usd(same)} in ${p.city ?? "your own city"} and ${usd(bay)} to other Bay Area cities.`,
+      suggestCents: { same_city: same, bay_area: bay },
+    };
   }
   const ca = p.categoryAnswers;
   if (p.categories.includes("return_gifts") && !returnGiftDone(p)) {
