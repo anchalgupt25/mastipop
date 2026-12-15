@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { approvePackageForHost, bookingReview, changeBookingPro, okQuote } from "@/app/ops/actions";
+import { approvePackageForHost, bookingReview, changeBookingPro, okQuote, putQuoteInPackage } from "@/app/ops/actions";
 import { DECISION_REASONS as REASONS, LEVEL_LABEL, splitTag } from "@/ops/pro-tags";
 import type { ReviewArea, ReviewView } from "@/server/package-review";
 
@@ -82,7 +82,14 @@ export function OpsBookingReview() {
         </p>
       )}
       <FamilyAsks b={b} />
-      {view.quotes.length > 0 && <Quotes view={view} busy={pending} onOk={(id) => act(() => okQuote(id))} />}
+      {view.quotes.length > 0 && (
+        <Quotes
+          view={view}
+          busy={pending}
+          onOk={(id) => act(() => okQuote(id))}
+          onUse={(requestId, photoId) => act(() => putQuoteInPackage({ bookingId: view.id, requestId, photoId, version: view.snapshotVersion }))}
+        />
+      )}
       <section className="plan-widget stack" aria-labelledby="pros-title">
         <div className="ops-bar">
           <h2 id="pros-title" className="ops-title">
@@ -316,7 +323,8 @@ const ANSWER_WORDS: Record<string, string> = { as_is: "Can make it as it is", wi
 const CLOSE_WORDS: Record<string, string> = { same: "almost the same (95%+)", close: "close, a few changes", different: "a different look" };
 
 /** Flow 10: every pro asked to quote on the family's pictures, side by side per area. */
-function Quotes({ view, busy, onOk }: { view: ReviewView; busy: boolean; onOk: (requestId: string) => void }) {
+function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; onOk: (requestId: string) => void; onUse: (requestId: string, photoId: string) => void }) {
+  const canUse = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"].includes(view.state);
   const pic = (area: string, id: string) => {
     const list = view.brief[`inspiration_${area as "decor" | "cake"}`]?.photos ?? [];
     return list.findIndex((p) => p.id === id) + 1;
@@ -344,6 +352,27 @@ function Quotes({ view, busy, onOk }: { view: ReviewView; busy: boolean; onOk: (
                   {i.changes ? ` (${i.changes})` : ""}
                   {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
                   {[i.backdropCents && ` · backdrop only ${money(i.backdropCents)}`, i.fullCents && ` · with welcome board and arch ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
+                  {(() => {
+                    const pick = view.quotePicks[q.area];
+                    const inPkg = view.inPackage[q.area];
+                    const isPick = pick?.requestId === q.id && pick.photoId === i.photoId;
+                    const isIn = inPkg?.requestId === q.id && inPkg.photoId === i.photoId;
+                    const usable = q.state === "ANSWERED" && i.answer !== "not_this" && (!q.needsFounderOk || !!q.founderOkText);
+                    return (
+                      <>
+                        {isPick && <p className="fine"><strong>Mia&apos;s pick:</strong> {pick.reason.toLowerCase()}.</p>}
+                        {isIn ? (
+                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "with welcome board and arch" : "backdrop only"} picked by the parent` : ""}.</p>
+                        ) : (
+                          canUse && usable && (
+                            <button type="button" className="chip" disabled={busy} onClick={() => onUse(q.id, i.photoId)}>
+                              Use this in the package
+                            </button>
+                          )
+                        )}
+                      </>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

@@ -20,6 +20,7 @@ import { transition } from "@/state/transition";
 import { addDaytimeMinutes, friendlyDate, friendlyLocal, localDate, type Clock } from "@/time";
 import { loadProfile } from "@/vendor/load";
 import { bookingRef, opsAlertEmails } from "./package-review";
+import { applyQuotePick } from "./quote-pick";
 
 export interface QuoteDeps {
   db: Database;
@@ -226,6 +227,9 @@ export async function submitQuote(deps: QuoteDeps, vendorId: string, input: { re
   } catch {
     return { ok: false, reason: "This request changed while you were answering. Please reload and try again." };
   }
+  // Flow 10 part 3: while the founder reviews, the package takes code's pick among the quotes so far.
+  const [rq] = await deps.db.select({ bookingId: quoteRequests.bookingId }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
+  await applyQuotePick(deps, rq.bookingId, view.area);
   if (checked.needsFounderOk) {
     const [r] = await deps.db.select({ bookingId: quoteRequests.bookingId }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
     const ref = bookingRef(deps.config, r.bookingId);

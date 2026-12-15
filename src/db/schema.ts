@@ -517,6 +517,8 @@ export const packageSnapshots = pgTable("package_snapshots", {
   lines: jsonb("lines").$type<unknown[]>().notNull(),
   alternatives: jsonb("alternatives").$type<Record<string, unknown>>().notNull().default({}),
   leftOut: jsonb("left_out").$type<unknown[]>().notNull().default([]),
+  /** Flow 10: add-ons offered switched off (photography). */
+  addOns: jsonb("add_ons").$type<unknown[]>().notNull().default([]),
   totalCents: integer("total_cents").notNull(),
   collectedByMastipopCents: integer("collected_by_mastipop_cents").notNull(),
   paidDirectCents: integer("paid_direct_cents").notNull().default(0),
