@@ -260,5 +260,13 @@
     "rsvp_by_default_days_before": 10,
     "max_people_per_reply": 20,
     "max_replies_per_invite": 300
+  },
+  "quotes": {
+    "enabled": true,
+    "pros_per_category": 3,
+    "reply_daytime_minutes": 720,
+    "reminder_daytime_minutes": 360,
+    "max_price_cents": 2000000,
+    "_note": "Flow 10 (decisions 2026-12-14): when the family adds decor or cake pictures, up to pros_per_category eligible pros quote on them before the package. They reply within reply_daytime_minutes (12 daytime hours, 08:00-21:00 Pacific), with a reminder at reminder_daytime_minutes. No answer: the next eligible pro is asked while the parent's promise allows. A price above the pro's highest public price in that category waits for the founder's OK. max_price_cents is a sanity cap on any one price."
   }
 }

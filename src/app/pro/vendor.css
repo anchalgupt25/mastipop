@@ -99,3 +99,17 @@
 .profile-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .profile-dl dt { font-weight: 600; }
 .profile-page { overflow-wrap: anywhere; }
+
+/* Flow 10: a quote request on the family's pictures */
+.quote-page { max-width: 560px; margin: 0 auto; padding: 16px; }
+.quote-title { font-size: 24px; font-weight: 700; margin: 0; }
+.quote-facts { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.quote-fidelity { font-weight: 600; }
+.quote-pics { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.quote-pic { border: 1px solid var(--line-strong); border-radius: 16px; padding: 12px; background: var(--surface); }
+.quote-pic img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #f3eee8; }
+.quote-pic textarea { font: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--line-strong); }
+.quote-price .row { display: flex; align-items: center; gap: 8px; }
+.quote-price { display: grid; gap: 6px; }
+.quote-price .opt { display: block; font-size: 14px; color: var(--ink-muted); }
+.quote-price input { font: inherit; min-height: 44px; max-width: 160px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; }

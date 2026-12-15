@@ -16,6 +16,7 @@ import { CATEGORIES, type Category } from "@/intake/fields";
 import { PRO_LEVELS, type ProLevel } from "@/package/build";
 import { approveForHost, changePro, reviewView, type ReviewView } from "@/server/package-review";
 import { sampleProsAllowed } from "@/server/package";
+import { okQuotePrice } from "@/server/quotes";
 import { cleanTags } from "@/ops/pro-tags";
 import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
@@ -473,6 +474,15 @@ export async function changeBookingPro(input: { bookingId: string; area: string;
 export async function approvePackageForHost(bookingId: string, version: number, note: string): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
   const r = await approveForHost(pkgReviewDeps(), { bookingId: String(bookingId).slice(0, 64), expectedVersion: Number(version), actor, note: String(note ?? "").slice(0, 500) });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** Flow 10: OK a pro's quote that's above their public prices (hard rule 11), logged. */
+export async function okQuote(requestId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const id = String(requestId ?? "").slice(0, 64);
+  const r = await okQuotePrice({ db: serverDb(), clock: systemClock }, { requestId: id, actor });
+  if (r.ok) await serverDb().insert(opsAudit).values({ actor, action: "quote_price_ok", entity: "quote_request", entityId: id, detail: {} });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 

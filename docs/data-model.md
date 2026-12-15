@@ -53,8 +53,8 @@ Postgres (Supabase). Money in integer cents. Timestamps `timestamptz` in UTC. Ev
 | `change_requests` | booking, job?, requested_by, text, state (open · vendor_asked · approved · declined), price_delta_cents? |
 | `invites` | booking (one each), slug (128-bit, rotatable), headline, message, from_line, colour (pink · marigold · mint · sky), theme_snapshot, start_time, end_time?, rsvp_by (≤ T−7), design_approved_at?, created_before_booking bool, version. (emailed_to[] comes with "Email it for me", not in the alpha) |
 | `rsvps` | invite, guest_name, response (yes · maybe · no), adults, kids (0–20 each), allergies (allergies or diet), note (for the family), source (link · host_entered), edit_token_hash (the guest's browser keeps the token), removed_at. (phone, reminder_opt_in and marketing_opt_in come with texting) |
-| `quote_requests` | (Dec 13, flow 10) booking, category, vendor, state (SENT · ANSWERED · DECLINED · EXPIRED), sent_at, reply_by, reminded_at?, free_that_day?, needs_founder_ok bool, version |
-| `quote_items` | quote_request, inspiration_photo?, size (backdrop · backdrop_plus · cake), answer (as_is · with_changes · not_this), changes {chips[], text}, closeness (same · close · different), price_cents? |
+| `quote_requests` | (Dec 13, flow 10; built Dec 14) booking, area (decor · cake), vendor, state (SENT · ANSWERED · DECLINED · EXPIRED · CANCELLED), sent_at, reply_by, reminded_at?, answered_at?, free_that_day?, needs_founder_ok bool, founder_ok_at?, founder_ok_by?, version. One per booking, area and pro. Moves: SENT→ANSWERED and SENT→DECLINED by the pro's tap; SENT→EXPIRED by the timer or founder; SENT/ANSWERED→CANCELLED by system or founder; all through `transition()` |
+| `quote_items` | One per picture: quote_request, inspiration_photo, answer (as_is · with_changes · not_this), changes? (text), closeness? (same · close · different), backdrop_cents?, full_cents? (backdrop + welcome board + small arch), cake_cents?. Written in the same transaction as SENT→ANSWERED |
 | `proof_photos` | job, storage_path, kind (setup · arrival), received_at |
 
 ### Money (alpha: recorded by hand)

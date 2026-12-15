@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { approvePackageForHost, bookingReview, changeBookingPro } from "@/app/ops/actions";
+import { approvePackageForHost, bookingReview, changeBookingPro, okQuote } from "@/app/ops/actions";
 import { DECISION_REASONS as REASONS, LEVEL_LABEL, splitTag } from "@/ops/pro-tags";
 import type { ReviewArea, ReviewView } from "@/server/package-review";
 
@@ -82,6 +82,7 @@ export function OpsBookingReview() {
         </p>
       )}
       <FamilyAsks b={b} />
+      {view.quotes.length > 0 && <Quotes view={view} busy={pending} onOk={(id) => act(() => okQuote(id))} />}
       <section className="plan-widget stack" aria-labelledby="pros-title">
         <div className="ops-bar">
           <h2 id="pros-title" className="ops-title">
@@ -306,6 +307,62 @@ function FamilyAsks({ b }: { b: ReviewView["brief"] }) {
         </p>
       )}
       {b.text_me?.wanted && <p className="fine">Wants a text when the package is ready.</p>}
+    </section>
+  );
+}
+
+const QUOTE_STATE: Record<string, string> = { SENT: "Waiting for their answer", ANSWERED: "Answered", DECLINED: "Passed", EXPIRED: "No answer in time", CANCELLED: "Cancelled" };
+const ANSWER_WORDS: Record<string, string> = { as_is: "Can make it as it is", with_changes: "Can make it with changes", not_this: "Can't make this one" };
+const CLOSE_WORDS: Record<string, string> = { same: "almost the same (95%+)", close: "close, a few changes", different: "a different look" };
+
+/** Flow 10: every pro asked to quote on the family's pictures, side by side per area. */
+function Quotes({ view, busy, onOk }: { view: ReviewView; busy: boolean; onOk: (requestId: string) => void }) {
+  const pic = (area: string, id: string) => {
+    const list = view.brief[`inspiration_${area as "decor" | "cake"}`]?.photos ?? [];
+    return list.findIndex((p) => p.id === id) + 1;
+  };
+  return (
+    <section className="plan-widget stack" aria-labelledby="quotes-title">
+      <h2 id="quotes-title" className="ops-title">
+        Quotes from pros
+      </h2>
+      {view.quotes.map((q) => (
+        <article key={q.id} className="ops-option stack" aria-label={`${AREA_WORDS[q.area]} quote from ${q.vendorName}`}>
+          <h3 className="ops-option-name">
+            {AREA_WORDS[q.area]} · {q.vendorName}
+            {q.level ? ` · ${LEVEL_LABEL[q.level as keyof typeof LEVEL_LABEL] ?? q.level}` : ""}
+          </h3>
+          <p className="fine">
+            {QUOTE_STATE[q.state] ?? q.state}
+            {q.state === "SENT" ? `, reply by ${q.replyByText}` : q.answeredText ? `, ${q.answeredText}` : ""}
+          </p>
+          {q.items.length > 0 && (
+            <ul className="fine">
+              {q.items.map((i) => (
+                <li key={i.photoId}>
+                  Picture {pic(q.area, i.photoId)}: {ANSWER_WORDS[i.answer]}
+                  {i.changes ? ` (${i.changes})` : ""}
+                  {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
+                  {[i.backdropCents && ` · backdrop only ${money(i.backdropCents)}`, i.fullCents && ` · with welcome board and arch ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.needsFounderOk &&
+            (q.founderOkText ? (
+              <p className="fine">Above their public prices. OK&apos;d {q.founderOkText}.</p>
+            ) : (
+              <div className="stack">
+                <p className="fine">
+                  <strong>Above this pro&apos;s public prices.</strong> The family won&apos;t see it until you OK it.
+                </p>
+                <button type="button" className="chip" disabled={busy} onClick={() => onOk(q.id)}>
+                  OK this price
+                </button>
+              </div>
+            ))}
+        </article>
+      ))}
     </section>
   );
 }
