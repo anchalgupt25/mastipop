@@ -9,6 +9,7 @@ import { getIntake, type IntakeState } from "@/intake/session";
 import { headcount, rsvpByRange, shareText, type Headcount } from "@/invites/rules";
 import { partyProgress, type Flag } from "@/package/progress";
 import { serverDb } from "@/server/db";
+import { addGuest, listGuests, markSent, removeGuest, type HostGuest } from "@/server/invite-guests";
 import { approveDesign, clock12, ensureInvite, hostRemoveReply, hostSaveReply, logShare, replies, rotateSlug, saveDesign, type GuestReply } from "@/server/invites";
 import { cityForZip } from "@/geo/zip-city";
 import { SITE_URL } from "@/site";
@@ -43,6 +44,8 @@ export type InviteHostView =
       shareText: string;
       count: Headcount;
       replies: GuestReply[];
+      /** Guests added by number, each with a personal link the host sends (decisions 2026-12-15). */
+      guests: HostGuest[];
       error?: string;
       saved?: string;
     };
@@ -99,6 +102,7 @@ export async function loadInvite(extra: { error?: string; saved?: string } = {})
     shareText: shareText(inv.headline, url),
     count,
     replies: list,
+    guests: await listGuests(db, state.bookingId),
     ...extra,
   };
 }
@@ -155,4 +159,26 @@ export async function removeReply(id: string): Promise<InviteHostView> {
   if (!state) return loadInvite();
   await hostRemoveReply(deps(), state.bookingId, id);
   return loadInvite({ saved: "Removed from your list." });
+}
+
+export async function addInviteGuest(input: { name: string; phone: string }): Promise<InviteHostView> {
+  const state = await bookedIntake();
+  if (!state) return loadInvite();
+  const r = await addGuest(deps(), state.bookingId, input);
+  return loadInvite(r.ok ? { saved: `${input.name.trim().split(/\s+/)[0]} added.` } : { error: r.reason });
+}
+
+export async function removeInviteGuest(id: string): Promise<InviteHostView> {
+  const state = await bookedIntake();
+  if (!state) return loadInvite();
+  await removeGuest(deps(), state.bookingId, id);
+  return loadInvite({ saved: "Removed from your list." });
+}
+
+/** The host tapped Send by a guest's name; their own WhatsApp or texts open with the message ready. */
+export async function guestSent(id: string, via: "whatsapp" | "text"): Promise<InviteHostView> {
+  const state = await bookedIntake();
+  if (!state) return loadInvite();
+  const r = await markSent(deps(), state.bookingId, id, via === "text" ? "text" : "whatsapp");
+  return loadInvite(r.ok ? {} : { error: r.reason });
 }

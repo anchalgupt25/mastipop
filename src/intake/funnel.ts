@@ -35,6 +35,7 @@ export const FUNNEL_EVENTS = [
   "invite_drafted",
   "invite_design_approved",
   "invite_shared",
+  "invite_guest_added",
   "guest_view",
   "rsvp",
   "planned_with_click",
