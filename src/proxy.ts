@@ -1,34 +1,44 @@
-// Links are case-sensitive, but people type and phones auto-capitalise them: "MastiPop.com/Pro" from WhatsApp
-// was a 404 (Dec 15, 2026). Any capitalisation of a section and its page name redirects to the lowercase page.
-// Tokens and ids further along (/pro/r/<token>, /plan/r/<token>, /ops/pros/<id>) are left exactly as typed.
+// Every link works whatever its capitals: people type links and phones auto-capitalise them ("MastiPop.com/Pro"
+// from WhatsApp was a 404, Dec 15, 2026). Page names redirect to lowercase; a full stop, comma, bracket or space
+// copied along with a link is dropped. Codes and ids inside links (tokens, slugs, ids) keep their case exactly.
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Top-level sections, and whether their second part is always a fixed page name (signin, profile, r, media...). */
-const SECTIONS: Record<string, boolean> = {
-  pro: true,
-  plan: true,
-  ops: true,
-  waitlist: true,
-  workshops: true,
-  workshop: true,
-  privacy: true,
-  pros: true,
-  vendor: true,
-  i: false,
-  p: false,
-};
+/** Pages with a code or id in them, one per dynamic folder in src/app (a unit test keeps this list in step).
+ *  ":" marks the part that keeps its case. */
+export const DYNAMIC_ROUTES: string[][] = [
+  ["i", ":"],
+  ["ops", "bookings", ":"],
+  ["ops", "export", ":"],
+  ["ops", "media", ":"],
+  ["ops", "pros", ":"],
+  ["ops", "review", ":"],
+  ["p", ":"],
+  ["plan", "media", ":"],
+  ["plan", "r", ":"],
+  ["pro", "media", ":"],
+  ["pro", "quote", ":"],
+  ["pro", "quote", ":", "photo", ":"],
+  ["pro", "r", ":"],
+];
 
-/** The lowercase path to send someone to, or null when the path is fine as it is. */
+/** The longest route whose fixed parts match these segments (any capitals). */
+function routeFor(segs: string[]): string[] | undefined {
+  let best: string[] | undefined;
+  for (const r of DYNAMIC_ROUTES) {
+    if (r.length > segs.length) continue;
+    if (r.every((part, i) => part === ":" || part === segs[i].toLowerCase()) && (!best || r.length > best.length)) best = r;
+  }
+  return best;
+}
+
+/** The path to send someone to, or null when the path is fine as it is. */
 export function lowercasePath(pathname: string): string | null {
-  // A full stop, comma, bracket or space copied along with the link ("mastipop.com/pro." in a message).
   const trimmed = pathname.replace(/(?:[.,;:!)'"]|%20|%22|%27)+$/i, "");
   if (trimmed === pathname && !/[A-Z]/.test(pathname)) return null;
-  const parts = trimmed.split("/");
-  const first = parts[1]?.toLowerCase() ?? "";
-  if (!(first in SECTIONS)) return null;
-  parts[1] = first;
-  if (SECTIONS[first] && parts[2]) parts[2] = parts[2].toLowerCase();
-  const next = parts.join("/");
+  const segs = trimmed.split("/").slice(1);
+  const route = routeFor(segs);
+  // Past a code, the rest of the link is theirs too (e.g. a file name after an id), except fixed parts the route names.
+  const next = "/" + segs.map((s, i) => (route ? (route[i] === ":" || i >= route.length ? s : s.toLowerCase()) : s.toLowerCase())).join("/");
   return next === pathname ? null : next;
 }
 
