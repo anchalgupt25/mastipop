@@ -39,7 +39,7 @@
 | 8 | P0 extras not yet captured: full legal name (private), email if only the phone was verified, "I'm 18+", and how they want job alerts: **WhatsApp** or **Text message** (choosing one is the opt-in; each alert links to MastiPop, where they see the job and accept with a tap) | a tick and a choice | vendors.contact_channel, job_alerts_ok_at |
 | 8z | "MastiPop pays you by Zelle. Is your Zelle the same as your mobile, (408) ••• 0142?" **Yes, same number** or **No, use another** (Zelle phone or email). No mobile on file: asks for the Zelle phone or email. Only the founder sees it (New pros → Contact) | tap, or phone/email | vendors.zelle |
 | 8a | Bakers only: "Which permit do you have?" CFO Class A · CFO Class B · Retail or commercial kitchen permit · None yet, then a photo of it. Class A: "In the pilot, clients pay you directly for cake, and you confirm in the app when it arrives." None: "I'll need a permit before I can send you cake jobs. I'll save your profile." | chips + photo | vendors.baker_permit, vendor_documents |
-| 9 | Terms in plain words (20% commission taken from your price; 20% of your price paid within 24 h of booking, 60% after your setup photo on party day; reply time; no direct deals), then **I agree** | tap | terms_accepted_at, terms_version |
+| 9 | Terms in plain words (10% commission taken from your final payment; 20% of your price paid within 24 h of booking, 70% after your setup photo on party day; reply time; no direct deals), then **I agree** | tap | terms_accepted_at, terms_version |
 | 10 | "How clients see you" preview, then **Submit for review** | tap | → PRE_VETTED → IN_REVIEW |
 | 11 | After founder approval: "You're live! I'll message you when a party fits. Tip: {one tip}." | — | APPROVED |
 

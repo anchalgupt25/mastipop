@@ -190,6 +190,6 @@ describe("round trip", () => {
     // 15 kids: $300 + 5 × $15 = $375; the pro receives $375 − 10%.
     expect(at("Vendor (auto)")).toBe("Petal Party Decor");
     expect(at("Price for example party ($)")).toBe("375");
-    expect(at("Vendor receives ($)")).toBe("300");
+    expect(at("Vendor receives ($)")).toBe("337.50");
   });
 });
