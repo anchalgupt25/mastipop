@@ -83,11 +83,20 @@ describe("saving ages for an activity", () => {
     expect(r.step).toMatchObject({ id: "1d", variant: "magic" });
   });
 
-  it("can change ages later, after sending for review and after approval", async () => {
-    for (const state of ["IN_REVIEW", "NEEDS_INFO", "APPROVED", "ACTIVE"]) {
+  it("can change ages later while the profile is being reviewed", async () => {
+    for (const state of ["IN_REVIEW", "NEEDS_INFO"]) {
       const id = await pro(state, ["slime"]);
       expect((await saveActivityAges(deps(), id, "slime", { safeMin: 5, bestMin: 6, bestMax: 10 })).ok).toBe(true);
       expect((await loadProfile(db, id)).activityAges.slime).toEqual({ safeMin: 5, bestMin: 6, bestMax: 10 });
+    }
+  });
+
+  it("once approved, ages change through My profile and wait for the founder (decisions 2026-12-14)", async () => {
+    for (const state of ["APPROVED", "ACTIVE"]) {
+      const id = await pro(state, ["slime"]);
+      const before = (await loadProfile(db, id)).activityAges.slime;
+      expect(await saveActivityAges(deps(), id, "slime", { safeMin: 5, bestMin: 6, bestMax: 10 })).toMatchObject({ ok: false, reason: expect.stringMatching(/My profile/) });
+      expect((await loadProfile(db, id)).activityAges.slime).toEqual(before);
     }
   });
 

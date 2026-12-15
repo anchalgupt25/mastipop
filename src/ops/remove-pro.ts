@@ -31,8 +31,7 @@ import {
   vendorReviewNotes,
   vendorServices,
   vendorSources,
-  vendors,
-} from "@/db/schema";
+  vendors, vendorProfileEdits } from "@/db/schema";
 import type { Clock } from "@/time";
 import type { MediaStore } from "@/vendor/media";
 
@@ -114,6 +113,7 @@ export async function removePro(deps: RemoveDeps, input: { vendorId: string; act
     await tx.delete(prevettingReports).where(eq(prevettingReports.vendorId, v.id));
 
     await tx.delete(vendorReviewNotes).where(eq(vendorReviewNotes.vendorId, v.id));
+    await tx.delete(vendorProfileEdits).where(eq(vendorProfileEdits.vendorId, v.id));
     await tx.delete(portfolioItems).where(eq(portfolioItems.vendorId, v.id));
     await tx.delete(vendorDocuments).where(eq(vendorDocuments.vendorId, v.id));
     await tx.delete(vendorSources).where(eq(vendorSources.vendorId, v.id));

@@ -5,7 +5,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "@/db";
 import { config } from "@/config";
-import { bookings, jobs, photoChecks, prevettingReports, transitions, vendorRequests, vendors } from "@/db/schema";
+import { bookings, jobs, photoChecks, prevettingReports, transitions, vendorProfileEdits, vendorRequests, vendors } from "@/db/schema";
 import { loadProfile } from "@/vendor/load";
 import { missingBeforeTerms } from "@/vendor/p0";
 import { checkTransition, type Actor, type MachineName, type TransitionContext } from "./machines";
@@ -30,6 +30,7 @@ const entities = {
   job: { table: jobs, state: jobs.state, version: jobs.version, id: jobs.id, machine: "job" },
   vendor_request: { table: vendorRequests, state: vendorRequests.state, version: vendorRequests.version, id: vendorRequests.id, machine: "vendor_request" },
   photo_check: { table: photoChecks, state: photoChecks.state, version: photoChecks.version, id: photoChecks.id, machine: "photo_check" },
+  profile_edit: { table: vendorProfileEdits, state: vendorProfileEdits.state, version: vendorProfileEdits.version, id: vendorProfileEdits.id, machine: "profile_edit" },
 } satisfies Record<string, { table: PgTable; state: PgColumn; version: PgColumn; id: PgColumn; machine: MachineName }>;
 
 export type Entity = keyof typeof entities;
