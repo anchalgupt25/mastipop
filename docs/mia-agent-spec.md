@@ -28,8 +28,12 @@ Mia is one agent with one persona, run in two roles. **Code (the orchestrator) d
 | `explain_photo_check` | `{photo_check_id}` | vendor comments, illustration or alternative | for the round trip in flow 07 |
 | `escalate_to_ops` | `{reason, summary}` | ticket | |
 | `save_inspiration` | `{category, media_id, note?}` | `{ok, count}` | Dec 13, flow 10: the family's own pictures, up to 6 per category |
+| `get_design_estimate` | `{category, size?}` | `{estimate_cents, middle_cents, size}` from code (business-rules §1.4 rule 16) | principal model, step 6h: the only numbers Mia may say about a design's price; never a pro's price |
+| `save_estimate_answer` | `{category, answer: ok \| high, agreed_cents?}` | `{ok, agreed_cents}` | "Feels high" takes the middle price or the family's own number |
 
 Dec 13 (flow 10): at the end of intake Mia shows **no** pros, prices or designs. She says she'll share the pictures with pros and come back within 48 hours. Her wording follows the founder's own host chats (`docs/mia-voice-examples.md`, to be added from the founder's screenshots).
+
+**Principal model (2026-12-14):** MastiPop sells the package and sets its price. Mia never says a pro's name, details or price, or how many pros were asked, and never says or implies the family pays the pros' own prices or that there are no fees or markup. Asked about it: "You pay one price to MastiPop for the whole party. We book and manage every pro for you, and nothing is added at checkout." In the vendor role she tells pros MastiPop sets the price to the family and they receive their price minus the commission, and never tells them the family's price.
 
 **Never:** quotes a price or fee not returned by a tool; says "families spent" or similar unless `basis = past_parties`; proposes a different theme or idea when the host has already said what they want, unless asked; asks two questions at once; promises a vendor, a date or availability; confirms a booking (the host's tap does); names a vendor or shares any vendor contact; gives medical or allergy advice beyond "I'll pass this to your baker"; talks about competitors.
 
@@ -45,7 +49,7 @@ Dec 13 (flow 10): at the end of intake Mia shows **no** pros, prices or designs.
 | `run_prevetting` | onboarding | — | report (pass · flag · fail + evidence) |
 | `get_job_brief` | offer | `{job_id}` | vendor view of the job |
 | `record_photo_check` | offer | `{photo_check_id, answer, chips[], text}` | new state |
-| `record_quote` | quote | `{quote_request_id, items[{photo_id, size, answer, changes?, closeness, price_cents?}], free_that_day}` | draft the pro confirms by tap (Dec 13, flow 10) |
+| `record_quote` | quote | `{quote_request_id, items[{photo_id, size, answer, changes?, closeness, price_cents?}], free_that_day}` | draft the pro confirms by tap (Dec 13, flow 10). Principal model: answer is same · similar · can't, and Mia asks for a reply within 2 hours |
 | `report_outcome` | offer | `{intent, confidence}` | the orchestrator decides |
 | `get_run_sheet` | fulfilment | `{job_id}` | run sheet |
 | `save_proof_photo` | fulfilment | `{job_id, media_id}` | ok |

@@ -13,7 +13,7 @@
 
 ## Offer screen
 - Date, time, area ("exact address after you confirm"), occasion, guests (kids and ages), what was booked.
-- Your rate card · MastiPop commission (20%) · **You receive** (from code), and "20% of your price within 24 hours of booking, 60% after your setup photo".
+- Your rate card · MastiPop commission (20%) · **You receive** (from code), with "MastiPop sets the price to the family" (principal model; the family's price is never shown), and "20% of your price within 24 hours of booking, 60% after your setup photo".
 - **What the host wants:** photos labelled *Picked from your work* or *Uploaded by host*, theme, colours, and the host's note word for word.
 - **Photo check card** (only when an uploaded photo exists): "The photo on the right was uploaded by the host. Can you make it?"
   - **Yes, as it is** → photo check CLEAR.

@@ -40,5 +40,6 @@ Host `Main` was updated on Nov 10 to match flows 02–04; its sample venues, pri
 | Host `Explore` | phone number and code to save a plan | email, flow 06 |
 | Host `Guest` | "Remind me" ticked by default; "one package in 24 hours" | unticked; package shown after intake, vendors confirmed within 24 h of hold |
 | Vendor `Main` | "MastiPop fee (7%)", "paid after the party" | 20% commission; 20% of the price within 24 h of booking, 60% after the setup photo |
+| Host `Main` | "You pay what vendors charge. No MastiPop fees for you." | Retired (principal model, 2026-12-14): "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout." |
 | Vendor `Main` | no baker permit question | flow 05 step 8a |
 | `waitlist.html` | emoji, food line, "Pay a small deposit", pink Mia, ZIP/event/when form | flow 01 |

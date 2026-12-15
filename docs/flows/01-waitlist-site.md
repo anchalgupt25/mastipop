@@ -30,7 +30,7 @@
 1. **Hero:** logo, one line on what MastiPop does, and two buttons: "I'm planning a party" · "I'm a party pro" (links to `#pro`; old `#vendor` links still open the same form).
    - Suggested line: "Kids' parties, planned for you. Tell Mia what you want; she builds one package from vetted local pros."
 2. **How it works**, 3 steps: Tell Mia about the party → See one package and price → MastiPop handles every pro.
-3. **Our promise**, one line under How it works: "You pay what pros charge. No MastiPop fees for you."
+3. **Our promise**, one line under How it works: ~~"You pay what pros charge. No MastiPop fees for you."~~ **(principal model, 2026-12-14)** "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout."
 4. **For MastiPop Pros**, one short block: "Fixed-price party jobs near you. No chasing leads, and you only take the jobs you want."
 5. **Founder note** (optional): a South Bay parent building this for families like hers. Builds trust.
 6. **Footer:** privacy, contact email, Instagram.
