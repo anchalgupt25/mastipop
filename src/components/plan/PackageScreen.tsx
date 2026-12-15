@@ -291,7 +291,9 @@ function Line({
           ))}
         </ul>
       )}
-      {line.sizes.length > 1 ? (
+      {line.sizes.length > 1 && line.size ? (
+        <DecorSize line={line} busy={busy} draft={draft} onSize={onSize} />
+      ) : line.sizes.length > 1 ? (
         <fieldset className="pkg-sizes">
           <legend>{line.size ? "Your size" : "Pick a size"}</legend>
           {line.sizes.map((z) => (
@@ -379,5 +381,46 @@ function AddOn({ addOn, busy, onAdd }: { addOn: HostAddOn; busy: boolean; onAdd:
         Add {addOn.label.toLowerCase()} · {money(addOn.priceCents)}
       </button>
     </section>
+  );
+}
+
+/**
+ * Flow 10 part 4 (founder, 2026-12-15): the full decor set comes picked. If the family hesitates, a quiet
+ * "Feels like a lot?" offers the backdrop and cake stand only, with exactly how much less (code's numbers).
+ */
+function DecorSize({ line, busy, draft, onSize }: { line: HostLine; busy: boolean; draft: boolean; onSize: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const full = line.sizes.find((z) => z.key === "full_cents");
+  const small = line.sizes.find((z) => z.key === "backdrop_cents");
+  const cur = line.sizes.find((z) => z.key === line.size)!;
+  const saving = full && small ? full.priceCents - small.priceCents : 0;
+  return (
+    <div className="pkg-decor-size stack">
+      <p className="pkg-size-current">
+        <span className="pkg-size-name">{cur.label}</span>
+        <span className="pkg-price">{money(cur.priceCents)}</span>
+      </p>
+      {line.travelCents > 0 && <p className="fine">Including {money(line.travelCents)} travel.</p>}
+      {draft && full && small && saving > 0 && line.size === "full_cents" && (
+        <>
+          <button type="button" className="linkish" aria-expanded={open} onClick={() => setOpen(!open)}>
+            Feels like a lot?
+          </button>
+          {open && (
+            <div className="pkg-simpler stack">
+              <p>You can keep it simpler with just the backdrop and cake stand, and skip the welcome board and arch. That&apos;s {money(saving)} less.</p>
+              <button type="button" className="secondary" disabled={busy} onClick={() => onSize("backdrop_cents")}>
+                Keep it simpler · {money(small.priceCents)}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {draft && full && small && line.size === "backdrop_cents" && (
+        <button type="button" className="linkish" disabled={busy} onClick={() => onSize("full_cents")}>
+          Add the welcome board and arch back · {money(saving)} more
+        </button>
+      )}
+    </div>
   );
 }

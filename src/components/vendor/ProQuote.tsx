@@ -102,7 +102,7 @@ export function ProQuote() {
                   <strong>{label(ANSWERS, a.answer)}</strong>
                   {a.changes ? `: ${a.changes}` : ""}
                 </p>
-                <p className="fine">{[a.backdropCents && `Backdrop only ${money(a.backdropCents)}`, a.fullCents && `With welcome board and arch ${money(a.fullCents)}`, a.cakeCents && money(a.cakeCents)].filter(Boolean).join(" · ")}</p>
+                <p className="fine">{[a.backdropCents && `Backdrop and cake stand ${money(a.backdropCents)}`, a.fullCents && `Full set ${money(a.fullCents)}`, a.cakeCents && money(a.cakeCents)].filter(Boolean).join(" · ")}</p>
               </li>
             ))}
           </ul>

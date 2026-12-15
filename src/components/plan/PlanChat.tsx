@@ -1119,7 +1119,7 @@ function Estimate({ area, estimate, busy, save }: { area: "decor" | "cake"; esti
     <div className="stack">
       <p className="estimate-figure">
         About <strong>{dollars(estimate.estimateCents)}</strong>
-        <span className="fine"> {area === "decor" ? "for the backdrop, a welcome board and a small arch" : "for a cake like this"}</span>
+        <span className="fine"> {area === "decor" ? "for the backdrop, a cake stand, a welcome board and a small arch" : "for a cake like this"}</span>
       </p>
       {!high ? (
         <div className="chips">

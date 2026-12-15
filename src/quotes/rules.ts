@@ -44,8 +44,8 @@ export const CLOSENESS_OF: Record<"as_is" | "with_changes", Closeness> = { as_is
 /** The sizes a pro prices: decor in two sizes (flow 10), cake in one. */
 export const SIZES: Record<QuoteArea, { key: "backdrop_cents" | "full_cents" | "cake_cents"; label: string }[]> = {
   decor: [
-    { key: "backdrop_cents", label: "Backdrop only" },
-    { key: "full_cents", label: "Backdrop + welcome board + small arch" },
+    { key: "backdrop_cents", label: "Backdrop and cake stand" },
+    { key: "full_cents", label: "Backdrop, cake stand, welcome board and small arch" },
   ],
   cake: [{ key: "cake_cents", label: "The cake" }],
 };

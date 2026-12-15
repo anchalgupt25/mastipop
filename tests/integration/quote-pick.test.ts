@@ -1,6 +1,6 @@
 // Flow 10 parts 3 and 4 on the database: pros' answers become the decor line by what matters most,
 // a price above public stays out until the founder OKs it, the founder can use another quote (and then
-// code leaves that line alone), and the family must pick a decor size before holding the date.
+// code leaves that line alone), and the full decor set comes picked; the family can keep it simpler.
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { createSenders, MemoryOutbox } from "@/adapters";
@@ -55,7 +55,7 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
   let proA = "";
   let proB = "";
 
-  it("the first answer becomes the decor line, as Mia's pick, with two sizes and neither picked", async () => {
+  it("the first answer becomes the decor line, as Mia's pick, with two sizes and the full set picked", async () => {
     proA = await pro("standard", 60000);
     proB = await pro("premium", 60000);
     const [bk] = await db.insert(bookings).values({ state: "PACKAGE_REVIEW", zip: "94061", partyDate: "2027-05-08", timeOfDay: "afternoon" }).returning({ id: bookings.id, version: bookings.version });
@@ -82,7 +82,7 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
     b = await ask(proB);
     expect(await submitQuote(deps, proA, { requestId: a.id, version: a.version, items: [{ photo_id: photo, answer: "with_changes", changes: "Pastel, not gold", closeness: "close", backdrop_cents: 30000, full_cents: 55000 }] })).toEqual({ ok: true });
     const line = await decorLine();
-    expect(line).toMatchObject({ vendorId: proA, size: null, hostLineCents: 30000, quote: { requestId: a.id, photoId: photo, closeness: "close" } });
+    expect(line).toMatchObject({ vendorId: proA, size: "full_cents", hostLineCents: 55000, quote: { requestId: a.id, photoId: photo, closeness: "close" } });
     expect(line!.sizes!.map((s) => [s.key, s.hostLineCents, s.ourPick])).toEqual([
       ["backdrop_cents", 30000, false],
       ["full_cents", 55000, true],
@@ -101,7 +101,7 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
     expect(await decorLine()).toMatchObject({ vendorId: proB, quote: { requestId: b.id, closeness: "same" }, includes: "Made as in your picture." });
     view = await reviewView(deps, bookingId);
     expect(view!.quotePicks.decor).toMatchObject({ requestId: b.id, reason: "The closest to their pictures" });
-    expect(view!.inPackage.decor).toEqual({ requestId: b.id, photoId: photo, size: null });
+    expect(view!.inPackage.decor).toEqual({ requestId: b.id, photoId: photo, size: "full_cents" });
   });
 
   it("the founder can use another quote; after that, code leaves the line alone", async () => {
@@ -113,16 +113,15 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
     expect((await decorLine())?.vendorId).toBe(proA);
   });
 
-  it("the family must pick a decor size before holding the date", async () => {
+  it("the full set is picked; the family can keep it simpler, then hold the date", async () => {
     const snap = await latestSnapshot(db, bookingId);
     expect(await approveForHost(deps, { bookingId, expectedVersion: snap!.version, actor: "ops@example.com" })).toEqual({ ok: true });
-    expect(await holdDate(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000" })).toEqual({ ok: false, reason: "Pick a size for your decor first." });
-    const stale = await pickSize(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000", area: "decor", size: "full_cents", expectedVersion: snap!.version - 1 });
+    const stale = await pickSize(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000", area: "decor", size: "backdrop_cents", expectedVersion: snap!.version - 1 });
     expect(stale.ok).toBe(false);
-    const r = await pickSize(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000", area: "decor", size: "full_cents", expectedVersion: snap!.version });
+    const r = await pickSize(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000", area: "decor", size: "backdrop_cents", expectedVersion: snap!.version });
     expect(r.ok).toBe(true);
-    expect(await decorLine()).toMatchObject({ size: "full_cents", hostLineCents: 55000 });
-    expect((await latestSnapshot(db, bookingId))!.totalCents).toBe(55000);
+    expect(await decorLine()).toMatchObject({ size: "backdrop_cents", hostLineCents: 30000 });
+    expect((await latestSnapshot(db, bookingId))!.totalCents).toBe(30000);
     // No photographer near Redwood City in this test, so there's no add-on to switch on.
     const t = await toggleAddOn(deps, { bookingId, sessionId: "00000000-0000-4000-8000-000000000000", area: "photography", on: true, expectedVersion: snap!.version + 1 });
     expect(t).toMatchObject({ ok: false, reason: "That isn't available any more." });

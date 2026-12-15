@@ -352,7 +352,7 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
                   Picture {pic(q.area, i.photoId)}: {ANSWER_WORDS[i.answer]}
                   {i.changes ? ` (${i.changes})` : ""}
                   {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
-                  {[i.backdropCents && ` · backdrop only ${money(i.backdropCents)}`, i.fullCents && ` · with welcome board and arch ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
+                  {[i.backdropCents && ` · backdrop and cake stand ${money(i.backdropCents)}`, i.fullCents && ` · full set ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
                   {(() => {
                     const pick = view.quotePicks[q.area];
                     const inPkg = view.inPackage[q.area];
@@ -363,7 +363,7 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
                       <>
                         {isPick && <p className="fine"><strong>Mia&apos;s pick:</strong> {pick.reason.toLowerCase()}.</p>}
                         {isIn ? (
-                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "with welcome board and arch" : "backdrop only"} picked by the parent` : ""}.</p>
+                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "the full set" : "backdrop and cake stand"} picked by the parent` : ""}.</p>
                         ) : (
                           canUse && usable && (
                             <button type="button" className="chip" disabled={busy} onClick={() => onUse(q.id, i.photoId)}>

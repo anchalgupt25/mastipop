@@ -224,7 +224,7 @@ function estimateStep(area: "decor" | "cake"): Step {
     area,
     question:
       area === "decor"
-        ? "Here's a rough idea of what decor like this usually costs, for the backdrop, a welcome board and a small arch. Does that feel OK?"
+        ? "Here's a rough idea of what decor like this usually costs, for the backdrop, a cake stand, a welcome board and a small arch. Does that feel OK?"
         : "Here's a rough idea of what a cake like this usually costs. Does that feel OK?",
   };
 }

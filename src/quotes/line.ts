@@ -50,7 +50,8 @@ export function quoteLine(q: AnsweredItem, offer: Offer, b: Brief, ctx: BuildCon
     sizes.push({ key: s.key as LineSize["key"], label: s.label, quoteCents: cents + fee, hostLineCents: priced.hostLineCents, vendorOfferCents: priced.vendorOfferCents, ourPick: s.key === "full_cents" });
   }
   if (!sizes.length) return null;
-  const first = [...sizes].sort((x, y) => x.hostLineCents - y.hostLineCents)[0];
+  // Two decor sizes: the full set comes picked (founder, 2026-12-15); the family can keep it simpler.
+  const first = sizes.find((s) => s.key === "full_cents") ?? sizes[0];
   const two = q.area === "decor" && sizes.length > 1;
   const why = [CLOSENESS_FOR_HOST[q.closeness]];
   if (mustHave) why.push(`You said ${q.area} is a must`);
@@ -64,7 +65,7 @@ export function quoteLine(q: AnsweredItem, offer: Offer, b: Brief, ctx: BuildCon
     vendorOfferCents: first.vendorOfferCents,
     why,
     quote: { requestId: q.requestId, photoId: q.photoId, answer: q.answer, closeness: q.closeness, changes: q.changes },
-    ...(q.area === "decor" ? { sizes, size: two ? null : first.key } : {}),
+    ...(q.area === "decor" ? { sizes, size: first.key } : {}),
   };
 }
 

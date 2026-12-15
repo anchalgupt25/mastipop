@@ -36,7 +36,7 @@ Rules for Mia in these steps:
 **What the pro sees** (app + WhatsApp alert, flow 06 deep link):
 - Date, time of day, city (no address), occasion, kids and ages, theme, colours.
 - The host's pictures with the host's notes word for word, and the host's design choice as plain words ("They'd like it just like the picture" · "Close is fine" · "Open to your ideas").
-- For **decor**, two sizes to quote: **Backdrop only** and **Backdrop + welcome board + small arch**. For **cake**: the size from the headcount, flavour and diet needs.
+- For **decor**, two sizes to quote: **Backdrop and cake stand** and **Backdrop, cake stand, welcome board and small arch** (the full set). For **cake**: the size from the headcount, flavour and diet needs.
 - Never: the host's budget, existing quotes, name or contact.
 
 **What the pro answers, per picture** (by tap, with text where asked). **(principal)** The ask is short, the three things the founder asks by hand:
@@ -68,9 +68,7 @@ The founder sees every quote side by side in the booking review (`/ops`, Dec 10 
 
 - **Package ready** message by email (built), by text once texting is live, and by WhatsApp later; the package link also shows a "Your package is ready" card when they come back to the site.
 - **(principal)** No pro's name, details or price anywhere; prices are MastiPop's. **Past work:** each picked line shows up to 6 of that pro's approved portfolio photos, with no name ("Past work by your decorator"), as promised at step 13.
-- **Decor** shows two choices side by side, with the pro's real photos and, where the pro mentioned changes, their words in plain language ("Our pro will use pastel balloons instead of the gold ones in your picture"):
-  - **Backdrop only** · $X
-  - **Backdrop + welcome board + small arch** · $Y, marked "Our pick" with one soft line: "The welcome board makes the first photo at the door." Nothing is preselected; no countdowns or pressure words.
+- **Decor** (founder, Dec 15): the **full set** (backdrop, cake stand, welcome board and small arch) comes picked, with the pro's words on any changes in plain language ("What our pro will change: pastel balloons instead of gold"). If the family hesitates, a quiet **Feels like a lot?** opens: "You can keep it simpler with just the backdrop and cake stand, and skip the welcome board and arch. That's $D less." with **Keep it simpler · $X**. $D is the difference between the pro's two prices, worked out by code, never a fixed number. Once simpler, **Add the welcome board and arch back · $D more**. A pro who priced one size shows just that size. No countdowns or pressure words.
 - **Cake** shows the baker's answer the same way.
 - **Photography** appears as an add-on on every package where a photographer is eligible, switched off, unless the host chose Don't need: "Your decor and setup will look beautiful. They deserve to be captured well." 
 - The design agreed in the quote is carried to the job offer after Hold my date, so the photo check (flow 07) starts as CLEAR (as is) or AGREED (with changes, since the host saw and picked it).
@@ -90,7 +88,7 @@ The founder sees every quote side by side in the booking review (`/ops`, Dec 10 
 - Given a quote above the pro's nearest public price, then it can't reach the host until the founder approves it.
 - Given answered quotes and a top priority, then code's pick follows Part 3 (table-driven tests, one row per priority).
 - Given design_fidelity = exact, then a "different look" quote is never Mia's pick.
-- Given a package with decor quotes for both sizes, then both are shown with their prices, the fuller one is marked "Our pick", and neither is preselected.
+- Given a package with decor quotes for both sizes, then the full set is picked and the date can be held; "Feels like a lot?" offers the backdrop and cake stand for exactly the difference between the two prices, and the family can add the rest back.
 - Given an eligible photographer and photography not marked Don't need, then a Photography add-on is shown switched off.
 - Given the founder approves the package, then the host gets the package-ready email (and a text if they opted in and texting is live).
 
