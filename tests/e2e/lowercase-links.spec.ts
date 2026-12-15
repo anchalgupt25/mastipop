@@ -7,6 +7,12 @@ test("a capitalised /Pro link opens the pro sign-up", async ({ page }) => {
   await expect(page.getByText("How MastiPop works for pros")).toBeVisible();
 });
 
+test("a link with a full stop after it still opens the page", async ({ request }) => {
+  const r = await request.get("/pro.", { maxRedirects: 0 });
+  expect(r.status()).toBe(308);
+  expect(r.headers().location).toMatch(/\/pro$/);
+});
+
 test("/Pro/Signin and a query string survive the redirect", async ({ request }) => {
   const r = await request.get("/Pro/Signin?from=wa", { maxRedirects: 0 });
   expect(r.status()).toBe(308);

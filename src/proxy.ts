@@ -20,8 +20,10 @@ const SECTIONS: Record<string, boolean> = {
 
 /** The lowercase path to send someone to, or null when the path is fine as it is. */
 export function lowercasePath(pathname: string): string | null {
-  if (!/[A-Z]/.test(pathname)) return null;
-  const parts = pathname.split("/");
+  // A full stop, comma, bracket or space copied along with the link ("mastipop.com/pro." in a message).
+  const trimmed = pathname.replace(/(?:[.,;:!)'"]|%20|%22|%27)+$/i, "");
+  if (trimmed === pathname && !/[A-Z]/.test(pathname)) return null;
+  const parts = trimmed.split("/");
   const first = parts[1]?.toLowerCase() ?? "";
   if (!(first in SECTIONS)) return null;
   parts[1] = first;

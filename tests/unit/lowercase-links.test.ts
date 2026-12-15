@@ -12,6 +12,11 @@ describe("capitalised links land on the page (MastiPop.com/Pro from WhatsApp was
     ["/Waitlist", "/waitlist"],
     ["/Workshops", "/workshops"],
     ["/Ops/Pros", "/ops/pros"],
+    ["/pro.", "/pro"],
+    ["/Pro.", "/pro"],
+    ["/pro%20", "/pro"],
+    ["/pro),", "/pro"],
+    ["/pro/signin.", "/pro/signin"],
   ])("%s → %s", (from, to) => {
     expect(lowercasePath(from)).toBe(to);
   });
