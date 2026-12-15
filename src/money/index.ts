@@ -62,6 +62,21 @@ export function hostTotal(lines: Line[]): number {
   return lines.reduce((sum, l) => sum + l.hostLineCents, 0);
 }
 
+// ---------- §3 vendor payouts ----------
+
+/**
+ * The pro's two Zelle payments for one job (business-rules.md §3): first_pct_of_price of their price
+ * within 24 h of booking, and the rest of what they receive on party day. The final payment is the
+ * remainder, so first + final always equals vendorOfferCents to the cent.
+ */
+export function vendorPayouts(
+  input: { quoteCents: number; vendorOfferCents: number },
+  cfg: Config,
+): { firstCents: number; finalCents: number } {
+  const firstCents = Math.min(pctOf(input.quoteCents, cfg.vendor_payouts.first_pct_of_price), input.vendorOfferCents);
+  return { firstCents, finalCents: input.vendorOfferCents - firstCents };
+}
+
 // ---------- §1.2 planning fee ----------
 
 export function planningFee(totalCents: number, cfg: Config): number {

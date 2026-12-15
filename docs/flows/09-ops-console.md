@@ -68,7 +68,7 @@ One row per intake: host name or "Anonymous", source, furthest stage, last activ
 - Every action writes an `approvals` or `transitions` row with the founder as actor.
 - An override can't skip the transition table unless "force" is ticked and a reason is given; both are logged.
 - Mark paid requires a reference (Zelle confirmation) and amount; the amount must equal the due amount, or note why.
-- An 80% payout can't be marked paid while it's waiting on the host's party-day payment, unless the founder overrides with a reason.
+- A party-day payout can't be marked paid while it's waiting on the host's party-day payment, unless the founder overrides with a reason.
 - A direct payment not confirmed by both sides within 24 h raises `direct_payment_unconfirmed`.
 - The approval screen loads in under 2 s with 50 pending items.
 - Nothing in `/ops` is reachable without the allow-list; the API checks it too.

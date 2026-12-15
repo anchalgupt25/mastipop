@@ -7,9 +7,9 @@ Every number here is mirrored in `config/business-rules.json`. Code reads the co
 ## 1. Pricing
 
 ### 1.1 Commission (flat)
-- MastiPop takes a **flat 10% commission from the vendor's price**. There is no tier.
-- **Host's line price = the vendor's quote** (rounded up to the whole dollar). **Vendor is offered = quote − 10%.**
-- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it. **Closed 2026-12-07:** every pro approved from then on pays 10%; pros already approved as founding pros keep 0% until their date.
+- MastiPop takes a **flat 20% commission from the vendor's price** (from 2026-12-14; was 10%). There is no tier. It applies to every pro, including those who accepted the 10% terms (founder, 2026-12-14): they are told and see the new terms.
+- **Host's line price = the vendor's quote** (rounded up to the whole dollar). **Vendor is offered = quote − 20%.**
+- **Founding pros (alpha offer, `founding_pros` in config):** the first **10** pros the founder approves pay **0%** on parties booked in their first **12 months** (until `vendors.founding_until`, a local date set at approval). The host's line is unchanged; the pro is offered the whole quote. In return we ask for honest feedback on sign-up and on their first jobs. Turning the offer off stops new founding pros; those who have it keep it. **Closed 2026-12-07:** every pro approved from then on pays the normal commission (20% from 2026-12-14); pros already approved as founding pros keep 0% until their date.
 - The promise to hosts, shown on the waitlist, the package screen and the Explore view, and said by Mia when asked: **"You pay what pros charge. No MastiPop fees for you."**
 - **Quote guard (keeps the promise true):** a vendor's MastiPop quote may not be above their recorded public price. If it is, the package is not used in any package until the vendor confirms or lowers the quote, or the founder overrides with a reason (`ops_flag: quote_above_public`).
 - Vendors see the commission in their agreement and in each offer. They never see the host's line price breakdown beyond their own job; hosts never see the vendor's rate or the commission.
@@ -72,9 +72,9 @@ After priorities, code works out **3–4 budget options** for exactly what the h
 ### 1.7 Worked examples (use as test cases)
 | # | Input | Expected |
 |---|---|---|
-| P1 | One vendor, quote $1,000 | vendor offer $900; host line $1,000; fee $0 (off); host total $1,000; MastiPop earns $100 |
-| P2 | Activity only, quote $300 | vendor $270; host line $300; fee $0; host total $300; earns $30 |
-| P3 | Quote $299.50 | host line $300 (ceil dollar); vendor $269.55 |
+| P1 | One vendor, quote $1,000 | vendor offer $800; host line $1,000; fee $0 (off); host total $1,000; MastiPop earns $200 |
+| P2 | Activity only, quote $300 | vendor $240; host line $300; fee $0; host total $300; earns $60 |
+| P3 | Quote $299.50 | host line $300 (ceil dollar); vendor $239.60 |
 | P4 | Quote $400, recorded public price $350 | package not eligible; `quote_above_public` flag |
 | P5 | Fee bands with fee **on** | total $499.99 → $50; $500.00 → $75; $999.99 → $75; $1,000.00 → $100 |
 | P6 | Tiered $525 / 15 kids / +$15, 18 kids | $570 |
@@ -112,9 +112,19 @@ Vendors keep any payout already sent to them when a party is cancelled.
 | M6 | Cancel on party day | refund $0; $300 still owed |
 
 ## 3. Vendor payouts
-- **20%** of the vendor's amount **24 hours after the booking is confirmed** (after the host's free-cancel window).
-- **80%** on party day, after the vendor marks the job done **and** sends the setup photo, **and** the host's party-day payment is recorded. The founder can override the last condition with a reason.
-- If the party is cancelled, the vendor keeps any 20% already paid. Nothing more is owed.
+Payouts are stated as a percent of the **pro's own price** (their quote), not of what they receive (founder, 2026-12-14). Together they are everything the pro receives: price − 20% commission = 80%.
+- **20% of the price within 24 hours of the booking being confirmed** (after the host's free-cancel window).
+- **60% of the price on party day** (the rest of what the pro receives, so the cents always add up), after the vendor marks the job done **and** sends the setup photo, **and** the host's party-day payment is recorded. The founder can override the last condition with a reason.
+- A founding pro still in their 0% period gets 20% of the price first and the rest (80%) on party day.
+- If the party is cancelled, the vendor keeps the first payment if already paid. Nothing more is owed.
+- Config: `vendor_payouts.first_pct_of_price`, `final_pct_of_price`; the config check refuses values where first + final ≠ 100 − `commission.vendor_pct`. Code: `vendorPayouts()` in `src/money`.
+
+| # | Input | Expected |
+|---|---|---|
+| V1 | Quote $1,000 | pro receives $800: $200 within 24 h, $600 on party day |
+| V2 | Quote $299.50 | receives $239.60: $59.90, then $179.70 |
+| V3 | Quote $333.33 | receives $266.66: $66.67, then $199.99 (party day is the remainder) |
+| V4 | Founding pro at 0%, quote $300 | receives $300: $60, then $240 |
 - Alpha: Zelle by hand. The ledger shows due items; the founder taps Mark paid, which sends `payout_sent`.
 
 ## 4. Timers and windows

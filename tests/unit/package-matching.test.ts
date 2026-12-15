@@ -26,7 +26,7 @@ function opt(id: string, cents: number, extra: Partial<PricedOption> = {}): Pric
     travelFeeCents: 0,
     quoteCents: cents,
     hostLineCents: cents,
-    vendorOfferCents: Math.round(cents * 0.9),
+    vendorOfferCents: Math.round(cents * 0.8),
     paidDirect: false,
     why: [],
     mustHave: true,

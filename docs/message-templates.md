@@ -10,7 +10,7 @@
 | `photo_check_update` | Hi {{name}}, the host replied about the design for {{date}}. Take a look and accept if it works for you. | View job |
 | `offer_closed` | No worries, I've offered the {{date}} job to another vendor. I'll send you the next one that fits. | — |
 | `hold_released` | Hi {{name}}, the family didn't book the {{date}} party, so your date is free again. Thanks for holding it. | — |
-| `booked` | Great news, {{name}}! The {{date}} job is booked. Address, timings and the agreed design are in the app. Your 20% ({{deposit_pay}}) will be sent on {{deposit_pay_date}}. | View job |
+| `booked` | Great news, {{name}}! The {{date}} job is booked. Address, timings and the agreed design are in the app. Your first payment ({{deposit_pay}}, 20% of your price) will be sent by {{deposit_pay_date}}. | View job |
 | `direct_payment_check` | Hi {{name}}, the family says they've sent {{amount}} by Zelle for the {{date}} cake. Please confirm once it arrives. | Received · Not yet |
 | `details_check` | Hi {{name}}, final details for {{date}}: {{kids}} kids, {{changes}}. | Got it · I have a question |
 | `reconfirm` | Hi {{name}}, all set for tomorrow, {{date}}? Arrive by {{arrive_by}}. | On track · There's a problem |

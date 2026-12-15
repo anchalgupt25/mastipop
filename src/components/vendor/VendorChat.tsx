@@ -61,6 +61,7 @@ const toInt = (s: string) => {
 export interface ProTerms {
   commissionPct: number;
   firstPayoutPct: number;
+  finalPayoutPct: number;
   firstPayoutHours: number;
   /** Founding-pro offer while it's on (config founding_pros). */
   founding: { limit: number; months: number; pct: number } | null;
@@ -951,7 +952,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <div>
             <strong>Get paid</strong>
             <p>
-              Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.
+              Paid by Zelle: {terms.firstPayoutPct}% of your price within {terms.firstPayoutHours} hours of booking, {terms.finalPayoutPct}% on party day.
             </p>
           </div>
         </li>
