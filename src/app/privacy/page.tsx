@@ -36,6 +36,13 @@ export default function Privacy() {
           </p>
         </section>
         <section>
+          <h2 className="font-display text-2xl font-bold text-ink">Party guests</h2>
+          <p className="mt-2">
+            If a family adds your name and number to their guest list, we keep them so the family can send you your invite from their own phone,
+            and so they can see whether you&apos;ve opened it and replied. We don&apos;t message you ourselves unless you ask us to.
+          </p>
+        </section>
+        <section>
           <h2 className="font-display text-2xl font-bold text-ink">Analytics</h2>
           <p className="mt-2">
             We count visits and sign-ups, and measure how fast pages load, without cookies and without your personal details. We do neither if your browser sends Do Not Track or Global Privacy Control.

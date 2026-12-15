@@ -628,6 +628,23 @@ export const rsvps = pgTable("rsvps", {
   removedAt: timestamp("removed_at", { withTimezone: true }),
 });
 
+/** Flow 04: guests the host added by number, each with a personal link the host sends themselves. */
+export const inviteGuests = pgTable("invite_guests", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  inviteId: uuid("invite_id").notNull().references(() => invites.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  /** Digits with country code, no plus (E.164 without "+"). */
+  phone: text("phone").notNull(),
+  code: text("code").notNull().unique(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  sentVia: text("sent_via", { enum: ["whatsapp", "text"] }),
+  openedAt: timestamp("opened_at", { withTimezone: true }),
+  rsvpId: uuid("rsvp_id").references(() => rsvps.id, { onDelete: "set null" }),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
 /** Every founder decision on a package, with what they saw, so Mia can learn the founder's picks. */
 export const packageDecisions = pgTable("package_decisions", {
   id: id(),
