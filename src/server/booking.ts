@@ -1,6 +1,7 @@
 // After the package (flow 03): Hold my date → the founder approves → each pro confirms → Book with the
 // 20/50/30 Zelle plan → payments recorded by the founder. Every state change goes through transition().
 // Code decides every amount and time; screens and Mia only show them.
+import { needsSize } from "@/package/build";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsEmails } from "@/auth/ops";
@@ -42,6 +43,8 @@ export async function holdDate(deps: BookingDeps, input: { bookingId: string; se
   if (b.state !== "PACKAGE_SHOWN") return { ok: false, reason: "Your date is already held." };
   const snap = await latestSnapshot(deps.db, input.bookingId);
   if (!snap) return { ok: false, reason: "There's no package to hold yet." };
+  const unsized = snap.lines.find(needsSize);
+  if (unsized) return { ok: false, reason: `Pick a size for your ${unsized.label.toLowerCase()} first.` };
   const now = deps.clock.now();
   const promisedAt = new Date(now.getTime() + deps.config.timers.promise_hours_after_hold * 3_600_000);
   const ref = `${deps.config.host_payments.memo_prefix}${input.bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;

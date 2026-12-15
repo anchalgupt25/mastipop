@@ -5,7 +5,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { holdMyDate, loadPackage, pickOption, type HostLine, type HostOption, type PackageView } from "@/app/plan/package/actions";
+import { chooseSize, holdMyDate, loadPackage, pickOption, switchAddOn, type HostAddOn, type HostLine, type HostOption, type PackageView } from "@/app/plan/package/actions";
 import { PartyFlags, useReportFlags } from "./PartyFlags";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -104,6 +104,8 @@ export function PackageScreen({ promise }: { promise: string }) {
   }
 
   const choose = (area: string, pkgId: string) => start(async () => setView(await pickOption(area, pkgId, view.version)));
+  const size = (area: string, key: string) => start(async () => setView(await chooseSize(area, key, view.version)));
+  const addOn = (area: string, on: boolean) => start(async () => setView(await switchAddOn(area, on, view.version)));
   const stage = view.stage;
   const status =
     stage === "draft"
@@ -157,9 +159,20 @@ export function PackageScreen({ promise }: { promise: string }) {
 
       <ul className="pkg-lines" aria-busy={pending}>
         {view.lines.map((l) => (
-          <Line key={l.area} line={l} options={stage === "draft" ? (view.options[l.area] ?? []) : []} busy={pending} onChoose={(id) => choose(l.area, id)} />
+          <Line
+            key={l.area}
+            line={l}
+            options={stage === "draft" ? (view.options[l.area] ?? []) : []}
+            busy={pending}
+            draft={stage === "draft"}
+            onChoose={(id) => choose(l.area, id)}
+            onSize={(key) => size(l.area, key)}
+            onRemove={() => addOn(l.area, false)}
+          />
         ))}
       </ul>
+
+      {stage === "draft" && view.addOns.filter((a) => !a.on).map((a) => <AddOn key={a.area} addOn={a} busy={pending} onAdd={() => addOn(a.area, true)} />)}
 
       {view.leftOut.length > 0 && (
         <section className="pkg-left" aria-labelledby="pkg-left-title">
@@ -182,7 +195,7 @@ export function PackageScreen({ promise }: { promise: string }) {
           {view.lines.map((l) => (
             <div key={l.area} className="pkg-row">
               <dt>{l.label}</dt>
-              <dd>{money(l.priceCents)}</dd>
+              <dd>{l.sizes.length > 1 && !l.size ? `from ${money(l.priceCents)}` : money(l.priceCents)}</dd>
             </div>
           ))}
           <div className="pkg-row">
@@ -191,7 +204,7 @@ export function PackageScreen({ promise }: { promise: string }) {
           </div>
           <div className="pkg-row pkg-sum">
             <dt>Total</dt>
-            <dd>{money(view.totalCents)}</dd>
+            <dd>{view.needsSize ? `from ${money(view.totalCents)}` : money(view.totalCents)}</dd>
           </div>
           {view.paidDirectCents > 0 && (
             <div className="pkg-row pkg-note">
@@ -206,7 +219,8 @@ export function PackageScreen({ promise }: { promise: string }) {
 
       {stage === "draft" && (
         <div className="pkg-cta stack">
-          <button type="button" className="primary pkg-cta-btn" disabled={pending} onClick={() => start(async () => setView(await holdMyDate()))}>
+          {view.needsSize && <p className="fine pkg-cta-note">Pick a decor size above to hold your date.</p>}
+          <button type="button" className="primary pkg-cta-btn" disabled={pending || view.needsSize} onClick={() => start(async () => setView(await holdMyDate()))}>
             <span className="pkg-cta-main">Hold my date</span>
             <span className="pkg-cta-sub">Free, nothing to pay yet</span>
           </button>
@@ -228,7 +242,25 @@ export function PackageScreen({ promise }: { promise: string }) {
   );
 }
 
-function Line({ line, options, busy, onChoose }: { line: HostLine; options: HostOption[]; busy: boolean; onChoose: (pkgId: string) => void }) {
+const OUR_PICK_LINE = "The welcome board makes the first photo at the door.";
+
+function Line({
+  line,
+  options,
+  busy,
+  draft,
+  onChoose,
+  onSize,
+  onRemove,
+}: {
+  line: HostLine;
+  options: HostOption[];
+  busy: boolean;
+  draft: boolean;
+  onChoose: (pkgId: string) => void;
+  onSize: (key: string) => void;
+  onRemove: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const id = `opts-${line.area}`;
   return (
@@ -248,10 +280,30 @@ function Line({ line, options, busy, onChoose }: { line: HostLine; options: Host
           ))}
         </ul>
       )}
-      <p className="pkg-price">
-        {money(line.priceCents)}
-        {line.travelCents > 0 && <span className="pkg-travel"> including {money(line.travelCents)} travel</span>}
-      </p>
+      {line.sizes.length > 1 ? (
+        <fieldset className="pkg-sizes">
+          <legend>{line.size ? "Your size" : "Pick a size"}</legend>
+          {line.sizes.map((z) => (
+            <button key={z.key} type="button" className="pkg-size" aria-pressed={line.size === z.key} disabled={busy || !draft} onClick={() => onSize(z.key)}>
+              {z.ourPick && <span className="pkg-badge pkg-ourpick">Our pick</span>}
+              <span className="pkg-size-name">{z.label}</span>
+              <span className="pkg-size-price">{money(z.priceCents)}</span>
+              {z.ourPick && <span className="pkg-size-note">{OUR_PICK_LINE}</span>}
+            </button>
+          ))}
+          {line.travelCents > 0 && <p className="fine">Prices include {money(line.travelCents)} travel.</p>}
+        </fieldset>
+      ) : (
+        <p className="pkg-price">
+          {money(line.priceCents)}
+          {line.travelCents > 0 && <span className="pkg-travel"> including {money(line.travelCents)} travel</span>}
+        </p>
+      )}
+      {line.addOn && draft && (
+        <button type="button" className="linkish" disabled={busy} onClick={onRemove}>
+          Take {line.label.toLowerCase()} out
+        </button>
+      )}
       {options.length > 0 && (
         <>
           <button type="button" className="linkish" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
@@ -298,5 +350,23 @@ function BudgetBar({ total, budget, firm }: { total: number; budget: number; fir
           : `${money(budget - total)} under your ${firm ? "firm" : "flexible"} budget of ${money(budget)}.`}
       </p>
     </div>
+  );
+}
+
+/** Flow 10: photography offered switched off, with one soft line. */
+function AddOn({ addOn, busy, onAdd }: { addOn: HostAddOn; busy: boolean; onAdd: () => void }) {
+  return (
+    <section className="pkg-line pkg-addon" aria-label={`Add ${addOn.label.toLowerCase()}`}>
+      <div className="pkg-line-head">
+        <span className="pkg-area">{addOn.label}</span>
+        <span className="pkg-badge">Add-on</span>
+      </div>
+      <p>{addOn.line}</p>
+      <h3 className="pkg-name">{addOn.name}</h3>
+      {addOn.includes && <p className="pkg-includes">{addOn.includes}</p>}
+      <button type="button" className="chip" disabled={busy} onClick={onAdd}>
+        Add {addOn.label.toLowerCase()} · {money(addOn.priceCents)}
+      </button>
+    </section>
   );
 }

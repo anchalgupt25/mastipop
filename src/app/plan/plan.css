@@ -88,3 +88,15 @@ label.upload { cursor: pointer; min-height: 44px; }
 label.upload.busy { opacity: 0.6; }
 label.upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .quote-row { display: flex; flex-direction: column; gap: 6px; }
+
+/* Flow 10: decor in two sizes (none preselected), and add-ons */
+.pkg-sizes { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pkg-sizes legend { font-weight: 600; margin-bottom: 8px; }
+.pkg-size { font: inherit; text-align: left; display: grid; gap: 4px; padding: 14px 16px; min-height: 44px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+.pkg-size[aria-pressed="true"] { border: 2px solid var(--pink); background: var(--pink-soft); }
+.pkg-size:disabled { cursor: default; }
+.pkg-size-name { font-weight: 600; }
+.pkg-size-price { font-weight: 700; font-size: 18px; }
+.pkg-size-note { font-size: 14px; color: var(--ink-muted); }
+.pkg-ourpick { justify-self: start; }
+.pkg-addon { list-style: none; }

@@ -10,11 +10,11 @@ import { bookings, hosts } from "@/db/schema";
 import { CATEGORIES, type Category } from "@/intake/fields";
 import { getIntake, type IntakeState } from "@/intake/session";
 import { AREA_LABEL } from "@/package/areas";
-import type { LeftOut, PricedOption } from "@/package/build";
+import { needsSize, type LeftOut, type PricedOption } from "@/package/build";
 import { partyProgress, type Flag } from "@/package/progress";
 import { latestSnapshot, type Snapshot } from "@/package/store";
 import { serverDb } from "@/server/db";
-import { chooseOption, openPackage } from "@/server/package";
+import { chooseOption, openPackage, pickSize, toggleAddOn } from "@/server/package";
 import { bookingJobs } from "@/server/booking";
 import { friendlyDate, friendlyLocal, localDate as localDateOf, shiftDate as shiftDateOf, systemClock } from "@/time";
 import { serverSenders } from "@/server/senders";
@@ -41,6 +41,23 @@ export interface HostLine {
   where: string | null;
   paidDirect: boolean;
   mustHave: boolean;
+  /** Flow 10: decor quoted in two sizes; the family picks one (none preselected). */
+  sizes: { key: "backdrop_cents" | "full_cents"; label: string; priceCents: number; ourPick: boolean }[];
+  size: string | null;
+  /** Made from the family's own picture. */
+  fromPicture: boolean;
+  /** Came from an add-on the family switched on. */
+  addOn: boolean;
+}
+
+export interface HostAddOn {
+  area: Category;
+  label: string;
+  name: string;
+  includes: string | null;
+  line: string;
+  priceCents: number;
+  on: boolean;
 }
 
 export interface HostOption {
@@ -73,6 +90,10 @@ export type PackageView =
       overBudgetCents: number;
       anySample: boolean;
       error?: string;
+      /** Flow 10: photography, switched off until they add it. */
+      addOns: HostAddOn[];
+      /** A decor size still to pick: the total is a "from" price and the date can't be held yet. */
+      needsSize: boolean;
       /** Where the package is: draft (can change, Hold my date), held (pros being confirmed), ready (Book by), booked, expired. */
       stage: Stage;
       /** "I'll confirm your pros by …" (a preview before the hold). */
@@ -169,7 +190,13 @@ async function hostView(state: IntakeState, s: Snapshot, error?: string): Promis
       where: l.where ?? null,
       paidDirect: l.paidDirect,
       mustHave: l.mustHave,
+      sizes: (l.sizes ?? []).length > 1 ? l.sizes!.map((x) => ({ key: x.key, label: x.label, priceCents: x.hostLineCents, ourPick: x.ourPick })) : [],
+      size: l.size ?? null,
+      fromPicture: !!l.quote,
+      addOn: !!l.addOn,
     })),
+    addOns: (s.addOns ?? []).map((a) => ({ area: a.area, label: a.label, name: a.name, includes: a.includes, line: a.why[0] ?? "", priceCents: a.hostLineCents, on: s.lines.some((l) => l.area === a.area) })),
+    needsSize: s.lines.some(needsSize),
     options,
     leftOut: s.leftOut.map(leftOutText),
     totalCents: s.totalCents,
@@ -222,6 +249,26 @@ export async function pickOption(area: string, pkgId: string, version: number): 
   if (!state) return { kind: "not_ready", flags: [] };
   if (!(CATEGORIES as readonly string[]).includes(area) || typeof pkgId !== "string" || !Number.isInteger(version)) return loadPackage();
   const r = await chooseOption(deps(), { bookingId: state.bookingId, sessionId: state.sessionId, area: area as Category, pkgId: pkgId.slice(0, 64), expectedVersion: version });
+  if (r.ok) return hostView(state, r.snapshot);
+  return r.snapshot ? hostView(state, r.snapshot, r.reason) : loadPackage();
+}
+
+/** Flow 10: the family picks a decor size. */
+export async function chooseSize(area: string, size: string, version: number): Promise<PackageView> {
+  const state = await readyIntake();
+  if (!state) return { kind: "not_ready", flags: [] };
+  if (!(CATEGORIES as readonly string[]).includes(area) || !["backdrop_cents", "full_cents"].includes(size) || !Number.isInteger(version)) return loadPackage();
+  const r = await pickSize(deps(), { bookingId: state.bookingId, sessionId: state.sessionId, area: area as Category, size: size as "backdrop_cents" | "full_cents", expectedVersion: version });
+  if (r.ok) return hostView(state, r.snapshot);
+  return r.snapshot ? hostView(state, r.snapshot, r.reason) : loadPackage();
+}
+
+/** Flow 10: the family adds or removes an add-on (photography). */
+export async function switchAddOn(area: string, on: boolean, version: number): Promise<PackageView> {
+  const state = await readyIntake();
+  if (!state) return { kind: "not_ready", flags: [] };
+  if (!(CATEGORIES as readonly string[]).includes(area) || typeof on !== "boolean" || !Number.isInteger(version)) return loadPackage();
+  const r = await toggleAddOn(deps(), { bookingId: state.bookingId, sessionId: state.sessionId, area: area as Category, on, expectedVersion: version });
   if (r.ok) return hostView(state, r.snapshot);
   return r.snapshot ? hostView(state, r.snapshot, r.reason) : loadPackage();
 }
