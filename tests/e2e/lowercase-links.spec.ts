@@ -18,3 +18,12 @@ test("/Pro/Signin and a query string survive the redirect", async ({ request }) 
   expect(r.status()).toBe(308);
   expect(r.headers().location).toMatch(/\/pro\/signin\?from=wa$/);
 });
+
+test("any page works with capitals, and codes in links keep their case", async ({ request }) => {
+  const privacy = await request.get("/Privacy");
+  expect(privacy.status()).toBe(200);
+  expect(privacy.url()).toMatch(/\/privacy$/);
+  const r = await request.get("/Pro/R/AbC123", { maxRedirects: 0 });
+  expect(r.status()).toBe(308);
+  expect(r.headers().location).toMatch(/\/pro\/r\/AbC123$/);
+});
