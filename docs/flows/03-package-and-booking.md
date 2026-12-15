@@ -18,7 +18,7 @@
 - Cake from a Class A baker is labelled "Home baker, vetted by MastiPop. Paid directly to your baker."
 - Add-on switches; each tap updates the total at once.
 - Budget bar: total vs the host's budget, and whether it was firm or flexible.
-- **Fee line:** "MastiPop fee: $0". Under the total, the promise: **"You pay what pros charge. No MastiPop fees for you."**
+- ~~Fee line "MastiPop fee: $0" and the promise "You pay what pros charge. No MastiPop fees for you."~~ **(principal model, 2026-12-14)** No fee line. Under the total: **"One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout."** Line prices are MastiPop's prices (business-rules §1.4 rules 16–18); no pro's name, details or price is shown.
 - "Want something different? Ask Mia": changes already on a vendor's price sheet update at once; anything else goes to the founder.
 - "Mia takes care of all of it" checklist.
 - Share for a thumbs-up (decision-maker gets a link).
@@ -38,8 +38,8 @@
 
 ## Acceptance criteria
 - Given a brief, then the package total equals the sum of line prices plus the planning fee from config ($0 while the fee is off), with every number from `package_snapshots`, never from model text.
-- Given any package line, then its host price equals the vendor's quote (rounded up to the dollar), and no line's quote is above the vendor's recorded public price.
-- Given the package screen, then the "No MastiPop fees for you" promise and the $0 fee line are shown.
+- Given any package line, then its host price is at least the pro's quote and, for a quoted area, no more than the family's agreed price (rounded up to the dollar), and no line's quote is above the pro's recorded public price without the founder's OK.
+- Given the package screen, then "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout." is shown, and neither "You pay what pros charge", "No MastiPop fees" nor a fee line is shown.
 - Given must-haves and no-gos in the brief, then every must-have is in the package and no no-go is.
 - Given an add-on toggle, then the total updates immediately, and a new snapshot version is saved.
 - Given the host's total goes over budget, then the budget bar turns to its warning state, and Mia offers the cheapest downgrade; a firm budget is never exceeded by the builder.
