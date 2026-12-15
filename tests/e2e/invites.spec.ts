@@ -149,3 +149,56 @@ test("a wrong or old invite link says so", async ({ page }) => {
   await page.goto("/p/not-a-real-invite-link-000");
   await expect(page.getByRole("heading", { name: "This invite link isn't working" })).toBeVisible();
 });
+
+test("send each guest their own link: the host sees who opened and who replied", async ({ page, browser }) => {
+  await bookedParty(page);
+  await page.goto("/plan/invite");
+  const sends = page.locator("section", { has: page.getByRole("heading", { name: "Send each guest their own link" }) });
+  await expect(sends.getByText("Recommended")).toBeVisible();
+
+  // Add guests before approving: the list fills, sending waits for approval.
+  await sends.getByLabel("Guest's name").fill("Meera Rao");
+  await sends.getByLabel("Their WhatsApp or mobile number").fill("(408) 555-0101");
+  await sends.getByRole("button", { name: "Add guest" }).click();
+  await expect(sends.getByText("(408) 555-0101")).toBeVisible();
+  await sends.getByLabel("Guest's name").fill("Karan");
+  await sends.getByLabel("Their WhatsApp or mobile number").fill("555-0102");
+  await sends.getByRole("button", { name: "Add guest" }).click();
+  await expect(page.getByText(/Please check the number/)).toBeVisible();
+  await sends.getByLabel("Their WhatsApp or mobile number").fill("+91 98765 43210");
+  await sends.getByLabel("Guest's name").fill("Karan");
+  await sends.getByRole("button", { name: "Add guest" }).click();
+  await expect(sends.getByText("+919876543210")).toBeVisible();
+  await expect(sends.getByRole("button", { name: "Send on WhatsApp" }).first()).toBeDisabled();
+
+  await page.getByRole("button", { name: "Looks good. Approve my invite" }).click();
+  await expect(page.getByText("Your invite is ready to share.")).toBeVisible();
+  const toMeera = sends.getByRole("link", { name: "Send on WhatsApp to Meera Rao" });
+  const href = (await toMeera.getAttribute("href"))!;
+  expect(href).toMatch(/^https:\/\/wa\.me\/14085550101\?text=Hi%20Meera!%20Aarav%20turns%205/);
+  expect(await sends.getByRole("link", { name: "Not on WhatsApp? Text instead, to Karan" }).getAttribute("href")).toMatch(/^sms:\+919876543210\?&body=Hi%20Karan!/);
+  // Tapping Send opens WhatsApp in a new tab (closed here) and marks Meera as sent.
+  const [popup] = await Promise.all([page.waitForEvent("popup").catch(() => null), toMeera.click()]);
+  await popup?.close();
+  await expect(sends.getByText("Sent, not opened")).toBeVisible();
+  await expect(sends.getByText("0 of 2 replied · 1 waiting for a reply · 1 to send")).toBeVisible();
+  const a11y = await new AxeBuilder({ page }).analyze();
+  expect(a11y.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+  if (process.env.SHOT_DIR) await sends.screenshot({ path: `${process.env.SHOT_DIR}/inv-5-guests.png` });
+
+  // Meera opens her own link: her name is ready, and her reply lands on her row.
+  const link = new URL(decodeURIComponent(href.split("text=")[1]).match(/https?:\/\/\S+/)![0]);
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await guest.goto(`${link.pathname}${link.search}`);
+  await expect(guest.getByRole("heading", { name: "Aarav turns 5" })).toBeVisible();
+  await page.reload();
+  await expect(sends.getByText("Opened, no reply yet")).toBeVisible();
+  await guest.getByRole("button", { name: "Yes, we'll be there" }).click();
+  await expect(guest.getByLabel("Your name")).toHaveValue("Meera Rao");
+  await guest.getByRole("button", { name: "Send RSVP" }).click();
+  await expect(guest.getByRole("heading", { name: "You're going" })).toBeVisible();
+  await page.reload();
+  await expect(sends.locator(".inv-guest", { hasText: "Meera Rao" })).toContainText("Coming");
+  await expect(sends.getByText("1 of 2 replied")).toBeVisible();
+  await expect(page.locator(".inv-tile.big").first()).toContainText("0");
+});
