@@ -194,9 +194,9 @@ describe("quotes first (flow 10, Dec 13)", () => {
     expect(step({ ...base, priorities: { decor: { wish: "sorted" }, cake: { wish: "sorted" } } }, ctx)).toBe("6a");
     expect(v("priorities", { decor: { wish: "sorted" } }).ok).toBe(true);
   });
-  it("pictures need an exact, close or open choice; none is fine", () => {
+  it("pictures need a just-as-it-is or small-changes choice; none is fine", () => {
     expect(v("inspiration_decor", { photos: [] }).ok).toBe(true);
-    expect(v("inspiration_decor", { photos: [{ id }] })).toMatchObject({ ok: false, reason: "Just like the picture, close, or open to ideas?" });
+    expect(v("inspiration_decor", { photos: [{ id }] })).toMatchObject({ ok: false, reason: "Just as it is, or are small changes OK?" });
     expect(v("inspiration_decor", { photos: [{ id, note: "the arch" }], fidelity: "exact" }).ok).toBe(true);
     expect(v("inspiration_decor", { photos: Array.from({ length: 7 }, () => ({ id })), fidelity: "open" }).ok).toBe(false);
     expect(v("inspiration_decor", { photos: [{ id: "not-a-uuid" }], fidelity: "open" }).ok).toBe(false);
@@ -235,6 +235,7 @@ describe("quotes first (flow 10, Dec 13)", () => {
     const done: Brief = { ...late, budget_firm: false, top_priority: { first: "price" }, kids_ages: ["4-6"], what_kids_remember: "x", details: {}, people: { just_me: true }, text_me: { wanted: false } };
     const s = nextStep(done, ctx);
     expect(s.id).toBe("13");
-    expect(s.question).toMatch(/check what they can do/);
+    expect(s.question).toMatch(/check with our pros on your date/);
+    expect(s.question).toMatch(/past work/);
   });
 });

@@ -33,10 +33,13 @@ export function prosToAsk(eligible: PricedOption[], n: number, alreadyAsked: Rea
 
 /** The family's design choice, in plain words for the pro. */
 export const FIDELITY_FOR_PRO: Record<string, string> = {
-  exact: "They'd like it just like the picture.",
-  close: "Close to the picture is fine.",
-  open: "They're open to your ideas if it could look even better.",
+  exact: "They'd like it just as it is in the picture.",
+  close: "Small changes are OK if they look good in the design.",
+  open: "Small changes are OK if they look good in the design.",
 };
+
+/** Flow 10 (principal model): closeness comes from the pro's answer; the pro isn't asked separately. */
+export const CLOSENESS_OF: Record<"as_is" | "with_changes", Closeness> = { as_is: "same", with_changes: "close" };
 
 /** The sizes a pro prices: decor in two sizes (flow 10), cake in one. */
 export const SIZES: Record<QuoteArea, { key: "backdrop_cents" | "full_cents" | "cake_cents"; label: string }[]> = {
@@ -70,7 +73,6 @@ export interface CheckedItem {
 export type QuoteCheck = { ok: true; items: CheckedItem[]; needsFounderOk: boolean } | { ok: false; reason: string };
 
 const ANSWERS = ["as_is", "with_changes", "not_this"];
-const CLOSENESS = ["same", "close", "different"];
 
 /**
  * A pro's quote, checked: every picture answered once; "with changes" says what and how; anything they
@@ -99,7 +101,6 @@ export function checkQuote(
     }
     const changes = typeof raw.changes === "string" ? raw.changes.trim().slice(0, 500) : "";
     if (raw.answer === "with_changes" && changes.length < 3) return { ok: false, reason: `What would you change, and how${which}?` };
-    if (!raw.closeness || !CLOSENESS.includes(raw.closeness)) return { ok: false, reason: `How close will it look${which}?` };
     const price = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
     const prices = { backdropCents: price(raw.backdrop_cents), fullCents: price(raw.full_cents), cakeCents: price(raw.cake_cents) };
     for (const v of Object.values(prices)) {
@@ -114,7 +115,7 @@ export function checkQuote(
       if (prices.cakeCents === null) return { ok: false, reason: `Please add your price${which}.` };
     }
     for (const v of Object.values(prices)) if (v !== null && (ctx.maxPublicCents === null || v > ctx.maxPublicCents)) needsFounderOk = true;
-    out.push({ photoId: String(raw.photo_id), answer: raw.answer, changes: raw.answer === "with_changes" ? changes : null, closeness: raw.closeness, ...prices });
+    out.push({ photoId: String(raw.photo_id), answer: raw.answer, changes: raw.answer === "with_changes" ? changes : null, closeness: CLOSENESS_OF[raw.answer], ...prices });
   }
   return { ok: true, items: out, needsFounderOk };
 }

@@ -181,6 +181,7 @@ function AreaBlock({ a, view, busy, onChange }: { a: ReviewArea; view: ReviewVie
             {cur.sample && <span className="fine"> (sample)</span>}, {cur.name}: parent pays {money(cur.hostLineCents)}, pro gets {money(cur.vendorOfferCents)}
             {cur.paidDirect ? " (paid to the baker directly)" : ""}
           </p>
+          {!cur.paidDirect && <Margin family={cur.hostLineCents} payout={cur.vendorOfferCents} floorPct={view.marginFloorPct} />}
           <Badges level={cur.level} tags={cur.tags} />
           {cur.why.length > 0 && <p className="fine">Why: {cur.why.join(" · ")}</p>}
           {changed && a.miaPick && (
@@ -393,5 +394,16 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
         </article>
       ))}
     </section>
+  );
+}
+
+/** Principal model (flow 10 part 3): what MastiPop keeps on a line, founder only. */
+function Margin({ family, payout, floorPct }: { family: number; payout: number; floorPct: number }) {
+  const keep = family - payout;
+  const pct = family > 0 ? Math.round((keep / family) * 1000) / 10 : 0;
+  return (
+    <p className="fine" data-testid="margin">
+      MastiPop keeps {money(keep)} ({pct}%){pct < floorPct ? <strong> · below the {floorPct}% floor</strong> : null}
+    </p>
   );
 }

@@ -166,6 +166,8 @@ export interface ReviewView {
   quotePicks: Partial<Record<PhotoArea, { requestId: string; photoId: string; reason: string }>>;
   /** The quote each line is built from now, if any. */
   inPackage: Partial<Record<PhotoArea, { requestId: string; photoId: string; size: string | null }>>;
+  /** Principal model: a line keeping less than this share of the family's price is flagged. */
+  marginFloorPct: number;
 }
 
 const CHANGE_BEFORE_HOLD = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"];
@@ -243,6 +245,7 @@ export async function reviewView(deps: ReviewDeps, bookingId: string): Promise<R
     canChange: CHANGE_BEFORE_HOLD.includes(b.state) || CHANGE_AFTER_HOLD.includes(b.state),
     afterHold: CHANGE_AFTER_HOLD.includes(b.state),
     quotes: await quotesForBooking(db, cfg, bookingId),
+    marginFloorPct: cfg.pricing.margin_floor_pct,
     ...(await picksFor(deps, bookingId, snap.lines)),
   };
 }

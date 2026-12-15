@@ -30,7 +30,23 @@ const inspiration = z
     fidelity: z.enum(["exact", "close", "open"]).optional(),
   })
   .strict()
-  .refine((v) => v.photos.length === 0 || v.fidelity !== undefined, "Just like the picture, close, or open to ideas?");
+  .refine((v) => v.photos.length === 0 || v.fidelity !== undefined, "Just as it is, or are small changes OK?");
+
+/**
+ * Flow 10 step 6h (principal model): the rough estimate and what the family agreed to. "none" when no
+ * pro could be priced yet. Numbers are checked against code's own estimate when saved.
+ */
+const estimate = z.union([
+  z.object({ answer: z.literal("none") }).strict(),
+  z
+    .object({
+      answer: z.enum(["ok", "high"]),
+      estimate_cents: z.number().int().positive(),
+      middle_cents: z.number().int().positive(),
+      agreed_cents: z.number().int().min(2500, "Please pick a number of at least $25.").max(5_000_000),
+    })
+    .strict(),
+]);
 
 export const fieldSchemas = {
   venue_status: z.enum(["booked", "tentative", "pending"]),
@@ -110,6 +126,8 @@ export const fieldSchemas = {
   /** Flow 10 steps 6e/6f: the family's own pictures (none is fine) and how closely to follow them. */
   inspiration_decor: inspiration,
   inspiration_cake: inspiration,
+  estimate_decor: estimate,
+  estimate_cake: estimate,
   /** Flow 10 step 6g: quotes the family already has. Never shown to pros. */
   existing_quotes: z.union([
     z.object({ has: z.literal(false) }).strict(),

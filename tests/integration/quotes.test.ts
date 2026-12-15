@@ -1,7 +1,8 @@
 // Flow 10 part 2: pros quote on the family's pictures before the package (business-rules §1.4 rule 14).
-// Up to 3 eligible pros are asked, each with a one-time link; they see only what they need; answers are
-// checked by code; a price above their public prices waits for the founder; a pass or no answer asks
-// the next pro while the parent's promise allows; reminders and expiry run on a fake clock.
+// Principal model: every eligible pro whose typical price is within the family's agreed price is asked,
+// each with a one-time link; they see only what they need; answers are checked by code; a price above
+// their public prices waits for the founder; nobody new is asked while enough answers could still come
+// in; a 2-hour reply, a follow-up at 2 hours and a close at 4, on a fake clock.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { createSenders, MemoryOutbox } from "@/adapters";
@@ -39,7 +40,7 @@ const deps = { db, clock, config, send: createSenders({ mode: "log", outbox }), 
 const THEME = "Quotetest pastel jungle";
 const sent = (template: string) => outbox.items.filter((m) => m.template === template);
 
-async function pro(n: number) {
+async function pro(n: number, cents = 30000) {
   const tag = `${Date.now()}-${n}-${Math.random().toString(36).slice(2, 6)}`;
   const [v] = await db
     .insert(vendors)
@@ -59,7 +60,7 @@ async function pro(n: number) {
     .insert(vendorServices)
     .values({ vendorId: v.id, category: "decor", level: "premium", tags: ["style:quotetest"], leadTimeDays: 7 })
     .returning({ id: vendorServices.id });
-  await db.insert(vendorPackages).values({ serviceId: s.id, name: "Backdrop", priceRule: "flat", baseCents: 30000, publicPriceCents: 50000, confirmedAt: clock.now() });
+  await db.insert(vendorPackages).values({ serviceId: s.id, name: "Backdrop", priceRule: "flat", baseCents: cents, publicPriceCents: cents + 20000, confirmedAt: clock.now() });
   pros.push(v.id);
   return v.id;
 }
@@ -68,8 +69,9 @@ describe("the quote round", () => {
   let photos: string[] = [];
   let requests: { id: string; vendorId: string; version: number }[] = [];
 
-  it("asks the top 3 eligible pros, each with a one-time link and nothing private", async () => {
+  it("asks every eligible pro within the agreed price, each with a one-time link and nothing private", async () => {
     for (let i = 0; i < 4; i++) await pro(i);
+    const pricey = await pro(9, 90000);
     const [b] = await db.insert(bookings).values({ state: "PACKAGE_REVIEW", zip: "94061", partyDate: "2027-05-08", timeOfDay: "afternoon", reviewDueAt: new Date(clock.now().getTime() + 48 * 3_600_000) }).returning({ id: bookings.id });
     bookingId = b.id;
     photos = [];
@@ -88,6 +90,7 @@ describe("the quote round", () => {
       child: { names: ["Testchild"], age_turning: 5 },
       priorities: { decor: { wish: "must_have", rating: 5 } },
       inspiration_decor: { photos: [{ id: photos[0], note: "The pastel arch" }, { id: photos[1] }], fidelity: "close" },
+      estimate_decor: { answer: "high", estimate_cents: 90000, middle_cents: 30000, agreed_cents: 50000 },
       existing_quotes: { has: true, quotes: [{ area: "decor", cents: 77700, includes: "secret other quote" }] },
       budget_firm: true,
       budget_cents: 123400,
@@ -95,14 +98,16 @@ describe("the quote round", () => {
     };
     await db.update(bookings).set({ brief: brief as Record<string, unknown> }).where(eq(bookings.id, bookingId));
 
-    expect(await startQuoteRound(deps, bookingId)).toEqual({ decor: 3 });
+    expect(await startQuoteRound(deps, bookingId)).toEqual({ decor: 4 });
     expect(await startQuoteRound(deps, bookingId)).toEqual({ decor: 0 }); // safe to call twice
     requests = await db.select({ id: quoteRequests.id, vendorId: quoteRequests.vendorId, version: quoteRequests.version }).from(quoteRequests).where(eq(quoteRequests.bookingId, bookingId));
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(4);
     expect(requests.every((r) => pros.includes(r.vendorId))).toBe(true);
+    // Above what the family agreed to: not asked.
+    expect(requests.some((r) => r.vendorId === pricey)).toBe(false);
 
     const asks = sent("quote_request");
-    expect(asks).toHaveLength(3);
+    expect(asks).toHaveLength(4);
     for (const m of asks) {
       expect(m.body).toMatch(/\/pro\/r\/[A-Za-z0-9_-]+/);
       expect(m.body).toMatch(/2 pictures/);
@@ -118,26 +123,26 @@ describe("the quote round", () => {
   it("the pro sees the party and pictures, never the budget, other quotes, the child's name or contact", async () => {
     const [a] = requests;
     const view = await proQuote(deps, a.vendorId, a.id);
-    expect(view).toMatchObject({ area: "decor", state: "SENT", fidelity: "Close to the picture is fine.", photos: [{ id: photos[0], note: "The pastel arch" }, { id: photos[1], note: null }] });
+    expect(view).toMatchObject({ area: "decor", state: "SENT", fidelity: "Small changes are OK if they look good in the design.", photos: [{ id: photos[0], note: "The pastel arch" }, { id: photos[1], note: null }] });
     expect(view!.party).toMatchObject({ occasion: "Birthday, turning 5", city: "Redwood City", kids: 14, theme: THEME });
     expect(JSON.stringify(view)).not.toMatch(/123400|77700|secret|Testchild|@/);
     const other = requests[1];
     expect(await proQuote(deps, other.vendorId, a.id)).toBeNull();
     expect(await proCanSeePhoto(db, a.vendorId, a.id, photos[0])).not.toBeNull();
     expect(await proCanSeePhoto(db, other.vendorId, a.id, photos[0])).toBeNull();
-    const notAsked = pros.find((p) => !requests.some((r) => r.vendorId === p))!;
+    const notAsked = pros.find((p) => !requests.some((r) => r.vendorId === p))!; // the pricey one
     expect(await proQuote(deps, notAsked, a.id)).toBeNull();
   });
 
   it("a checked quote; a price above their public prices waits for the founder", async () => {
     const [a] = requests;
-    expect(await submitQuote(deps, a.vendorId, { requestId: a.id, version: a.version, items: [{ photo_id: photos[0], answer: "as_is", closeness: "same", full_cents: 40000 }] })).toMatchObject({ ok: false, reason: "Please answer for every picture." });
+    expect(await submitQuote(deps, a.vendorId, { requestId: a.id, version: a.version, items: [{ photo_id: photos[0], answer: "as_is", full_cents: 40000 }] })).toMatchObject({ ok: false, reason: "Please answer for every picture." });
     expect(
       await submitQuote(deps, a.vendorId, {
         requestId: a.id,
         version: a.version,
         items: [
-          { photo_id: photos[0], answer: "with_changes", changes: "Pastel balloons instead of gold", closeness: "close", backdrop_cents: 30000, full_cents: 60000 },
+          { photo_id: photos[0], answer: "with_changes", changes: "Pastel balloons instead of gold", backdrop_cents: 30000, full_cents: 60000 },
           { photo_id: photos[1], answer: "not_this" },
         ],
       }),
@@ -158,23 +163,28 @@ describe("the quote round", () => {
     ]);
   });
 
-  it("a pro who isn't free passes by tap, and the next eligible pro is asked", async () => {
+  it("a pro who isn't free passes by tap; nobody new while enough answers could still come in", async () => {
     const b = requests[1];
     expect(await declineQuote(deps, b.vendorId, { requestId: b.id, version: b.version, reason: "busy" })).toEqual({ ok: true });
     const all = await db.select().from(quoteRequests).where(eq(quoteRequests.bookingId, bookingId));
     expect(all.find((r) => r.id === b.id)).toMatchObject({ state: "DECLINED", freeThatDay: false });
     expect(all).toHaveLength(4);
     expect(sent("quote_request")).toHaveLength(4);
+    expect(all.some((r) => r.vendorId === pros[4])).toBe(false);
   });
 
-  it("a reminder at 6 daytime hours, then no answer by 12 closes it", async () => {
+  it("a follow-up at 2 daytime hours, then no answer by 4 closes it", async () => {
     const run = () => processDueJobs(db, { clock, handlers: dueJobHandlers(deps) });
     const c = requests[2];
-    clock.advanceHours(6);
+    clock.advanceHours(2);
     await run();
     expect(sent("quote_reminder").some((m) => m.body.includes("quick reminder"))).toBe(true);
-    clock.advanceHours(24);
+    let [r0] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, c.id));
+    expect(r0.state).toBe("SENT"); // still open until 4 daytime hours
+    clock.advanceHours(2);
     await run();
+    [r0] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, c.id));
+    expect(r0.state).toBe("EXPIRED");
     const [r] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, c.id));
     expect(r.state).toBe("EXPIRED");
     // The answered one stays answered.

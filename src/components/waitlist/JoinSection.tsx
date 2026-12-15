@@ -8,7 +8,7 @@ import { HOST_CITIES } from "@/waitlist/options";
 import { detectSource, UTM_KEYS } from "@/waitlist/source";
 import { Tick } from "./Icons";
 
-const PERKS = ["Free early access", "Packages built around your child and budget", "You pay what pros charge. No MastiPop fees for you."];
+const PERKS = ["Free early access", "Packages built around your child and budget", "One price for your whole party, with nothing added at checkout"];
 
 /** The parents' form. #join and #host links scroll to it. */
 export function JoinSection({ timezone }: { timezone: string }) {

@@ -16,7 +16,7 @@ export function ceilToDollar(cents: number): number {
   return Math.ceil(cents / 100) * 100;
 }
 
-// ---------- §1.1 commission and the price promise ----------
+// ---------- §1.0–1.1 the principal model: commission and the family's price ----------
 
 export type BakerPermit = "cfo_class_a" | "cfo_class_b" | "retail_permit" | "none";
 
@@ -27,6 +27,11 @@ export interface QuoteInput {
   bakerPermit?: BakerPermit;
   /** A founding pro inside their founding period: founding_pros.commission_pct instead of vendor_pct. */
   founding?: boolean;
+  /**
+   * The price the family agreed to for this line (flow 10 step 6h). With pricing.margin_enabled the
+   * family's price is this, never below the pro's quote (§1.4 rule 17). The pro's offer never changes.
+   */
+  agreedCents?: number;
 }
 
 export type PricedLine =
@@ -38,14 +43,17 @@ export function priceLine(input: QuoteInput, cfg: Config): PricedLine {
   if (cfg.commission.block_quote_above_public_price && publicPriceCents !== undefined && quoteCents > publicPriceCents) {
     return { eligible: false, flag: "quote_above_public" };
   }
-  // The host pays the vendor's own quote (rounded up to the dollar). No markup.
-  const hostLineCents = ceilToDollar(quoteCents);
+  // Principal model: MastiPop sets the family's price. With margin on and an agreed price, the line is
+  // the agreed price (never below the quote); otherwise the pro's quote. Rounded up to the dollar.
+  const agreed = cfg.pricing.margin_enabled && input.agreedCents ? input.agreedCents : 0;
+  const hostLineCents = ceilToDollar(Math.max(quoteCents, agreed));
 
   if (category === "cake") {
     const permit = bakerPermit ?? "none";
     if (cfg.cake.direct_payment_permits.includes(permit)) {
+      // Paid by the family straight to the baker: their own price, no margin (open question R21).
       const vendorOfferCents = quoteCents - pctOf(quoteCents, cfg.commission.class_a_cake_pct);
-      return { eligible: true, hostLineCents, vendorOfferCents, paidDirect: true };
+      return { eligible: true, hostLineCents: ceilToDollar(quoteCents), vendorOfferCents, paidDirect: true };
     }
     if (!cfg.cake.through_mastipop_permits.includes(permit)) {
       return { eligible: false, flag: "baker_permit_missing" };

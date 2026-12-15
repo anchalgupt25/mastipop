@@ -1,6 +1,6 @@
 "use client";
 // The host's package (flow 03): one line per area with a reason from their own words, other choices
-// to swap in, the budget bar, the $0 fee line and the price promise. Every number comes from the
+// to swap in, the budget bar and the price line (principal model: no fee line, one all-in price). Every number comes from the
 // server's package snapshot.
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -198,10 +198,6 @@ export function PackageScreen({ promise }: { promise: string }) {
               <dd>{l.sizes.length > 1 && !l.size ? `from ${money(l.priceCents)}` : money(l.priceCents)}</dd>
             </div>
           ))}
-          <div className="pkg-row">
-            <dt>MastiPop fee</dt>
-            <dd>{money(view.feeCents)}</dd>
-          </div>
           <div className="pkg-row pkg-sum">
             <dt>Total</dt>
             <dd>{view.needsSize ? `from ${money(view.totalCents)}` : money(view.totalCents)}</dd>
@@ -242,6 +238,8 @@ export function PackageScreen({ promise }: { promise: string }) {
   );
 }
 
+const WORK_WHO: Record<string, string> = { decor: "decorator", cake: "baker", activities: "activity host", photography: "photographer", makeup: "makeup pro", hair: "hair pro", rentals: "rentals pro", return_gifts: "return gifts pro" };
+
 const OUR_PICK_LINE = "The welcome board makes the first photo at the door.";
 
 function Line({
@@ -272,6 +270,19 @@ function Line({
       <h3 className="pkg-name">{line.name}</h3>
       {line.includes && <p className="pkg-includes">{line.includes}</p>}
       <p className="pkg-who">{line.who}</p>
+      {line.pastWork.length > 0 && (
+        <figure className="pkg-work">
+          <figcaption>Past work by your {WORK_WHO[line.area] ?? "pro"}</figcaption>
+          <ul>
+            {line.pastWork.map((id, i) => (
+              <li key={id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
+                <img src={`/plan/package/work/${id}`} alt={`Past work ${i + 1}`} loading="lazy" width={96} height={96} />
+              </li>
+            ))}
+          </ul>
+        </figure>
+      )}
       {line.where && <p className="pkg-where">At their place in {line.where}, before the party. You&apos;ll get the address once you book.</p>}
       {line.why.length > 0 && (
         <ul className="pkg-why" aria-label="Why this">
