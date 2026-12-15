@@ -561,10 +561,30 @@ export const vendorReviewNotes = pgTable("vendor_review_notes", {
   vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
   author: text("author", { enum: ["founder", "pro"] }).notNull(),
   authorEmail: text("author_email"),
-  kind: text("kind", { enum: ["question", "reply", "approved", "declined", "message", "photos"] }).notNull(),
+  kind: text("kind", { enum: ["question", "reply", "approved", "declined", "message", "photos", "change", "change_decided"] }).notNull(),
   body: text("body").notNull(),
   documentId: uuid("document_id").references(() => vendorDocuments.id),
   sentVia: text("sent_via").array().notNull().default([]),
+});
+
+// A pro's change to their approved profile, waiting for the founder (flow 05 "My profile").
+export const PROFILE_EDIT_KINDS = ["field", "specialties", "activity_ages", "kids_seating", "package", "package_remove", "links"] as const;
+export type ProfileEditKind = (typeof PROFILE_EDIT_KINDS)[number];
+
+export const vendorProfileEdits = pgTable("vendor_profile_edits", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  kind: text("kind", { enum: PROFILE_EDIT_KINDS }).notNull(),
+  target: text("target").notNull().default(""),
+  proposed: jsonb("proposed").$type<unknown>().notNull(),
+  previous: jsonb("previous").$type<unknown>(),
+  state: text("state", { enum: ["PENDING", "APPROVED", "DECLINED", "WITHDRAWN"] }).notNull().default("PENDING"),
+  version: version(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decidedBy: text("decided_by"),
+  note: text("note"),
 });
 
 // Slice 10: invites and guest RSVP (flow 04).

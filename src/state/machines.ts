@@ -155,6 +155,17 @@ export const machines = {
     ],
   ),
 
+  // A pro's change to their approved profile (flow 05 "My profile"): the founder approves or declines it;
+  // the pro may take it back while it waits. A newer change replaces a waiting one in place.
+  profile_edit: define(
+    ["PENDING"],
+    [
+      { from: "PENDING", to: "APPROVED", actors: FOUNDER },
+      { from: "PENDING", to: "DECLINED", actors: FOUNDER },
+      { from: "PENDING", to: "WITHDRAWN", actors: VENDOR_TAP },
+    ],
+  ),
+
   job: define(
     ["OPEN"],
     [

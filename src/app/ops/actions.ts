@@ -23,9 +23,10 @@ import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment
 import { friendlyLocal } from "@/time";
 import { PRESETS } from "@/ops/presets";
 import { blankDraftCount, clearBlankDrafts } from "@/ops/blank-drafts";
-import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, photoLooksFine, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
+import { approvePro, askPro, confirmPage, confirmPhoneByCall, declinePro, photoLooksFine, photoNotApproved, reviewDetail, reviewList, type ReviewDetail, type ReviewRow } from "@/ops/pro-review";
 import { removalPreview, removePro, type RemovalMode } from "@/ops/remove-pro";
 import { vendorMedia } from "@/server/vendor-onboarding";
+import { decideChange } from "@/vendor/profile-edits";
 import { systemClock } from "@/time";
 import { listWorkshopSignups } from "@/workshops/save";
 import { hostWaitlistView, listHostWaitlist, type HostWaitlistView } from "@/waitlist/list";
@@ -306,7 +307,8 @@ export async function clearBlankDraftsAction(): Promise<{ removed: number }> {
   return clearBlankDrafts({ db: serverDb(), clock: systemClock, media: vendorMedia() }, { actor });
 }
 
-export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "report" | "thread"> & {
+export type ReviewPage = Omit<ReviewDetail, "signedUpAt" | "submittedAt" | "report" | "thread" | "changes"> & {
+  changes: { id: string; kind: string; target: string; label: string; now: string; was: string; state: string; note: string | null; atText: string }[];
   signedUpText: string;
   submittedText: string | null;
   report: { overall: string; atText: string; checks: { name: string; result: string; evidence: string }[] } | null;
@@ -322,9 +324,10 @@ export async function reviewPro(id: string): Promise<ReviewPage | null | "signin
   if (!/^[0-9a-f-]{36}$/.test(String(id))) return null;
   const d = await reviewDetail(serverDb(), id);
   if (!d) return null;
-  const { signedUpAt, submittedAt, report, thread, ...rest } = d;
+  const { signedUpAt, submittedAt, report, thread, changes, ...rest } = d;
   return {
     ...rest,
+    changes: changes.map((c) => ({ id: c.id, kind: c.kind, target: c.target, label: c.label, now: c.now, was: c.was, state: c.state, note: c.note, atText: day(c.at) })),
     signedUpText: day(signedUpAt),
     submittedText: submittedAt ? day(submittedAt) : null,
     report: report ? { overall: report.overall, atText: day(report.at), checks: report.checks } : null,
@@ -355,6 +358,21 @@ export async function approveProAction(vendorId: string, note: string): Promise<
 export async function photoLooksFineAction(vendorId: string, photoId: string): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
   const r = await photoLooksFine(reviewDeps(), { vendorId: String(vendorId), photoId: String(photoId), actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** A photo a live pro added that the founder won't show: removed, and the pro is told why. */
+export async function photoNotApprovedAction(vendorId: string, photoId: string, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await photoNotApproved({ ...deps(), media: vendorMedia() }, { vendorId: String(vendorId), photoId: String(photoId), actor, note: String(note ?? "") });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** Approve or Not approved on one change an approved pro made to their profile (flow 05 "My profile"). */
+export async function decideChangeAction(vendorId: string, editId: string, approve: boolean, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!/^[0-9a-f-]{36}$/.test(String(vendorId)) || !/^[0-9a-f-]{36}$/.test(String(editId))) return { ok: false, error: "That change wasn't found." };
+  const r = await decideChange({ ...deps(), media: vendorMedia() }, { vendorId: String(vendorId), editId: String(editId), approve: approve === true, note: String(note ?? ""), actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 

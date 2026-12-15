@@ -126,6 +126,7 @@ export function OpsReviewBoard() {
                         <td>
                           {STATE_WORDS[r.state] ?? r.state}
                           {r.proWroteLast && <strong className="ops-new"> · replied</strong>}
+                          {r.toCheck > 0 && <strong className="ops-new"> · {r.toCheck} to check</strong>}
                         </td>
                         <td>{r.channel ? CHANNEL_WORDS[r.channel] : <span className="fine">Not chosen yet</span>}</td>
                       </tr>

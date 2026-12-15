@@ -11,9 +11,12 @@ export default function VendorPage() {
         <Link href="/pro">
           <Wordmark className="!text-[22px]" />
         </Link>
-        <Link href="/pro/signin" className="linkish">
-          Sign in
-        </Link>
+        <nav aria-label="Pro app" className="pro-nav">
+          <Link href="/pro/profile">My profile</Link>
+          <Link href="/pro/signin" className="linkish">
+            Sign in
+          </Link>
+        </nav>
       </header>
       <VendorChat
         codeTtlMinutes={config.auth.otp_ttl_minutes}

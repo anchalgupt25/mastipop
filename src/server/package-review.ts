@@ -5,7 +5,7 @@
 // what MastiPop picks. Code decides every price; the founder only chooses among priced options.
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Senders } from "@/adapters";
-import { opsEmails } from "@/auth/ops";
+import { opsAlertEmails } from "@/auth/ops";
 import { createResumeLink } from "@/auth/host";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
@@ -37,14 +37,8 @@ export const REVIEW_REMINDER_JOB = "package_review_reminder";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-/** Who hears about reviews: OPS_ALERT_EMAILS, else the /ops allow-list. Never in git. */
-export function opsAlertEmails(env: Record<string, string | undefined> = process.env): string[] {
-  const list = (env.OPS_ALERT_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => e.includes("@"));
-  return list.length ? list : opsEmails(env);
-}
+/** Who hears about reviews: OPS_ALERT_EMAILS, else the /ops allow-list (lives in auth/ops.ts). */
+export { opsAlertEmails };
 
 /** The founder's phone for review texts (E.164, e.g. +16695550100). Never in git. */
 export function opsAlertPhone(env: Record<string, string | undefined> = process.env): string | null {

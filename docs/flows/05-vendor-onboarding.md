@@ -87,6 +87,40 @@ Safety asks follow what they've done at step 1b: face painting → cosmetic-grad
 - The founder's first check is that the page they shared is theirs: the pre-vetting report lists `page_owner` first, with the link, the name they gave and whether the handle looks like it. The founder records it in `/ops` (`vendor_sources.owner_checked_at`). Mia never says a page is verified.
 - The founder's ID check comes second, recorded by hand in `/ops` (`id_checked_at`) before the first job is confirmed.
 
+## My profile (`/pro/profile`, founder 2026-12-14)
+
+A pro sees their whole profile and changes any part of it, any time: before sending it, while the team reviews it, and after approval. "My profile" is in the app's header, and after sending the chat links to it ("My profile: see or change anything").
+
+| What | Can change | When it goes live |
+|---|---|---|
+| Name clients see, business name, About you, city they work from | yes | see below |
+| Cities they travel to, travel fee, weekends | yes | see below |
+| What they do per area (done, would love to try), events they've done | yes | see below |
+| Activity ages, kids' tables and chairs (with each activity price's extra) | yes | see below |
+| Prices: change, add, remove | yes (at least one price stays) | see below |
+| Photos: add | yes (own-work tick) | approved pros: after the team's check (`needs_check_at`) |
+| Photos: remove | yes | right away, always (the pro's consent to show it ends) |
+| Instagram, Facebook, website: add | yes | see below |
+| Mobile, email, legal name, Zelle | no: "write to the team" | the team checks it's them first (business-rules §7 step-up) |
+
+When a change goes live depends on where the profile is (`editMode`, `src/vendor/profile-edits.ts`):
+- **Signing up** (STARTED, PROFILE_DRAFT, TERMS_ACCEPTED): saved right away. Saving a price on My profile is the pro's Confirm tap.
+- **Being reviewed** (IN_REVIEW, NEEDS_INFO): saved right away; the founder's thread gets one line per hour of changes ("I changed: About you, Price: Slime party.") and the founder one email.
+- **Approved** (APPROVED, ACTIVE): the change waits in `vendor_profile_edits` (PENDING). Clients, packages and Mia keep the approved profile. The pro sees "Waiting for review" with the new value and "Clients see: …", and can cancel it. A newer change to the same thing replaces the waiting one; going back to the live value clears it. The founder gets one email per hour of changes and "N to check" on the New pros board.
+- **Otherwise** (pre-vetting running, declined, removed): nothing changes; "write to the team".
+
+The founder decides each change on the pro's review page, "Changes waiting": **Approve** writes it through the same checks as sign-up, in one transaction with `PENDING → APPROVED` (nothing half-done if the change no longer fits, e.g. the price was removed in /ops meanwhile); **Not approved** needs a short note, keeps the live profile, and the pro sees the note under "From the team" and in their thread. A new photo waiting for a check has the same two buttons; Not approved removes it.
+
+### Acceptance criteria (My profile)
+- Given an approved pro changes their bio or a price, then clients keep the approved value, the pro sees "Waiting for review" with what clients see, and the founder gets one email and "N to check" on the board.
+- Given the founder taps Approve, then the change is live, the price stays confirmed, and the transition is logged with the founder as actor; Mia and the pro can never approve.
+- Given the founder taps Not approved, then a note is required, the live profile is unchanged, and the pro sees the note.
+- Given a pro still signing up, then a change saves straight away and nothing waits.
+- Given a pro being reviewed, then a change saves and the founder's thread says what changed.
+- Given an approved pro removes their last confirmed price, then it's refused ("Keep at least one price…").
+- Given an approved activities pro says bringing seating costs more, then every activity price needs its extra in the same change.
+- Every button is 44 px or taller at 390 px, with no sideways scroll and no serious accessibility issues.
+
 ## Edge cases
 - Instagram is private or can't be read: Mia asks for 3 screenshots instead.
 - Photos found elsewhere online: no accusation; Mia asks, "Is this one yours? If it's inspiration, I'll leave it out."
