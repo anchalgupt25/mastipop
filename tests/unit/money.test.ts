@@ -17,29 +17,29 @@ import { localDateTime } from "@/time";
 
 const $ = (dollars: number) => Math.round(dollars * 100);
 
-describe("P1–P4: flat 20% commission and the price promise", () => {
+describe("P1–P4: flat 10% commission and the price promise", () => {
   it.each([
-    { id: "P1", quote: $(1000), hostLine: $(1000), vendor: $(800) },
-    { id: "P2", quote: $(300), hostLine: $(300), vendor: $(240) },
-    { id: "P3", quote: $(299.5), hostLine: $(300), vendor: $(239.6) },
+    { id: "P1", quote: $(1000), hostLine: $(1000), vendor: $(900) },
+    { id: "P2", quote: $(300), hostLine: $(300), vendor: $(270) },
+    { id: "P3", quote: $(299.5), hostLine: $(300), vendor: $(269.55) },
   ])("$id: quote $quote → host $hostLine, vendor $vendor", ({ quote, hostLine, vendor }) => {
     const line = priceLine({ quoteCents: quote }, config);
     expect(line).toEqual({ eligible: true, hostLineCents: hostLine, vendorOfferCents: vendor });
   });
 
-  it("P1: fee $0 (off), host total $1,000, MastiPop earns $200", () => {
+  it("P1: fee $0 (off), host total $1,000, MastiPop earns $100", () => {
     const line = priceLine({ quoteCents: $(1000) }, config);
     if (!line.eligible) throw new Error("expected eligible");
     const lines = [line];
     expect(planningFee(hostTotal(lines), config)).toBe(0);
     expect(hostTotal(lines) + planningFee(hostTotal(lines), config)).toBe($(1000));
-    expect(mastipopEarnings(lines, config)).toBe($(200));
+    expect(mastipopEarnings(lines, config)).toBe($(100));
   });
 
-  it("P2: earns $60", () => {
+  it("P2: earns $30", () => {
     const line = priceLine({ quoteCents: $(300) }, config);
     if (!line.eligible) throw new Error("expected eligible");
-    expect(mastipopEarnings([line], config)).toBe($(60));
+    expect(mastipopEarnings([line], config)).toBe($(30));
   });
 
   it("P4: a quote above the recorded public price is not eligible and flags the founder", () => {
@@ -66,7 +66,7 @@ describe("P1–P4: flat 20% commission and the price promise", () => {
     expect(priceLine({ quoteCents: $(150), category: "cake", bakerPermit: "cfo_class_b" }, config)).toEqual({
       eligible: true,
       hostLineCents: $(150),
-      vendorOfferCents: $(120),
+      vendorOfferCents: $(135),
     });
   });
 
@@ -177,7 +177,7 @@ describe("founding pros", () => {
   });
   it("a founding pro's line: the host pays the same, the pro receives all of it", () => {
     expect(priceLine({ quoteCents: $(300), founding: true }, config)).toEqual({ eligible: true, hostLineCents: $(300), vendorOfferCents: $(300) });
-    expect(priceLine({ quoteCents: $(300), founding: false }, config)).toEqual({ eligible: true, hostLineCents: $(300), vendorOfferCents: $(240) });
+    expect(priceLine({ quoteCents: $(300), founding: false }, config)).toEqual({ eligible: true, hostLineCents: $(300), vendorOfferCents: $(270) });
   });
   it("the quote guard still applies", () => {
     expect(priceLine({ quoteCents: $(400), publicPriceCents: $(350), founding: true }, config)).toMatchObject({ eligible: false });
@@ -186,9 +186,9 @@ describe("founding pros", () => {
 
 describe("V1–V4: vendor payouts, % of the pro's price (business-rules §3)", () => {
   it.each([
-    { id: "V1", quote: $(1000), founding: false, first: $(200), final: $(600) },
-    { id: "V2", quote: $(299.5), founding: false, first: $(59.9), final: $(179.7) },
-    { id: "V3", quote: $(333.33), founding: false, first: $(66.67), final: $(199.99) },
+    { id: "V1", quote: $(1000), founding: false, first: $(200), final: $(700) },
+    { id: "V2", quote: $(299.5), founding: false, first: $(59.9), final: $(209.65) },
+    { id: "V3", quote: $(333.33), founding: false, first: $(66.67), final: $(233.33) },
     { id: "V4", quote: $(300), founding: true, first: $(60), final: $(240) },
   ])("$id: quote $quote → $first within 24 h, $final on party day", ({ quote, founding, first, final }) => {
     const line = priceLine({ quoteCents: quote, founding }, config);

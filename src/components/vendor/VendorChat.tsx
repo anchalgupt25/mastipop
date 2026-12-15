@@ -944,7 +944,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <span className="pro-intro-num" aria-hidden="true">2</span>
           <div>
             <strong>Your own prices</strong>
-            <p>Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price, taken from your final payment. MastiPop sets the price to the family.</p>
+            <p>Free to join, no lead fees. MastiPop keeps {terms.commissionPct}% for bringing you confirmed orders. MastiPop sets the price to the family.</p>
           </div>
         </li>
         <li>
@@ -952,7 +952,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <div>
             <strong>Get paid</strong>
             <p>
-              Paid by Zelle: {terms.firstPayoutPct}% of your price within {terms.firstPayoutHours} hours of booking, and the other {terms.finalPayoutPct}% on party day.
+              Paid by Zelle: a {terms.firstPayoutPct}% deposit within {terms.firstPayoutHours} hours of booking, the rest on party day.
             </p>
           </div>
         </li>

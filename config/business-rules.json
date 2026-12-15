@@ -2,7 +2,7 @@
   "_comment": "Single source of numbers for MastiPop. Mirrors docs/business-rules.md. Money in cents, durations in minutes unless named otherwise. Reconciled with founder decisions 2026-11-10; values marked _default in a key name are open in docs/open-questions.md.",
   "timezone": "America/Los_Angeles",
   "commission": {
-    "vendor_pct": 20,
+    "vendor_pct": 10,
     "block_quote_above_public_price": true,
     "class_a_cake_pct": 0
   },
@@ -123,7 +123,7 @@
     "_note": "Percent of the pro's own price (their quote), decisions.md 2026-12-14. first + final = 100 - commission.vendor_pct. The final payment is whatever the pro receives minus the first, so the cents always add up (a founding pro at 0% gets the rest of their whole price).",
     "first_pct_of_price": 20,
     "first_due_hours_after_booked": 24,
-    "final_pct_of_price": 60,
+    "final_pct_of_price": 70,
     "final_requires": [
       "job_done",
       "setup_photo",

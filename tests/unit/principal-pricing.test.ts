@@ -1,5 +1,5 @@
 // Principal model (business-rules §1.0, §1.4 rules 16–18; flow 10 steps 6h and part 3). Table-driven
-// from the rules' own worked example: quotes $500 and $550, the family agreed to $600.
+// from the rules' own worked example: quotes $500 and $550, the family agreed to $600 (10% commission).
 import { describe, expect, it } from "vitest";
 import { config, withOverrides } from "@/config";
 import type { Brief } from "@/intake/fields";
@@ -15,11 +15,11 @@ const $ = (d: number) => d * 100;
 describe("§1.4 rule 17: the family's price under the principal model", () => {
   it.each([
     // [quote, agreed, margin on?, family pays, pro is offered]
-    ["agreed above the quote: the agreed price", $(500), $(600), true, $(600), $(400)],
-    ["agreed below the quote: never below the quote", $(550), $(500), true, $(550), $(440)],
-    ["no agreed price: the quote", $(500), undefined, true, $(500), $(400)],
-    ["margin off (live until R20): the quote", $(500), $(600), false, $(500), $(400)],
-    ["rounded up to the dollar", 50001, $(600), true, $(600), 40001],
+    ["agreed above the quote: the agreed price", $(500), $(600), true, $(600), $(450)],
+    ["agreed below the quote: never below the quote", $(550), $(500), true, $(550), $(495)],
+    ["no agreed price: the quote", $(500), undefined, true, $(500), $(450)],
+    ["margin off (live until R20): the quote", $(500), $(600), false, $(500), $(450)],
+    ["rounded up to the dollar", 50001, $(600), true, $(600), 45001],
   ] as const)("%s", (_, quoteCents, agreedCents, marginOn, family, offer) => {
     const r = priceLine({ quoteCents, agreedCents, category: "decor" }, marginOn ? on : config);
     expect(r).toEqual({ eligible: true, hostLineCents: family, vendorOfferCents: offer });
@@ -82,11 +82,11 @@ describe("a quoted line at the agreed price", () => {
   } as Offer;
   const item: AnsweredItem = { requestId: "r", vendorId: "v1", area: "decor", photoId: "ph", answer: "as_is", changes: null, closeness: "same", prices: { backdrop_cents: $(250), full_cents: $(500) } };
   const brief: Brief = { zip: "94538", occasion: "birthday", date: "2027-02-20", kids: 15, adults: 20, priorities: { decor: { wish: "must_have" } }, estimate_decor: { answer: "ok", estimate_cents: $(600), middle_cents: $(500), agreed_cents: $(600) } };
-  it("the family pays the agreed price per size; the pro is offered their quote minus 20%", () => {
+  it("the family pays the agreed price per size; the pro is offered their quote minus 10%", () => {
     const line = quoteLine(item, pro, brief, ctx)!;
     expect(line.sizes).toEqual([
-      expect.objectContaining({ key: "backdrop_cents", quoteCents: $(250), hostLineCents: $(300), vendorOfferCents: $(200) }),
-      expect.objectContaining({ key: "full_cents", quoteCents: $(500), hostLineCents: $(600), vendorOfferCents: $(400) }),
+      expect.objectContaining({ key: "backdrop_cents", quoteCents: $(250), hostLineCents: $(300), vendorOfferCents: $(225) }),
+      expect.objectContaining({ key: "full_cents", quoteCents: $(500), hostLineCents: $(600), vendorOfferCents: $(450) }),
     ]);
     expect(JSON.stringify([line.why, line.includes, line.priceWords, line.name])).not.toMatch(/Secret|quote/i);
   });
