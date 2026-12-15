@@ -78,10 +78,11 @@ const schema = z.object({
     party_day_payment_still_owed: z.boolean(),
     vendors_keep_paid_payouts: z.boolean(),
   }),
+  // Percent of the pro's own price (decisions.md 2026-12-14): 20% within 24 h of booking, 60% on party day.
   vendor_payouts: z.object({
-    first_pct: pct,
+    first_pct_of_price: pct,
     first_due_hours_after_booked: z.number(),
-    final_pct: pct,
+    final_pct_of_price: pct,
     final_requires: z.array(z.string()),
     method_alpha: z.string(),
   }),
@@ -164,6 +165,16 @@ const schema = z.object({
     host_line: z.literal("ceil_dollar"),
     payment_schedule_last_instalment: z.literal("remainder"),
   }),
+}).superRefine((c, ctx) => {
+  // The two payouts are all the pro receives: together they equal the price minus MastiPop's commission.
+  const paid = c.vendor_payouts.first_pct_of_price + c.vendor_payouts.final_pct_of_price;
+  if (paid !== 100 - c.commission.vendor_pct) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["vendor_payouts", "final_pct_of_price"],
+      message: `first_pct_of_price + final_pct_of_price must equal 100 - commission.vendor_pct (${100 - c.commission.vendor_pct}), got ${paid}`,
+    });
+  }
 });
 
 export type Config = z.infer<typeof schema>;

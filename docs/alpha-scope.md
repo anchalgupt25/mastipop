@@ -36,7 +36,7 @@ The alpha proves the loop with real parties: **a host chats, sees one package, h
 - Job offer with brief, inspiration photos, theme and host notes. Buttons: Accept · Not available · Price too low.
 - **Photo check** for host-uploaded photos: as is, with changes, or not this design. The vendor's comments go to the host via Mia, and Accept unlocks once the host agrees (`flows/07-job-offer-and-photo-check.md`).
 - Booked and upcoming job detail: timings, guests, agreed design, notes; address the week of the party.
-- Weekend availability, earnings list, and payouts marked paid by the founder (20% 24 h after booking, 80% after the setup photo).
+- Weekend availability, earnings list, and payouts marked paid by the founder (20% of the price within 24 h of booking, 60% after the setup photo; commission 20%).
 - WhatsApp alerts that deep-link into the app.
 
 ### Ops console (`/ops`)

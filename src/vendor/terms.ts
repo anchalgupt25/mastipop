@@ -11,7 +11,7 @@ export function termsSummary(cfg: Config): string[] {
   const reply = cfg.timers.vendor_reply_window_daytime_minutes / 60;
   return [
     `MastiPop keeps ${cfg.commission.vendor_pct}% of your price. Each job offer shows what you receive.`,
-    `You're paid ${cfg.vendor_payouts.first_pct}% ${cfg.vendor_payouts.first_due_hours_after_booked} hours after the party is booked, and ${cfg.vendor_payouts.final_pct}% on party day after you send your setup photo.`,
+    `You're paid ${cfg.vendor_payouts.first_pct_of_price}% of your price within ${cfg.vendor_payouts.first_due_hours_after_booked} hours of the party being booked, and ${cfg.vendor_payouts.final_pct_of_price}% on party day after you send your setup photo.`,
     `Please answer job offers within ${reply} daytime hours (${clock(cfg.timers.daytime_start)} to ${clock(cfg.timers.daytime_end)}).`,
     "No direct deals with clients you meet through MastiPop.",
     "You only take the jobs you want.",

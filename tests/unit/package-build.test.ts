@@ -51,8 +51,8 @@ describe("founding pros in the package", () => {
       return r.lines[0];
     };
     expect(line("2027-06-01")).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 30000 });
-    expect(line("2027-01-01")).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 27000 });
-    expect(line(null)).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 27000 });
+    expect(line("2027-01-01")).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 24000 });
+    expect(line(null)).toMatchObject({ hostLineCents: 30000, vendorOfferCents: 24000 });
   });
 });
 
@@ -94,7 +94,7 @@ describe("building the one package (§1.4)", () => {
     if (r.status !== "ok") throw new Error(r.status);
     const decor = r.lines.find((l) => l.area === "decor")!;
     expect(decor.hostLineCents).toBe(30000);
-    expect(decor.vendorOfferCents).toBe(26955);
+    expect(decor.vendorOfferCents).toBe(23960);
     // hourly at config.package.default_hours (2 h)
     expect(r.lines.find((l) => l.area === "photography")!.hostLineCents).toBe(24000);
     expect(r.totalCents).toBe(r.lines.reduce((s, l) => s + l.hostLineCents, 0));
@@ -269,7 +269,7 @@ describe("makeup and hair lines (decisions 2026-12-07)", () => {
     const r = buildPackage(brief(glam), [offer({ service: "decor" }), artist()], ctx);
     if (r.status !== "ok") throw new Error(r.status);
     const line = r.lines.find((l) => l.area === "makeup")!;
-    expect(line).toMatchObject({ label: "Makeup", quoteCents: 18000, hostLineCents: 18000, vendorOfferCents: 16200, travelFeeCents: 0, where: "Fremont", priceWords: "$60 per person", mustHave: false });
+    expect(line).toMatchObject({ label: "Makeup", quoteCents: 18000, hostLineCents: 18000, vendorOfferCents: 14400, travelFeeCents: 0, where: "Fremont", priceWords: "$60 per person", mustHave: false });
     expect(line.why).toContain("For 3 people, as you asked");
     expect(r.lines.find((l) => l.area === "decor")!.where).toBeNull();
   });

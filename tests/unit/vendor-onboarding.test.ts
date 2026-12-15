@@ -540,19 +540,19 @@ describe("terms in plain words, numbers from config", () => {
   it("states the commission, the payout schedule, the reply time and no direct deals", () => {
     const t = termsSummary(config);
     expect(t.join(" ")).toContain(`${config.commission.vendor_pct}%`);
-    expect(t.join(" ")).toContain(`${config.vendor_payouts.first_pct}%`);
-    expect(t.join(" ")).toContain(`${config.vendor_payouts.final_pct}%`);
+    expect(t.join(" ")).toContain(`${config.vendor_payouts.first_pct_of_price}% of your price`);
+    expect(t.join(" ")).toContain(`${config.vendor_payouts.final_pct_of_price}% on party day`);
     expect(t.join(" ")).toContain(`${config.timers.vendor_reply_window_daytime_minutes / 60} daytime hours`);
     expect(t.join(" ")).toMatch(/direct deals/i);
   });
 
-  it("every new pro pays 10%: no founding-pro line now the offer is closed (2026-12-07)", () => {
+  it("every pro pays 20%: no founding-pro line now the offer is closed (2026-12-07)", () => {
     expect(termsSummary(config).join(" ")).not.toMatch(/Founding|\b0% of your price/);
   });
 
   it("names the founding-pro offer, and the feedback it asks for, if it's ever switched back on", () => {
     const t = termsSummary({ ...config, founding_pros: { ...config.founding_pros, enabled: true } }).join(" ");
-    expect(t).toContain("Founding pros: if you're one of the first 10 pros we approve, MastiPop keeps 0% of your price for your first 12 months, then 10%.");
+    expect(t).toContain("Founding pros: if you're one of the first 10 pros we approve, MastiPop keeps 0% of your price for your first 12 months, then 20%.");
     expect(t).toMatch(/honest feedback/);
       });
 });
