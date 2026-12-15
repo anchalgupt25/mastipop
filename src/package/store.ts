@@ -99,6 +99,7 @@ export async function latestSnapshot(db: Database, bookingId: string): Promise<S
     budgetCents: row.budgetCents,
     budgetFirm: row.budgetFirm,
     overBudgetCents: row.budgetCents ? Math.max(0, row.totalCents - row.budgetCents) : 0,
+    ...((row.addOns as unknown[]).length ? { addOns: row.addOns as BuiltPackage["addOns"] } : {}),
   };
 }
 
@@ -116,5 +117,6 @@ export async function saveSnapshot(db: Database, bookingId: string, p: BuiltPack
     feeCents: p.feeCents,
     budgetCents: p.budgetCents,
     budgetFirm: p.budgetFirm,
+    addOns: p.addOns ?? [],
   });
 }

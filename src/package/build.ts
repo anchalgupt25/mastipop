@@ -109,6 +109,24 @@ export interface PricedOption {
   style?: number;
   levelRank?: number;
   lastOfferedAt?: string | null;
+  /** Flow 10: this line is a pro's quote on the family's own picture. */
+  quote?: { requestId: string; photoId: string; answer: "as_is" | "with_changes"; closeness: "same" | "close" | "different"; changes: string | null };
+  /** Flow 10: decor quoted in two sizes. The family picks one; neither is preselected. */
+  sizes?: LineSize[];
+  /** The size the family picked; null until they do (the line is priced at the smaller one meanwhile). */
+  size?: LineSize["key"] | null;
+  /** Shown switched off unless the family adds it (flow 10: photography). */
+  addOn?: boolean;
+}
+
+export interface LineSize {
+  key: "backdrop_cents" | "full_cents";
+  label: string;
+  quoteCents: number;
+  hostLineCents: number;
+  vendorOfferCents: number;
+  /** The fuller size, marked "Our pick" (never preselected). */
+  ourPick: boolean;
 }
 
 export type LeftOut =
@@ -128,6 +146,8 @@ export interface BuiltPackage {
   budgetFirm: boolean | null;
   /** How far the total is over the budget (0 when within). */
   overBudgetCents: number;
+  /** Flow 10: extras offered switched off (photography), each priced. On = also in lines. */
+  addOns?: PricedOption[];
 }
 
 export type BuildResult =
@@ -394,8 +414,45 @@ export function buildPackage(b: Brief, offers: Offer[], ctx: BuildContext): Buil
   const options: BuiltPackage["options"] = {};
   for (const l of lines) options[l.area] = all.get(l.area)!.filter((o) => o.pkgId !== l.pkgId).slice(0, n);
 
-  return { status: "ok", lines, options, leftOut, budgetCents: budget, budgetFirm: firm, ...totals(lines, ctx.config, budget) };
+  // Flow 10: photography as an add-on, switched off, unless they said they don't need it or have it.
+  const addOns: PricedOption[] = [];
+  const photoWish = priorityOf(b, "photography")?.wish;
+  if (!lines.some((l) => l.area === "photography") && !leftOut.some((l) => l.area === "photography") && !["dont_want", "sorted"].includes(photoWish ?? "")) {
+    const photo = optionsFor("photography", offers, b, ctx, venueCity).filter((o) => !o.mustHave);
+    if (photo.length) addOns.push({ ...pickBy(keepMin(photo, (o) => o.hostLineCents)), addOn: true, why: [PHOTO_ADDON_LINE] });
+  }
+
+  return { status: "ok", lines, options, leftOut, budgetCents: budget, budgetFirm: firm, ...totals(lines, ctx.config, budget), ...(addOns.length ? { addOns } : {}) };
 }
+
+export const PHOTO_ADDON_LINE = "Your decor and setup will look beautiful. They deserve to be captured well.";
+
+const keepMin = (list: PricedOption[], f: (o: PricedOption) => number) => {
+  const low = Math.min(...list.map(f));
+  return list.filter((o) => f(o) === low);
+};
+
+/** The family picks a decor size (flow 10). Only on a line quoted in sizes. */
+export function chooseSize(p: BuiltPackage, area: Category, key: LineSize["key"], cfg: Config): BuiltPackage {
+  const line = p.lines.find((l) => l.area === area);
+  const size = line?.sizes?.find((s) => s.key === key);
+  if (!line || !size) throw new Error(`no size ${key} for ${area}`);
+  const next: PricedOption = { ...line, size: key, quoteCents: size.quoteCents, hostLineCents: size.hostLineCents, vendorOfferCents: size.vendorOfferCents };
+  const lines = p.lines.map((l) => (l.area === area ? next : l));
+  return { ...p, lines, ...totals(lines, cfg, p.budgetCents) };
+}
+
+/** Switch an add-on on (it becomes a line) or off. */
+export function setAddOn(p: BuiltPackage, area: Category, on: boolean, cfg: Config): BuiltPackage {
+  const addOn = p.addOns?.find((a) => a.area === area);
+  if (!addOn) throw new Error(`no add-on for ${area}`);
+  const without = p.lines.filter((l) => l.area !== area);
+  const lines = on ? [...without, addOn].sort((x, y) => AREA_ORDER.indexOf(x.area) - AREA_ORDER.indexOf(y.area)) : without;
+  return { ...p, lines, ...totals(lines, cfg, p.budgetCents) };
+}
+
+/** A line still waiting for the family to pick a size. */
+export const needsSize = (l: PricedOption) => (l.sizes?.length ?? 0) > 1 && !l.size;
 
 /** The host picks another option for one line. Totals are worked out again; nothing else changes. */
 export function swapOption(p: BuiltPackage, area: Category, pkgId: string, cfg: Config): BuiltPackage {
