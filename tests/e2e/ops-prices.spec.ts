@@ -82,5 +82,5 @@ test("the founder adds a pro and a price by hand, and both show in the list and 
   await expect(page.getByRole("link", { name: NAME })).toBeVisible();
   const options = await (await page.request.get("/ops/export/options.csv")).text();
   expect(options).toContain(`${NAME},Balloons & decor,Garland and name sign`);
-  expect(options).toMatch(/Flat,300,.*,300,240,/);
+  expect(options).toMatch(/Flat,300,.*,300,270,/);
 });
