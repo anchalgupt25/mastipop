@@ -8,6 +8,7 @@ import { localDate, type Clock } from "@/time";
 import { validateAnswer, type Brief, type Field } from "./fields";
 import { logFunnel } from "./funnel";
 import { ownsInspiration } from "./inspiration";
+import { estimateFor } from "@/server/estimate";
 import { nextStep, type Step } from "./steps";
 
 export interface IntakeDeps {
@@ -134,6 +135,20 @@ export async function answer(
     const area = input.field === "inspiration_decor" ? "decor" : "cake";
     const ids = (checked.value as { photos: { id: string }[] }).photos.map((p) => p.id);
     if (!(await ownsInspiration(deps.db, before.bookingId, area, ids))) return { ok: false, reason: "One of those pictures is missing. Please add it again.", step: before.step };
+  }
+  if (input.field === "estimate_decor" || input.field === "estimate_cake") {
+    // Principal model: the numbers must be code's own estimate (hard rule 2), and a number the family
+    // picks themselves is never above it.
+    const area = input.field === "estimate_decor" ? "decor" : "cake";
+    const v = checked.value as { answer: string; estimate_cents?: number; middle_cents?: number; agreed_cents?: number };
+    const est = await estimateFor(deps, before.bookingId, area);
+    if (v.answer === "none") {
+      if (est) return { ok: false, reason: "Please tell me if that feels OK.", step: before.step };
+    } else {
+      if (!est || v.estimate_cents !== est.estimateCents || v.middle_cents !== est.middleCents) return { ok: false, reason: "Prices just changed. Please look again.", step: before.step };
+      if (v.answer === "ok" && v.agreed_cents !== est.estimateCents) return { ok: false, reason: "Please tell me if that feels OK.", step: before.step };
+      if (v.answer === "high" && v.agreed_cents! > est.estimateCents) return { ok: false, reason: `That's more than the estimate. You can keep it at the estimate.`, step: before.step };
+    }
   }
 
   const brief: Brief = { ...before.brief, [input.field]: checked.value };

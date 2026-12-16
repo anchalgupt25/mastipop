@@ -1,5 +1,5 @@
 // Flow 10 part 3: picking among pros' quotes by what matters most (one row per priority), decor in two
-// sizes with neither preselected, and photography as an add-on that starts switched off.
+// sizes with the full set picked (founder 2026-12-15), and photography as an add-on that starts switched off.
 import { describe, expect, it } from "vitest";
 import { config } from "@/config";
 import type { Brief } from "@/intake/fields";
@@ -85,32 +85,32 @@ function offer(over: Partial<Offer> & Pick<Offer, "service">, pkg: Partial<Offer
 }
 const brief = (over: Partial<Brief> = {}): Brief => ({ zip: "94538", occasion: "birthday", date: "2027-02-20", kids: 15, adults: 20, priorities: { decor: { wish: "must_have" } }, ...over });
 
-describe("a decor quote in the package: two sizes, neither preselected", () => {
+describe("a decor quote in the package: two sizes, the full set picked", () => {
   const pro = offer({ service: "decor", travelFeeRule: { free_cities: [], fee_outside_cents: 2500 } }, { publicPriceCents: 60000 });
   const item: AnsweredItem = { requestId: "r", vendorId: pro.vendorId, area: "decor", photoId: "ph", answer: "with_changes", changes: "Pastel balloons", closeness: "close", prices: { backdrop_cents: 30000, full_cents: 55000 } };
 
-  it("prices each size at the pro's quote plus travel, marks the fuller one Our pick, and picks neither", () => {
+  it("prices each size at the pro's quote plus travel and picks the full set; the family can keep it simpler", () => {
     const line = quoteLine(item, pro, brief(), ctx)!;
     expect(line.sizes).toEqual([
       expect.objectContaining({ key: "backdrop_cents", hostLineCents: 32500, ourPick: false }),
       expect.objectContaining({ key: "full_cents", hostLineCents: 57500, ourPick: true }),
     ]);
-    expect(line).toMatchObject({ size: null, hostLineCents: 32500, includes: "What our pro will change: Pastel balloons", quote: { requestId: "r", closeness: "close" } });
-    expect(needsSize(line)).toBe(true);
+    expect(line).toMatchObject({ size: "full_cents", hostLineCents: 57500, includes: "What our pro will change: Pastel balloons", quote: { requestId: "r", closeness: "close" } });
+    expect(needsSize(line)).toBe(false);
 
     const pkg = buildPackage(brief(), [], ctx);
     expect(pkg.status).toBe("ok");
     if (pkg.status !== "ok") return;
     const withLine = { ...pkg, lines: [line], totalCents: line.hostLineCents };
-    const picked = chooseSize(withLine, "decor", "full_cents", config);
-    expect(picked.lines[0]).toMatchObject({ size: "full_cents", hostLineCents: 57500, vendorOfferCents: expect.any(Number) });
-    expect(picked.totalCents).toBe(57500);
+    const picked = chooseSize(withLine, "decor", "backdrop_cents", config);
+    expect(picked.lines[0]).toMatchObject({ size: "backdrop_cents", hostLineCents: 32500, vendorOfferCents: expect.any(Number) });
+    expect(picked.totalCents).toBe(32500);
     expect(needsSize(picked.lines[0])).toBe(false);
   });
 
   it("a pro who prices one size gets a single line, already sized", () => {
     const line = quoteLine({ ...item, prices: { full_cents: 50000 } }, pro, brief(), ctx)!;
-    expect(line).toMatchObject({ name: "Backdrop + welcome board + small arch", size: "full_cents", hostLineCents: 52500 });
+    expect(line).toMatchObject({ name: "Backdrop, cake stand, welcome board and small arch", size: "full_cents", hostLineCents: 52500 });
     expect(needsSize(line)).toBe(false);
   });
 

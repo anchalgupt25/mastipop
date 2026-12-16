@@ -1,5 +1,5 @@
-// Flow 10 part 4 on a phone: decor quoted in two sizes (neither preselected, the fuller one marked
-// Our pick), Hold my date waits for a size, and photography is offered as an add-on, switched off.
+// Flow 10 part 4 on a phone: decor quoted in two sizes, the full set picked (founder 2026-12-15); a
+// quiet "Feels like a lot?" keeps it simpler for exactly the difference; photography is an add-on, off.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -42,34 +42,29 @@ test("the family picks a decor size and can add photography", async ({ page }) =
     includes: "What our pro will change: pastel balloons instead of gold",
     why: ["Our pro says it will look close to your picture, with a few changes"],
     mustHave: true,
-    quoteCents: 30000,
-    hostLineCents: 30000,
-    vendorOfferCents: 27000,
     quote: { requestId: randomUUID(), photoId: randomUUID(), answer: "with_changes", closeness: "close", changes: "pastel balloons instead of gold" },
     sizes: [
-      { key: "backdrop_cents", label: "Backdrop only", quoteCents: 30000, hostLineCents: 30000, vendorOfferCents: 27000, ourPick: false },
-      { key: "full_cents", label: "Backdrop + welcome board + small arch", quoteCents: 55000, hostLineCents: 55000, vendorOfferCents: 49500, ourPick: true },
+      { key: "backdrop_cents", label: "Backdrop and cake stand", quoteCents: 30000, hostLineCents: 30000, vendorOfferCents: 27000, ourPick: false },
+      { key: "full_cents", label: "Backdrop, cake stand, welcome board and small arch", quoteCents: 55000, hostLineCents: 55000, vendorOfferCents: 49500, ourPick: true },
     ],
-    size: null,
+    size: "full_cents",
+    quoteCents: 55000,
+    hostLineCents: 55000,
+    vendorOfferCents: 49500,
   });
   const photo = line({ area: "photography", label: "Photography", name: "2-hour party coverage", quoteCents: 40000, hostLineCents: 40000, vendorOfferCents: 36000, addOn: true, why: ["Your decor and setup will look beautiful. They deserve to be captured well."] });
   await sql`insert into package_snapshots (booking_id, version, lines, alternatives, left_out, total_cents, collected_by_mastipop_cents, paid_direct_cents, fee_cents, budget_cents, budget_firm, add_ons)
-            values (${b.id}, 1, ${sql.json([decor])}, ${sql.json({})}, ${sql.json([])}, 30000, 30000, 0, 0, null, false, ${sql.json([photo])})`;
+            values (${b.id}, 1, ${sql.json([decor])}, ${sql.json({})}, ${sql.json([])}, 55000, 55000, 0, 0, null, false, ${sql.json([photo])})`;
   await page.context().addCookies([{ name: "mp_intake", value: s.id, url: "http://localhost:3100" }]);
 
   await page.goto("/plan/package");
   await expect(page.getByRole("heading", { name: "Made for Mira" })).toBeVisible();
   await expect(page.getByText("What our pro will change: pastel balloons instead of gold")).toBeVisible();
-  const backdrop = page.getByRole("button", { name: /Backdrop only/ });
-  const full = page.getByRole("button", { name: /Backdrop \+ welcome board/ });
-  await expect(backdrop).toHaveAttribute("aria-pressed", "false");
-  await expect(full).toHaveAttribute("aria-pressed", "false");
-  await expect(full).toContainText("Our pick");
-  await expect(full).toContainText("$550");
-  await expect(full).toContainText("The welcome board makes the first photo at the door.");
-  await expect(page.locator(".pkg-sum dd")).toHaveText("from $300");
-  await expect(page.getByRole("button", { name: /Hold my date/ })).toBeDisabled();
-  await expect(page.getByText("Pick a decor size above to hold your date.")).toBeVisible();
+  // The full set comes picked; the date can be held straight away.
+  await expect(page.getByText("Backdrop, cake stand, welcome board and small arch")).toBeVisible();
+  await expect(page.locator(".pkg-sum dd")).toHaveText("$550");
+  await expect(page.getByRole("button", { name: /Hold my date/ })).toBeEnabled();
+  await expect(page.getByText("Pick a decor size above to hold your date.")).toHaveCount(0);
   // Photography is offered, switched off.
   const addOn = page.getByRole("region", { name: "Add photography" });
   await expect(addOn).toContainText("They deserve to be captured well.");
@@ -77,10 +72,15 @@ test("the family picks a decor size and can add photography", async ({ page }) =
   expect((await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/package-sizes.png`, fullPage: true });
 
-  await full.click();
-  await expect(full).toHaveAttribute("aria-pressed", "true");
+  // A little hesitation: keep it simpler, for exactly the difference between the pro's two prices.
+  await page.getByRole("button", { name: "Feels like a lot?" }).click();
+  await expect(page.getByText("skip the welcome board and arch. That's $250 less.")).toBeVisible();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/package-simpler.png`, fullPage: true });
+  await page.getByRole("button", { name: "Keep it simpler · $300" }).click();
+  await expect(page.getByText("Backdrop and cake stand", { exact: true })).toBeVisible();
+  await expect(page.locator(".pkg-sum dd")).toHaveText("$300");
+  await page.getByRole("button", { name: "Add the welcome board and arch back · $250 more" }).click();
   await expect(page.locator(".pkg-sum dd")).toHaveText("$550");
-  await expect(page.getByRole("button", { name: /Hold my date/ })).toBeEnabled();
 
   await addOn.getByRole("button", { name: "Add photography · $400" }).click();
   await expect(page.locator(".pkg-row", { hasText: "Photography" })).toContainText("$400");
@@ -93,5 +93,5 @@ test("the family picks a decor size and can add photography", async ({ page }) =
   await expect(page.locator(".pkg-sum dd")).toHaveText("$550");
 
   const events = await sql`select event from funnel_events where booking_id = ${b.id} and event in ('decor_size_pick', 'photography_addon_toggle') order by at`;
-  expect(events.map((e) => e.event)).toEqual(["decor_size_pick", "photography_addon_toggle", "photography_addon_toggle"]);
+  expect(events.map((e) => e.event)).toEqual(["decor_size_pick", "decor_size_pick", "photography_addon_toggle", "photography_addon_toggle"]);
 });

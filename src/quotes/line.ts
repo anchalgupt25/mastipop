@@ -1,5 +1,6 @@
-// Flow 10 part 3: a pro's answered quote as a package line. The family's price is the pro's own quote
-// plus any travel fee, through the same priceLine as every line (hard rule 11: no MastiPop fee added).
+// Flow 10 part 3: a pro's answered quote as a package line, through the same priceLine as every line.
+// Principal model (§1.4 rule 17): with pricing.margin_enabled, the family's price is the price they
+// agreed to at step 6h, never below the pro's quote (plus any travel fee); otherwise the quote.
 import { cityForZip } from "@/geo/zip-city";
 import type { Brief } from "@/intake/fields";
 import { priceLine } from "@/money";
@@ -39,16 +40,18 @@ export function quoteLine(q: AnsweredItem, offer: Offer, b: Brief, ctx: BuildCon
   const base = price(offer, q.area, b, ctx, cityForZip(b.zip), [], mustHave, 0, true);
   if (!base) return null;
   const fee = base.travelFeeCents;
+  const agreed = agreedFor(b, q.area);
   const sizes: LineSize[] = [];
   for (const s of SIZES[q.area]) {
     const cents = q.prices[s.key];
     if (!cents) continue;
-    const priced = priceLine({ quoteCents: cents + fee, category: q.area, bakerPermit: offer.bakerPermit ?? undefined, founding: offer.foundingUntil !== null && ctx.today < offer.foundingUntil }, ctx.config);
+    const priced = priceLine({ quoteCents: cents + fee, agreedCents: agreedShare(agreed, q, s.key), category: q.area, bakerPermit: offer.bakerPermit ?? undefined, founding: offer.foundingUntil !== null && ctx.today < offer.foundingUntil }, ctx.config);
     if (!priced.eligible) return null;
     sizes.push({ key: s.key as LineSize["key"], label: s.label, quoteCents: cents + fee, hostLineCents: priced.hostLineCents, vendorOfferCents: priced.vendorOfferCents, ourPick: s.key === "full_cents" });
   }
   if (!sizes.length) return null;
-  const first = [...sizes].sort((x, y) => x.hostLineCents - y.hostLineCents)[0];
+  // Two decor sizes: the full set comes picked (founder, 2026-12-15); the family can keep it simpler.
+  const first = sizes.find((s) => s.key === "full_cents") ?? sizes[0];
   const two = q.area === "decor" && sizes.length > 1;
   const why = [CLOSENESS_FOR_HOST[q.closeness]];
   if (mustHave) why.push(`You said ${q.area} is a must`);
@@ -56,12 +59,31 @@ export function quoteLine(q: AnsweredItem, offer: Offer, b: Brief, ctx: BuildCon
     ...base,
     name: q.area === "decor" ? (two ? "Decor made from your picture" : sizes[0].label) : "Cake made from your picture",
     includes: q.answer === "with_changes" && q.changes ? `What our pro will change: ${q.changes}` : "Made as in your picture.",
-    priceWords: "The pro's own quote for your picture",
+    priceWords: "Priced for your picture",
     quoteCents: first.quoteCents,
     hostLineCents: first.hostLineCents,
     vendorOfferCents: first.vendorOfferCents,
     why,
     quote: { requestId: q.requestId, photoId: q.photoId, answer: q.answer, closeness: q.closeness, changes: q.changes },
-    ...(q.area === "decor" ? { sizes, size: two ? null : first.key } : {}),
+    ...(q.area === "decor" ? { sizes, size: first.key } : {}),
   };
+}
+
+/** The price the family agreed to for this area at step 6h, if any. */
+export function agreedFor(b: Brief, area: QuoteArea): number | undefined {
+  const e = b[`estimate_${area}`];
+  return e && e.answer !== "none" ? e.agreed_cents : undefined;
+}
+
+/**
+ * The agreed price for one size. The estimate is for the full decor (backdrop, welcome board and a small
+ * arch), so the full size gets it and the backdrop-only size the same share as the pro's two quotes
+ * (§1.4 rule 17). Only one size quoted, or cake: the agreed price as it is.
+ */
+export function agreedShare(agreed: number | undefined, q: Pick<AnsweredItem, "prices">, key: string): number | undefined {
+  if (!agreed) return undefined;
+  const full = q.prices.full_cents;
+  const back = q.prices.backdrop_cents;
+  if (key === "backdrop_cents" && full && back) return Math.round((agreed * back) / full);
+  return agreed;
 }

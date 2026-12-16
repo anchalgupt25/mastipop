@@ -944,7 +944,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <span className="pro-intro-num" aria-hidden="true">2</span>
           <div>
             <strong>Your own prices</strong>
-            <p>Free to join, no lead fees. MastiPop keeps {terms.commissionPct}% for bringing you confirmed orders.</p>
+            <p>Free to join, no lead fees. MastiPop keeps {terms.commissionPct}% for bringing you confirmed orders. MastiPop sets the price to the family.</p>
           </div>
         </li>
         <li>
@@ -959,7 +959,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
       </ol>
       {terms.founding && (
         <p className="pro-intro-founding">
-          <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no MastiPop fee" : `pay only ${terms.founding.pct}%`} for{" "}
+          <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no commission" : `pay only ${terms.founding.pct}%`} for{" "}
           {terms.founding.months} months. All we ask is your honest feedback.
         </p>
       )}

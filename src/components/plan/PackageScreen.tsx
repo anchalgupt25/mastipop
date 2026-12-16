@@ -1,6 +1,6 @@
 "use client";
 // The host's package (flow 03): one line per area with a reason from their own words, other choices
-// to swap in, the budget bar, the $0 fee line and the price promise. Every number comes from the
+// to swap in, the budget bar and the price line (principal model: no fee line, one all-in price). Every number comes from the
 // server's package snapshot.
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -198,10 +198,6 @@ export function PackageScreen({ promise }: { promise: string }) {
               <dd>{l.sizes.length > 1 && !l.size ? `from ${money(l.priceCents)}` : money(l.priceCents)}</dd>
             </div>
           ))}
-          <div className="pkg-row">
-            <dt>MastiPop fee</dt>
-            <dd>{money(view.feeCents)}</dd>
-          </div>
           <div className="pkg-row pkg-sum">
             <dt>Total</dt>
             <dd>{view.needsSize ? `from ${money(view.totalCents)}` : money(view.totalCents)}</dd>
@@ -242,6 +238,8 @@ export function PackageScreen({ promise }: { promise: string }) {
   );
 }
 
+const WORK_WHO: Record<string, string> = { decor: "decorator", cake: "baker", activities: "activity host", photography: "photographer", makeup: "makeup pro", hair: "hair pro", rentals: "rentals pro", return_gifts: "return gifts pro" };
+
 const OUR_PICK_LINE = "The welcome board makes the first photo at the door.";
 
 function Line({
@@ -272,6 +270,19 @@ function Line({
       <h3 className="pkg-name">{line.name}</h3>
       {line.includes && <p className="pkg-includes">{line.includes}</p>}
       <p className="pkg-who">{line.who}</p>
+      {line.pastWork.length > 0 && (
+        <figure className="pkg-work">
+          <figcaption>Past work by your {WORK_WHO[line.area] ?? "pro"}</figcaption>
+          <ul>
+            {line.pastWork.map((id, i) => (
+              <li key={id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
+                <img src={`/plan/package/work/${id}`} alt={`Past work ${i + 1}`} loading="lazy" width={96} height={96} />
+              </li>
+            ))}
+          </ul>
+        </figure>
+      )}
       {line.where && <p className="pkg-where">At their place in {line.where}, before the party. You&apos;ll get the address once you book.</p>}
       {line.why.length > 0 && (
         <ul className="pkg-why" aria-label="Why this">
@@ -280,7 +291,9 @@ function Line({
           ))}
         </ul>
       )}
-      {line.sizes.length > 1 ? (
+      {line.sizes.length > 1 && line.size ? (
+        <DecorSize line={line} busy={busy} draft={draft} onSize={onSize} />
+      ) : line.sizes.length > 1 ? (
         <fieldset className="pkg-sizes">
           <legend>{line.size ? "Your size" : "Pick a size"}</legend>
           {line.sizes.map((z) => (
@@ -368,5 +381,46 @@ function AddOn({ addOn, busy, onAdd }: { addOn: HostAddOn; busy: boolean; onAdd:
         Add {addOn.label.toLowerCase()} · {money(addOn.priceCents)}
       </button>
     </section>
+  );
+}
+
+/**
+ * Flow 10 part 4 (founder, 2026-12-15): the full decor set comes picked. If the family hesitates, a quiet
+ * "Feels like a lot?" offers the backdrop and cake stand only, with exactly how much less (code's numbers).
+ */
+function DecorSize({ line, busy, draft, onSize }: { line: HostLine; busy: boolean; draft: boolean; onSize: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const full = line.sizes.find((z) => z.key === "full_cents");
+  const small = line.sizes.find((z) => z.key === "backdrop_cents");
+  const cur = line.sizes.find((z) => z.key === line.size)!;
+  const saving = full && small ? full.priceCents - small.priceCents : 0;
+  return (
+    <div className="pkg-decor-size stack">
+      <p className="pkg-size-current">
+        <span className="pkg-size-name">{cur.label}</span>
+        <span className="pkg-price">{money(cur.priceCents)}</span>
+      </p>
+      {line.travelCents > 0 && <p className="fine">Including {money(line.travelCents)} travel.</p>}
+      {draft && full && small && saving > 0 && line.size === "full_cents" && (
+        <>
+          <button type="button" className="linkish" aria-expanded={open} onClick={() => setOpen(!open)}>
+            Feels like a lot?
+          </button>
+          {open && (
+            <div className="pkg-simpler stack">
+              <p>You can keep it simpler with just the backdrop and cake stand, and skip the welcome board and arch. That&apos;s {money(saving)} less.</p>
+              <button type="button" className="secondary" disabled={busy} onClick={() => onSize("backdrop_cents")}>
+                Keep it simpler · {money(small.priceCents)}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {draft && full && small && line.size === "backdrop_cents" && (
+        <button type="button" className="linkish" disabled={busy} onClick={() => onSize("full_cents")}>
+          Add the welcome board and arch back · {money(saving)} more
+        </button>
+      )}
+    </div>
   );
 }

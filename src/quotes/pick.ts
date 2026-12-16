@@ -14,8 +14,11 @@ export interface QuoteChoice {
   answer: Exclude<QuoteAnswer, "not_this">;
   changes: string | null;
   closeness: Closeness;
-  /** What the family would pay per size (the pro's quote plus any travel fee). */
-  sizes: { key: SizeKey; hostCents: number }[];
+  /**
+   * Per size: what the family would pay, and the pro's own quote plus any travel fee (code and founder
+   * only). Principal model: the family's price is the agreed price, so many quotes share one.
+   */
+  sizes: { key: SizeKey; hostCents: number; quoteCents?: number }[];
   /** Founder level rank, higher is better (premium 4 … trial 1; unset ranks with standard). */
   levelRank: number;
   /** How many of the founder's style tags match this party. */
@@ -26,12 +29,16 @@ export interface QuoteChoice {
 const CLOSE_RANK: Record<Closeness, number> = { same: 3, close: 2, different: 1 };
 /** The cheapest way to have this picture: what a firm budget and "best price" compare. */
 export const fromCents = (c: QuoteChoice) => Math.min(...c.sizes.map((s) => s.hostCents));
+/** The pro's lowest quote: what MastiPop pays out. */
+const quoteFrom = (c: QuoteChoice) => Math.min(...c.sizes.map((s) => s.quoteCents ?? s.hostCents));
 
 type Cmp = (x: QuoteChoice, y: QuoteChoice) => number;
 const byPrice: Cmp = (x, y) => fromCents(x) - fromCents(y);
 const byClose: Cmp = (x, y) => CLOSE_RANK[y.closeness] - CLOSE_RANK[x.closeness];
 const byLevel: Cmp = (x, y) => y.levelRank - x.levelRank;
 const byStyle: Cmp = (x, y) => y.style - x.style;
+/** §1.4 rule 18: when the family's side is equal, the lower quote wins. */
+const byQuote: Cmp = (x, y) => quoteFrom(x) - quoteFrom(y);
 
 /** Flow 10 part 3, one row per priority. */
 const ORDER: Record<TopPriority, Cmp[]> = {
@@ -68,7 +75,8 @@ export function pickQuote(choices: QuoteChoice[], input: PickInput): { choice: Q
   // Best price still has to look like their pictures: at least "close", when any quote is.
   if (input.first === "price" && list.some((c) => c.closeness !== "different")) list = list.filter((c) => c.closeness !== "different");
   if (!list.length) return null;
-  const order = [...ORDER[input.first], ...(input.second && input.second !== input.first ? ORDER[input.second] : []), byStyle, byLevel];
+  // The lower quote decides right after the family's own priorities, before style, level and rotation.
+  const order = [...ORDER[input.first], ...(input.second && input.second !== input.first ? ORDER[input.second] : []), byQuote, byStyle, byLevel];
   const sorted = [...list].sort((x, y) => {
     for (const f of order) {
       const d = f(x, y);

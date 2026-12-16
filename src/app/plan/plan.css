@@ -100,3 +100,7 @@ label.upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px
 .pkg-size-note { font-size: 14px; color: var(--ink-muted); }
 .pkg-ourpick { justify-self: start; }
 .pkg-addon { list-style: none; }
+
+/* Flow 10 step 6h: the rough estimate */
+.estimate-figure { font-size: 18px; margin: 0; display: grid; gap: 2px; }
+.estimate-figure strong { font-size: 28px; }

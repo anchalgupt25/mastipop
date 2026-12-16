@@ -181,6 +181,7 @@ function AreaBlock({ a, view, busy, onChange }: { a: ReviewArea; view: ReviewVie
             {cur.sample && <span className="fine"> (sample)</span>}, {cur.name}: parent pays {money(cur.hostLineCents)}, pro gets {money(cur.vendorOfferCents)}
             {cur.paidDirect ? " (paid to the baker directly)" : ""}
           </p>
+          {!cur.paidDirect && <Margin family={cur.hostLineCents} payout={cur.vendorOfferCents} floorPct={view.marginFloorPct} />}
           <Badges level={cur.level} tags={cur.tags} />
           {cur.why.length > 0 && <p className="fine">Why: {cur.why.join(" · ")}</p>}
           {changed && a.miaPick && (
@@ -351,7 +352,7 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
                   Picture {pic(q.area, i.photoId)}: {ANSWER_WORDS[i.answer]}
                   {i.changes ? ` (${i.changes})` : ""}
                   {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
-                  {[i.backdropCents && ` · backdrop only ${money(i.backdropCents)}`, i.fullCents && ` · with welcome board and arch ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
+                  {[i.backdropCents && ` · backdrop and cake stand ${money(i.backdropCents)}`, i.fullCents && ` · full set ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
                   {(() => {
                     const pick = view.quotePicks[q.area];
                     const inPkg = view.inPackage[q.area];
@@ -362,7 +363,7 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
                       <>
                         {isPick && <p className="fine"><strong>Mia&apos;s pick:</strong> {pick.reason.toLowerCase()}.</p>}
                         {isIn ? (
-                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "with welcome board and arch" : "backdrop only"} picked by the parent` : ""}.</p>
+                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "the full set" : "backdrop and cake stand"} picked by the parent` : ""}.</p>
                         ) : (
                           canUse && usable && (
                             <button type="button" className="chip" disabled={busy} onClick={() => onUse(q.id, i.photoId)}>
@@ -393,5 +394,16 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
         </article>
       ))}
     </section>
+  );
+}
+
+/** Principal model (flow 10 part 3): what MastiPop keeps on a line, founder only. */
+function Margin({ family, payout, floorPct }: { family: number; payout: number; floorPct: number }) {
+  const keep = family - payout;
+  const pct = family > 0 ? Math.round((keep / family) * 1000) / 10 : 0;
+  return (
+    <p className="fine" data-testid="margin">
+      MastiPop keeps {money(keep)} ({pct}%){pct < floorPct ? <strong> · below the {floorPct}% floor</strong> : null}
+    </p>
   );
 }

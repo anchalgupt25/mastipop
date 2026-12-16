@@ -1,5 +1,6 @@
-// Flow 10 part 2 (quotes first): after the family confirms, up to 3 eligible pros per photo-based area
-// are asked to quote on the family's pictures. Pros answer by tap on /pro/quote/<id>; reminders and
+// Flow 10 part 2 (quotes first, principal model): after the family confirms, every eligible pro whose
+// typical price is within the family's agreed price (up to quotes.max_pros_per_category) is asked to
+// quote on the family's pictures. Pros answer by tap on /pro/quote/<id>; reminders and
 // expiry are scheduled_jobs timers; the founder sees every quote in the booking review.
 // Scoped views (hard rule 5): pros never see the family's budget, existing quotes, name or contact.
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -14,6 +15,7 @@ import { scheduleJob, type JobHandler } from "@/jobs";
 import { AREA_TO_SERVICE } from "@/package/areas";
 import { candidatesFor } from "@/package/build";
 import { busyVendorIds, loadOffers } from "@/package/store";
+import { typicalPrices, withinAgreed } from "@/quotes/estimate";
 import { checkQuote, FIDELITY_FOR_PRO, prosToAsk, SIZES, type CheckedItem, type QuoteItemInput } from "@/quotes/rules";
 import { SITE_URL } from "@/site";
 import { transition } from "@/state/transition";
@@ -50,9 +52,9 @@ export async function startQuoteRound(deps: QuoteDeps, bookingId: string): Promi
   if (!b) return {};
   const asked: Partial<Record<PhotoArea, number>> = {};
   for (const area of quoteAreas(b.brief as Brief)) {
-    // Top up to pros_per_category in all, so a second call asks nobody new.
+    // Top up to max_pros_per_category in all, so a second call asks nobody new.
     const have = await deps.db.select({ id: quoteRequests.id }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
-    asked[area] = await askMore(deps, bookingId, area, deps.config.quotes.pros_per_category - have.length);
+    asked[area] = await askMore(deps, bookingId, area, deps.config.quotes.max_pros_per_category - have.length);
   }
   return asked;
 }
@@ -64,9 +66,14 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
   const brief = b.brief as Brief;
   const offers = await loadOffers(db, { includeSample: !!deps.includeSample });
   const ctx = { today: localDate(clock.now(), config), config, busyVendorIds: await busyVendorIds(db, { date: brief.date, timeOfDay: b.timeOfDay, bookingId }) };
-  const eligible = candidatesFor(area, offers, brief, ctx)
+  const all = candidatesFor(area, offers, brief, ctx)
     .filter((c) => c.eligible)
     .map((c) => c.option);
+  // Principal model (flow 10 step 6h): pros whose typical price is above what the family agreed to
+  // aren't asked. No agreed price (no estimate yet): everyone eligible.
+  const agreed = (brief[`estimate_${area}`] as { agreed_cents?: number } | undefined)?.agreed_cents;
+  const fits = withinAgreed(typicalPrices(all), agreed);
+  const eligible = all.filter((o) => fits(o.vendorId));
   const before = await db.select({ vendorId: quoteRequests.vendorId }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
   const picked = prosToAsk(eligible, count, new Set(before.map((r) => r.vendorId)));
   const now = clock.now();
@@ -80,7 +87,8 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
     if (!row) continue;
     await tellPro(deps, row.id, "new");
     await scheduleJob(db, { kind: QUOTE_REMINDER_JOB, entity: "quote_request", entityId: row.id, runAt: addDaytimeMinutes(now, config.quotes.reminder_daytime_minutes, config) });
-    await scheduleJob(db, { kind: QUOTE_EXPIRE_JOB, entity: "quote_request", entityId: row.id, runAt: replyBy });
+    // Asked to reply within reply_daytime_minutes; the request closes at expire_daytime_minutes.
+    await scheduleJob(db, { kind: QUOTE_EXPIRE_JOB, entity: "quote_request", entityId: row.id, runAt: addDaytimeMinutes(now, config.quotes.expire_daytime_minutes, config) });
   }
   if (count > 0 && !picked.length && !before.length) {
     const ref = bookingRef(config, bookingId);
@@ -101,7 +109,8 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
   const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
   const n = photosOf(brief, q.r.area).length;
   const party = `${brief.occasion === "baby_shower" ? "a baby shower" : "a birthday"}${brief.date ? ` on ${friendlyDate(brief.date)}` : ""}${q.timeOfDay ? ` (${q.timeOfDay})` : ""}${cityForZip(brief.zip) ? ` in ${cityForZip(brief.zip)}` : ""}`;
-  const by = friendlyLocal(q.r.replyBy, config);
+  // The follow-up gives the time the request closes, not the reply time that has just passed.
+  const by = friendlyLocal(kind === "new" ? q.r.replyBy : addDaytimeMinutes(q.r.sentAt, config.quotes.expire_daytime_minutes, config), config);
   const body =
     kind === "new"
       ? `${hi} A family would love your quote for their ${AREA_WORD[q.r.area]}: ${party}. They've shared ${n === 1 ? "a picture" : `${n} pictures`}. Can you take a look and reply by ${by}? ${SITE_URL}/pro/r/${token}`
@@ -136,8 +145,12 @@ export function quoteExpireHandler(deps: QuoteDeps): JobHandler {
 async function askNextIfTime(deps: QuoteDeps, bookingId: string, area: PhotoArea) {
   const [b] = await deps.db.select({ state: bookings.state, reviewDueAt: bookings.reviewDueAt }).from(bookings).where(eq(bookings.id, bookingId));
   if (b?.state !== "PACKAGE_REVIEW" || !b.reviewDueAt) return;
-  if (addDaytimeMinutes(deps.clock.now(), deps.config.quotes.reply_daytime_minutes, deps.config) > b.reviewDueAt) return;
-  await askMore(deps, bookingId, area, 1);
+  if (addDaytimeMinutes(deps.clock.now(), deps.config.quotes.expire_daytime_minutes, deps.config) > b.reviewDueAt) return;
+  // Nobody new is asked while enough answers could still come in (min_answers).
+  const rows = await deps.db.select({ state: quoteRequests.state }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
+  const live = rows.filter((r) => r.state === "SENT" || r.state === "ANSWERED").length;
+  if (live >= deps.config.quotes.min_answers || rows.length >= deps.config.quotes.max_pros_per_category) return;
+  await askMore(deps, bookingId, area, deps.config.quotes.min_answers - live);
 }
 
 // ---------- the pro's side ----------
