@@ -64,13 +64,25 @@ export const vendorFieldSchemas = {
       delivery_fee_cents: cents.optional(),
     })
     .strict(),
+  /** Bakers (step 8b): delivery to the party venue, and its fee in their own city and elsewhere in the Bay Area. */
+  cake_delivery: z
+    .object({
+      delivers_to_venue: z.boolean(),
+      same_city_fee_cents: cents.optional(),
+      bay_area_fee_cents: cents.optional(),
+    })
+    .strict()
+    .refine(
+      (d) => !d.delivers_to_venue || (d.same_city_fee_cents !== undefined && d.bay_area_fee_cents !== undefined),
+      "What do you charge to deliver in your city, and elsewhere in the Bay Area? Put 0 if it's free.",
+    ),
 } as const;
 
 export type VendorField = keyof typeof vendorFieldSchemas;
 export const VENDOR_FIELDS = Object.keys(vendorFieldSchemas) as VendorField[];
 
 /** Fields that live in vendors.category_answers rather than their own column. */
-export const CATEGORY_ANSWER_FIELDS = new Set<VendorField>(["cosmetic_grade", "borax_free", "rents_jumpers", "return_gift"]);
+export const CATEGORY_ANSWER_FIELDS = new Set<VendorField>(["cosmetic_grade", "borax_free", "rents_jumpers", "return_gift", "cake_delivery"]);
 
 export function checkVendorField(field: string, value: unknown): { ok: true; value: unknown } | { ok: false; reason: string } {
   if (!(VENDOR_FIELDS as string[]).includes(field)) return { ok: false, reason: `I can't save "${field}".` };

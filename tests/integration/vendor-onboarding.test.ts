@@ -424,10 +424,18 @@ describe("category asks", () => {
     await throughTicks(deps, id);
     expect((await getOnboarding(deps, id)).step.id).toBe("8a");
     await saveVendorField(deps, id, "baker_permit", "none");
+    // Then delivery: MastiPop prefers it; both fees needed when they deliver; terms stay off until answered.
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "8b", variant: "cake_delivery", suggestCents: { same_city: 1000, bay_area: 2000 } });
+    expect((await agreeTerms(deps, id)).ok).toBe(false);
+    expect((await saveVendorField(deps, id, "cake_delivery", { delivers_to_venue: true, same_city_fee_cents: 1000 })).ok).toBe(false);
+    expect((await saveVendorField(deps, id, "cake_delivery", { delivers_to_venue: true, same_city_fee_cents: 1000, bay_area_fee_cents: 2500 })).ok).toBe(true);
+    expect((await getOnboarding(deps, id)).step.id).toBe("9");
     await agreeTerms(deps, id);
     const sub = await submitForReview(deps, id);
     expect(sub.profile.state).toBe("IN_REVIEW");
-    expect(sub.report?.checks.find((c) => c.name === "documents")?.evidence).toMatch(/no cake jobs/i);
+    const docs = sub.report?.checks.find((c) => c.name === "documents")?.evidence;
+    expect(docs).toMatch(/no cake jobs/i);
+    expect(docs).toMatch(/Delivers cake to the venue: \$10 in .+, \$25 elsewhere in the Bay Area/);
   });
 
   it("a Class B baker adds a permit photo before terms", async () => {
@@ -437,6 +445,8 @@ describe("category asks", () => {
     await saveVendorField(deps, id, "baker_permit", "cfo_class_b");
     expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "8a", variant: "permit_photo" });
     await addDocument(deps, id, { kind: "cfo_class_b", bytes: pdf() });
+    expect((await getOnboarding(deps, id)).step).toMatchObject({ id: "8b", variant: "cake_delivery" });
+    await saveVendorField(deps, id, "cake_delivery", { delivers_to_venue: false });
     expect((await getOnboarding(deps, id)).step.id).toBe("9");
   });
 

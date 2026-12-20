@@ -39,6 +39,7 @@ export interface CategoryAnswers {
   borax_free?: boolean;
   rents_jumpers?: boolean;
   return_gift?: ReturnGiftAnswers;
+  cake_delivery?: { delivers_to_venue?: boolean; same_city_fee_cents?: number; bay_area_fee_cents?: number };
 }
 
 export interface VendorProfile {

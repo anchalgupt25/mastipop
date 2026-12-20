@@ -47,6 +47,9 @@ const schema = z.object({
   cake: z.object({
     through_mastipop_permits: z.array(z.string()),
     direct_payment_permits: z.array(z.string()),
+    /** Pro sign-up (step 8b, cake delivery): the delivery fees MastiPop suggests to bakers. */
+    delivery_recommended_same_city_cents: cents,
+    delivery_recommended_bay_area_cents: cents,
   }),
   host_payments: z.object({
     hold_amount_cents_launch: cents,
