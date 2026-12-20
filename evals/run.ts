@@ -20,7 +20,7 @@ if (only && suites.length === 0) {
 
 if (live && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-const LIVE = new Set(["vendor_extraction"]);
+const LIVE = new Set(["vendor_extraction", "quote_changes"]);
 
 async function main() {
   const rows: Record<string, unknown>[] = [];
@@ -34,8 +34,13 @@ async function main() {
       else if (!process.env.ANTHROPIC_API_KEY) note = "live: no ANTHROPIC_API_KEY";
       else {
         const { AnthropicProvider } = await import("@/mia/anthropic");
-        const { scoreVendorExtraction } = await import("./lib/vendor-live");
-        result = await scoreVendorExtraction(s.cases, new AnthropicProvider());
+        if (s.name === "quote_changes") {
+          const { scoreQuoteChanges } = await import("./lib/quote-live");
+          result = await scoreQuoteChanges(s.cases, new AnthropicProvider());
+        } else {
+          const { scoreVendorExtraction } = await import("./lib/vendor-live");
+          result = await scoreVendorExtraction(s.cases, new AnthropicProvider());
+        }
       }
     }
     const threshold = THRESHOLDS[s.name];

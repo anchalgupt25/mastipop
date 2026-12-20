@@ -15,6 +15,8 @@ export const defaultModelConfig = {
   "photo.tag": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
   "photo.rank": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
   "source.extract": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: null },
+  "quote.match": { provider: "anthropic", modelId: "claude-sonnet-5-5", effort: null },
+  "quote.changes": { provider: "anthropic", modelId: "claude-haiku-5-5", effort: null },
   "offline.evals_judge": { provider: "anthropic", modelId: "claude-opus-5-5", effort: null },
 } as const;
 

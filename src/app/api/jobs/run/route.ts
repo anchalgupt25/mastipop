@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { config } from "@/config";
 import { serverDb } from "@/server/db";
 import { cronAuthorized, runDueJobs } from "@/server/jobs";
+import { sampleProsAllowed } from "@/server/package";
+import { quoteMia } from "@/server/quote-mia";
 import { serverSenders } from "@/server/senders";
 import { systemClock } from "@/time";
 
@@ -13,6 +15,6 @@ export async function POST(req: Request) {
     return Response.json({ ok: false }, { status: 401, headers: { "cache-control": "no-store" } });
   }
   const db = serverDb();
-  const result = await runDueJobs({ db, clock: systemClock, config, send: serverSenders(db) });
+  const result = await runDueJobs({ db, clock: systemClock, config, send: serverSenders(db), includeSample: sampleProsAllowed(), ...quoteMia(db) });
   return Response.json({ ok: true, ...result }, { headers: { "cache-control": "no-store" } });
 }

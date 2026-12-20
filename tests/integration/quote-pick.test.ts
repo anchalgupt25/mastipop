@@ -1,4 +1,5 @@
-// Flow 10 parts 3 and 4 on the database: pros' answers become the decor line by what matters most,
+// Flow 10 parts 3 and 4 on the database: pros' confirmed answers become the decor line (as it is first,
+// then small changes, then what matters most),
 // a price above public stays out until the founder OKs it, the founder can use another quote (and then
 // code leaves that line alone), and the full decor set comes picked; the family can keep it simpler.
 import { afterAll, describe, expect, it } from "vitest";
@@ -13,7 +14,9 @@ import { holdDate } from "@/server/booking";
 import { pickSize, toggleAddOn } from "@/server/package";
 import { approveForHost, reviewView } from "@/server/package-review";
 import { applyQuotePick, chooseQuoteForLine } from "@/server/quote-pick";
-import { okQuotePrice, submitQuote } from "@/server/quotes";
+import { MemoryModelLog } from "@/mia";
+import { ScriptedQuoteMia } from "@/mia/quote/scripted";
+import { confirmQuote, okQuotePrice, submitQuote } from "@/server/quotes";
 import { FakeClock, localDateTime } from "@/time";
 import { testDb } from "./db";
 
@@ -27,7 +30,7 @@ afterAll(async () => {
 });
 
 const clock = new FakeClock(localDateTime("2027-03-02", "10:00"));
-const deps = { db, clock, config, send: createSenders({ mode: "log", outbox: new MemoryOutbox() }), includeSample: false };
+const deps = { db, clock, config, send: createSenders({ mode: "log", outbox: new MemoryOutbox() }), includeSample: false, model: { provider: new ScriptedQuoteMia(), log: new MemoryModelLog() } };
 
 async function pro(level: "premium" | "standard", publicCents: number) {
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -41,8 +44,13 @@ async function pro(level: "premium" | "standard", publicCents: number) {
   return v.id;
 }
 
-async function ask(vendorId: string) {
-  const [r] = await db.insert(quoteRequests).values({ bookingId, area: "decor", vendorId, sentAt: clock.now(), replyBy: new Date(clock.now().getTime() + 86_400_000) }).returning({ id: quoteRequests.id, version: quoteRequests.version });
+/** A request as askMore leaves it: the price per size read from the pro's matched setup. */
+async function ask(vendorId: string, backdrop: number, full: number) {
+  const offerSizes = [
+    { key: "backdrop_cents" as const, cents: backdrop, pkgId: "00000000-0000-4000-8000-000000000001", setup: "Backdrop", by: "mia" as const },
+    { key: "full_cents" as const, cents: full, pkgId: "00000000-0000-4000-8000-000000000002", setup: "Full set", by: "mia" as const },
+  ];
+  const [r] = await db.insert(quoteRequests).values({ bookingId, area: "decor", vendorId, sentAt: clock.now(), replyBy: new Date(clock.now().getTime() + 86_400_000), offerSizes }).returning({ id: quoteRequests.id, version: quoteRequests.version });
   return r;
 }
 
@@ -78,11 +86,14 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
     if (built.status !== "ok") throw new Error(built.status);
     await saveSnapshot(db, bookingId, built, 1);
 
-    a = await ask(proA);
-    b = await ask(proB);
-    expect(await submitQuote(deps, proA, { requestId: a.id, version: a.version, items: [{ photo_id: photo, answer: "with_changes", changes: "Pastel, not gold", closeness: "close", backdrop_cents: 30000, full_cents: 55000 }] })).toEqual({ ok: true });
+    a = await ask(proA, 30000, 55000);
+    b = await ask(proB, 40000, 70000);
+    expect(await submitQuote(deps, proA, { requestId: a.id, version: a.version, items: [{ photo_id: photo, answer: "with_changes", changes: "Pastel, not gold" }] })).toEqual({ ok: true });
+    // Nothing counts until the pro taps "Yes, it all works".
+    expect(await decorLine()).toBeUndefined();
+    expect(await confirmQuote(deps, proA, { requestId: a.id, version: a.version + 1, works: true })).toEqual({ ok: true });
     const line = await decorLine();
-    expect(line).toMatchObject({ vendorId: proA, size: "full_cents", hostLineCents: 55000, quote: { requestId: a.id, photoId: photo, closeness: "close" } });
+    expect(line).toMatchObject({ vendorId: proA, size: "full_cents", hostLineCents: 55000, includes: "One small change from our pro: pastel, not gold.", quote: { requestId: a.id, photoId: photo, closeness: "close" } });
     expect(line!.sizes!.map((s) => [s.key, s.hostLineCents, s.ourPick])).toEqual([
       ["backdrop_cents", 30000, false],
       ["full_cents", 55000, true],
@@ -91,8 +102,9 @@ describe("quotes into the package (flow 10 parts 3 and 4)", () => {
     expect(d).toMatchObject({ actor: "mia", action: "assign", area: "decor", note: "The closest to their pictures" });
   });
 
-  it("a closer quote above the pro's public price waits for the founder's OK, then becomes the pick", async () => {
-    expect(await submitQuote(deps, proB, { requestId: b.id, version: b.version, items: [{ photo_id: photo, answer: "as_is", closeness: "same", backdrop_cents: 40000, full_cents: 70000 }] })).toEqual({ ok: true });
+  it("an as-is answer priced above the pro's public price waits for the founder's OK, then becomes the pick", async () => {
+    expect(await submitQuote(deps, proB, { requestId: b.id, version: b.version, items: [{ photo_id: photo, answer: "as_is" }] })).toEqual({ ok: true });
+    expect(await confirmQuote(deps, proB, { requestId: b.id, version: b.version + 1, works: true })).toEqual({ ok: true });
     expect((await decorLine())?.vendorId).toBe(proA);
     let view = await reviewView(deps, bookingId);
     expect(view!.quotePicks.decor).toMatchObject({ requestId: a.id });

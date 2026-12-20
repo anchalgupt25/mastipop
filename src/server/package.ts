@@ -10,7 +10,7 @@ import { buildPackage, chooseSize, setAddOn, swapOption, type BuildResult, type 
 import { busyVendorIds, latestSnapshot, loadOffers, saveSnapshot, type Snapshot } from "@/package/store";
 import type { Senders } from "@/adapters";
 import { startReview } from "./package-review";
-import { startQuoteRound } from "./quotes";
+import { startQuoteRound, type QuoteDeps } from "./quotes";
 import { transition } from "@/state/transition";
 import { localDate, type Clock } from "@/time";
 
@@ -20,6 +20,8 @@ export interface PackageDeps {
   config: Config;
   /** Needed when the founder reviews packages first (config.package_review.enabled): alerts go out. */
   send?: Senders;
+  /** Mia and the family's pictures for the quote round (flow 10); without them code's rule matches setups. */
+  quoteMia?: Pick<QuoteDeps, "model" | "media">;
 }
 
 /** Made-up sample pros (seed only) are never offered on the production site. */
@@ -47,7 +49,7 @@ export async function openPackage(deps: PackageDeps, input: { bookingId: string;
     if (!deps.send) throw new Error("package review needs senders");
     const { dueAt } = await startReview({ ...deps, send: deps.send }, { bookingId: input.bookingId, version: b.version, built });
     // Flow 10: pros quote on the family's pictures while the founder reviews.
-    await startQuoteRound({ ...deps, send: deps.send, includeSample: sampleProsAllowed() }, input.bookingId);
+    await startQuoteRound({ ...deps, send: deps.send, includeSample: sampleProsAllowed(), ...deps.quoteMia }, input.bookingId);
     await logFunnel(db, { sessionId: input.sessionId, bookingId: input.bookingId, hostId: input.hostId ?? undefined, event: "package_review_wait", props: { count: built.lines.length }, source: "server", at: deps.clock.now() });
     return { status: "in_review", dueAt };
   }

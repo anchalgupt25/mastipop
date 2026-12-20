@@ -162,6 +162,8 @@ const schema = z.object({
   quotes: z.object({
     enabled: z.boolean(),
     max_pros_per_category: z.number().int().positive(),
+    min_pros_per_category: z.number().int().positive(),
+    pro_hold_hours: z.number().int().positive(),
     reply_daytime_minutes: z.number().int().positive(),
     reminder_daytime_minutes: z.number().int().positive(),
     expire_daytime_minutes: z.number().int().positive(),

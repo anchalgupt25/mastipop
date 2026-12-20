@@ -6,13 +6,14 @@ import { config } from "@/config";
 import { vendorFromSession } from "@/auth/vendor";
 import type { QuoteItemInput } from "@/quotes/rules";
 import { serverDb } from "@/server/db";
-import { declineQuote, proQuote, submitQuote, type ProQuoteView, type QuoteResult } from "@/server/quotes";
+import { quoteMia } from "@/server/quote-mia";
+import { confirmQuote, declineQuote, proQuote, submitQuote, type ProQuoteView, type QuoteResult } from "@/server/quotes";
 import { serverSenders } from "@/server/senders";
 import { sampleProsAllowed } from "@/server/package";
 import { systemClock } from "@/time";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const deps = () => ({ db: serverDb(), clock: systemClock, config, send: serverSenders(serverDb()), includeSample: sampleProsAllowed() });
+const deps = () => ({ db: serverDb(), clock: systemClock, config, send: serverSenders(serverDb()), includeSample: sampleProsAllowed(), ...quoteMia(serverDb()) });
 
 async function vendor(): Promise<string | null> {
   return vendorFromSession({ db: serverDb(), clock: systemClock, config }, (await cookies()).get("mp_vendor")?.value);
@@ -30,6 +31,14 @@ export async function sendQuote(input: { requestId: string; version: number; ite
   if (!v) return { ok: false, reason: "Please sign in again." };
   if (!UUID.test(String(input?.requestId)) || !Number.isInteger(input?.version) || !Array.isArray(input?.items)) return { ok: false, reason: "Please reload and try again." };
   return submitQuote(deps(), v, { requestId: input.requestId, version: input.version, items: input.items.slice(0, 6) });
+}
+
+/** "Yes, it all works" or "No, it doesn't work": the pro's commitment, by tap (hard rule 3). */
+export async function confirmMyQuote(input: { requestId: string; version: number; works: boolean }): Promise<QuoteResult> {
+  const v = await vendor();
+  if (!v) return { ok: false, reason: "Please sign in again." };
+  if (!UUID.test(String(input?.requestId)) || !Number.isInteger(input?.version) || typeof input?.works !== "boolean") return { ok: false, reason: "Please reload and try again." };
+  return confirmQuote(deps(), v, input);
 }
 
 export async function passOnQuote(input: { requestId: string; version: number; reason: "busy" | "not_for_me" }): Promise<QuoteResult> {

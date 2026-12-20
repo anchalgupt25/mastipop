@@ -9,9 +9,9 @@ import type { Clock } from "@/time";
 import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
 import { HOLD_EXPIRY_JOB, holdExpiryHandler } from "./booking";
 import { REVIEW_REMINDER_JOB, reviewReminderHandler } from "./package-review";
-import { QUOTE_EXPIRE_JOB, QUOTE_REMINDER_JOB, quoteExpireHandler, quoteReminderHandler } from "./quotes";
+import { QUOTE_EXPIRE_JOB, QUOTE_RELEASE_JOB, QUOTE_REMINDER_JOB, quoteExpireHandler, quoteReleaseHandler, quoteReminderHandler, type QuoteDeps } from "./quotes";
 
-export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders };
+export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders } & Pick<QuoteDeps, "model" | "media" | "includeSample">;
 
 /** Every timer kind the app runs, and who handles it. */
 export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
@@ -19,6 +19,7 @@ export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
     [REMINDER_JOB]: reminderHandler(deps), [HOLD_EXPIRY_JOB]: holdExpiryHandler(deps), [REVIEW_REMINDER_JOB]: reviewReminderHandler(deps),
     [QUOTE_REMINDER_JOB]: quoteReminderHandler(deps),
     [QUOTE_EXPIRE_JOB]: quoteExpireHandler(deps),
+    [QUOTE_RELEASE_JOB]: quoteReleaseHandler(deps),
   };
 }
 

@@ -23,8 +23,8 @@ describe("every timer kind has a handler", () => {
     const { REMINDER_JOB } = await import("@/vendor/reminder");
     const { HOLD_EXPIRY_JOB } = await import("@/server/booking");
     const { REVIEW_REMINDER_JOB } = await import("@/server/package-review");
-    const { QUOTE_EXPIRE_JOB, QUOTE_REMINDER_JOB } = await import("@/server/quotes");
+    const { QUOTE_EXPIRE_JOB, QUOTE_RELEASE_JOB, QUOTE_REMINDER_JOB } = await import("@/server/quotes");
     const handlers = dueJobHandlers({} as Parameters<typeof dueJobHandlers>[0]);
-    expect(Object.keys(handlers).sort()).toEqual([HOLD_EXPIRY_JOB, REMINDER_JOB, REVIEW_REMINDER_JOB, QUOTE_REMINDER_JOB, QUOTE_EXPIRE_JOB].sort());
+    expect(Object.keys(handlers).sort()).toEqual([HOLD_EXPIRY_JOB, REMINDER_JOB, REVIEW_REMINDER_JOB, QUOTE_REMINDER_JOB, QUOTE_EXPIRE_JOB, QUOTE_RELEASE_JOB].sort());
   });
 });

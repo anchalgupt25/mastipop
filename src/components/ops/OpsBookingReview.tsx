@@ -319,8 +319,16 @@ function FamilyAsks({ b }: { b: ReviewView["brief"] }) {
   );
 }
 
-const QUOTE_STATE: Record<string, string> = { SENT: "Waiting for their answer", ANSWERED: "Answered", DECLINED: "Passed", EXPIRED: "No answer in time", CANCELLED: "Cancelled" };
-const ANSWER_WORDS: Record<string, string> = { as_is: "Can make it as it is", with_changes: "Can make it with changes", not_this: "Can't make this one" };
+const QUOTE_STATE: Record<string, string> = {
+  SENT: "Waiting for their answer",
+  ANSWERED: "Answered, not confirmed yet",
+  CONFIRMED: "Confirmed: design, date, time and price work",
+  RELEASED: "Confirmed, then released after the hold time",
+  DECLINED: "Passed",
+  EXPIRED: "No answer in time",
+  CANCELLED: "Cancelled",
+};
+const ANSWER_WORDS: Record<string, string> = { as_is: "Can recreate it as it is", with_changes: "Similar, with changes", not_this: "Can't recreate this one" };
 const CLOSE_WORDS: Record<string, string> = { same: "almost the same (95%+)", close: "close, a few changes", different: "a different look" };
 
 /** Flow 10: every pro asked to quote on the family's pictures, side by side per area. */
@@ -343,22 +351,31 @@ function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; 
           </h3>
           <p className="fine">
             {QUOTE_STATE[q.state] ?? q.state}
-            {q.state === "SENT" ? `, reply by ${q.replyByText}` : q.answeredText ? `, ${q.answeredText}` : ""}
+            {q.state === "SENT" ? `, reply by ${q.replyByText}` : q.confirmedText ? `, ${q.confirmedText}` : q.answeredText ? `, ${q.answeredText}` : ""}
           </p>
+          {q.offer.length > 0 && (
+            <p className="fine">
+              Asked at:{" "}
+              {q.offer
+                .map((o) => `${o.key === "backdrop_cents" ? "backdrop and cake stand" : o.key === "full_cents" ? "full set" : "cake"} ${money(o.cents)} (their “${o.setup}”${o.by === "rule" ? ", matched by rule" : ""})`)
+                .join(" · ")}
+            </p>
+          )}
           {q.items.length > 0 && (
             <ul className="fine">
               {q.items.map((i) => (
                 <li key={i.photoId}>
                   Picture {pic(q.area, i.photoId)}: {ANSWER_WORDS[i.answer]}
                   {i.changes ? ` (${i.changes})` : ""}
-                  {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
+                  {i.changeSize ? `; Mia says ${i.changeSize === "small" ? "small changes" : "large changes, left out"}` : i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
+                  {i.familyWords ? <span className="block">The family sees: “{i.familyWords}”</span> : null}
                   {[i.backdropCents && ` · backdrop and cake stand ${money(i.backdropCents)}`, i.fullCents && ` · full set ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
                   {(() => {
                     const pick = view.quotePicks[q.area];
                     const inPkg = view.inPackage[q.area];
                     const isPick = pick?.requestId === q.id && pick.photoId === i.photoId;
                     const isIn = inPkg?.requestId === q.id && inPkg.photoId === i.photoId;
-                    const usable = q.state === "ANSWERED" && i.answer !== "not_this" && (!q.needsFounderOk || !!q.founderOkText);
+                    const usable = q.state === "CONFIRMED" && (i.answer === "as_is" || i.changeSize === "small") && (!q.needsFounderOk || !!q.founderOkText);
                     return (
                       <>
                         {isPick && <p className="fine"><strong>Mia&apos;s pick:</strong> {pick.reason.toLowerCase()}.</p>}
