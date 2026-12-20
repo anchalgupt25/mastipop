@@ -11,7 +11,6 @@ const schema = z.object({
   timezone: z.string(),
   commission: z.object({
     vendor_pct: pct,
-    host_line_equals_vendor_quote: z.literal(true),
     block_quote_above_public_price: z.boolean(),
     class_a_cake_pct: pct,
   }),
@@ -156,11 +155,20 @@ const schema = z.object({
     max_people_per_reply: z.number().int().positive(),
     max_replies_per_invite: z.number().int().positive(),
   }),
+  pricing: z.object({
+    model: z.literal("principal"),
+    margin_enabled: z.boolean(),
+    estimate_round_cents: z.number().int().positive(),
+    target_margin_pct: pct,
+    margin_floor_pct: pct,
+  }),
   quotes: z.object({
     enabled: z.boolean(),
-    pros_per_category: z.number().int().positive(),
+    max_pros_per_category: z.number().int().positive(),
     reply_daytime_minutes: z.number().int().positive(),
     reminder_daytime_minutes: z.number().int().positive(),
+    expire_daytime_minutes: z.number().int().positive(),
+    min_answers: z.number().int().positive(),
     max_price_cents: z.number().int().positive(),
   }),
   rounding: z.object({

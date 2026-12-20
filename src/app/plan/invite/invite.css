@@ -57,3 +57,18 @@
 .inv-planned p { margin: 0; color: var(--ink-2); font-size: 14px; }
 .inv-planned a { color: var(--pink-deep); font-weight: 700; }
 .chip[role="radio"][aria-checked="true"] { background: var(--pink-soft); border-color: var(--pink); color: var(--pink-deep); font-weight: 600; }
+
+/* Flow 04: guests added by number */
+.inv-head-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inv-guests { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.inv-guest { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line, #e6dccf); border-radius: 12px; background: #fff; }
+.inv-guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.inv-guest-actions .as-button, .inv-guest-actions .secondary { min-height: 44px; display: inline-flex; align-items: center; }
+.inv-status { margin: 2px 0 0; font-size: 14px; color: #54453b; }
+.inv-status-yes { color: #2f7a57; font-weight: 600; }
+.inv-status-no { color: #6b5d52; }
+.inv-status-opened, .inv-status-sent { color: #8a5a00; }
+.inv-add input { font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; padding: 11px 14px; min-height: 48px; width: 100%; }
+.inv-add label { font-weight: 600; }
+.inv-guest-actions .inv-link { padding: 0; min-height: 44px; display: inline-flex; align-items: center; }
+.inv-guest-actions { gap: 4px 18px; }

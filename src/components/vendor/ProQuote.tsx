@@ -9,23 +9,16 @@ import { loadQuote, passOnQuote, sendQuote } from "@/app/pro/quote/actions";
 import type { ProQuoteView } from "@/server/quotes";
 
 type Answer = "as_is" | "with_changes" | "not_this";
-type Close = "same" | "close" | "different";
 interface Draft {
   answer?: Answer;
   changes: string;
-  closeness?: Close;
   prices: Record<string, string>;
 }
 
 const ANSWERS: [Answer, string][] = [
-  ["as_is", "Yes, as it is"],
-  ["with_changes", "Yes, with changes"],
-  ["not_this", "Not this one"],
-];
-const CLOSENESS: [Close, string][] = [
-  ["same", "Almost the same (95% or more)"],
-  ["close", "Close, a few changes"],
-  ["different", "A different look"],
+  ["as_is", "Yes, the same or very close"],
+  ["with_changes", "Yes, similar with small changes"],
+  ["not_this", "No, I can't"],
 ];
 const money = (c: number | null) => (c ? `$${(c / 100).toLocaleString("en-US")}` : null);
 const label = <T extends string>(pairs: [T, string][], v: T | null | undefined) => pairs.find(([k]) => k === v)?.[1] ?? "";
@@ -109,8 +102,7 @@ export function ProQuote() {
                   <strong>{label(ANSWERS, a.answer)}</strong>
                   {a.changes ? `: ${a.changes}` : ""}
                 </p>
-                {a.closeness && <p className="fine">{label(CLOSENESS, a.closeness)}</p>}
-                <p className="fine">{[a.backdropCents && `Backdrop only ${money(a.backdropCents)}`, a.fullCents && `With welcome board and arch ${money(a.fullCents)}`, a.cakeCents && money(a.cakeCents)].filter(Boolean).join(" · ")}</p>
+                <p className="fine">{[a.backdropCents && `Backdrop and cake stand ${money(a.backdropCents)}`, a.fullCents && `Full set ${money(a.fullCents)}`, a.cakeCents && money(a.cakeCents)].filter(Boolean).join(" · ")}</p>
               </li>
             ))}
           </ul>
@@ -127,7 +119,7 @@ export function ProQuote() {
     if (!x.answer) return false;
     if (x.answer === "not_this") return true;
     if (x.answer === "with_changes" && x.changes.trim().length < 3) return false;
-    return !!x.closeness && v.sizes.some((s) => Number(x.prices[s.key]) > 0);
+    return v.sizes.some((s) => Number(x.prices[s.key]) > 0);
   });
 
   return (
@@ -163,22 +155,12 @@ export function ProQuote() {
               </fieldset>
               {x.answer === "with_changes" && (
                 <>
-                  <label htmlFor={`chg-${p.id}`}>What would change, and how?</label>
+                  <label htmlFor={`chg-${p.id}`}>What would you change, and how?</label>
                   <textarea id={`chg-${p.id}`} rows={3} maxLength={500} value={x.changes} onChange={(e) => set(p.id, { changes: e.target.value })} />
                 </>
               )}
               {can && (
                 <>
-                  <fieldset>
-                    <legend>How close will it look?</legend>
-                    <div className="chips">
-                      {CLOSENESS.map(([k, l]) => (
-                        <button key={k} type="button" className="chip" aria-pressed={x.closeness === k} onClick={() => set(p.id, { closeness: k })}>
-                          {l}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
                   {v.sizes.map((s) => (
                     <div key={s.key} className="quote-price">
                       <label htmlFor={`${s.key}-${p.id}`}>
@@ -210,7 +192,7 @@ export function ProQuote() {
                 const cents = (k: string) => (Number(x.prices[k]) > 0 ? Number(x.prices[k]) * 100 : undefined);
                 return x.answer === "not_this"
                   ? { photo_id: p.id, answer: "not_this" as const }
-                  : { photo_id: p.id, answer: x.answer!, changes: x.answer === "with_changes" ? x.changes.trim() : undefined, closeness: x.closeness, backdrop_cents: cents("backdrop_cents"), full_cents: cents("full_cents"), cake_cents: cents("cake_cents") };
+                  : { photo_id: p.id, answer: x.answer!, changes: x.answer === "with_changes" ? x.changes.trim() : undefined, backdrop_cents: cents("backdrop_cents"), full_cents: cents("full_cents"), cake_cents: cents("cake_cents") };
               }),
             }),
           )

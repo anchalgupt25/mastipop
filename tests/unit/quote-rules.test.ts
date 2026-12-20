@@ -35,10 +35,10 @@ describe("checking a pro's quote", () => {
     expect(ok([{ photo_id: "p1", answer: "not_this" }, { photo_id: "p1", answer: "not_this" }]).ok).toBe(false);
     expect(ok([{ photo_id: "p1", answer: "not_this" }, { photo_id: "zz", answer: "not_this" }]).ok).toBe(false);
   });
-  it("'with changes' needs what and how; anything they can make needs how close and a price", () => {
-    const base = { photo_id: "p1", closeness: "close", full_cents: 40000 };
+  it("'with changes' needs what and how; anything they can make needs a price; closeness comes from the answer", () => {
+    const base = { photo_id: "p1", full_cents: 40000 };
     expect(ok([{ ...base, answer: "with_changes" }, { photo_id: "p2", answer: "not_this" }])).toMatchObject({ ok: false, reason: "What would you change, and how for picture 1?" });
-    expect(ok([{ photo_id: "p1", answer: "as_is", full_cents: 40000 }, { photo_id: "p2", answer: "not_this" }])).toMatchObject({ ok: false, reason: "How close will it look for picture 1?" });
+    expect(ok([{ photo_id: "p1", answer: "as_is", full_cents: 40000 }, { photo_id: "p2", answer: "not_this" }])).toMatchObject({ ok: true, items: [{ closeness: "same" }, { closeness: null }] });
     expect(ok([{ photo_id: "p1", answer: "as_is", closeness: "same" }, { photo_id: "p2", answer: "not_this" }])).toMatchObject({ ok: false, reason: "Please add a price for at least one size for picture 1." });
     const r = ok([{ ...base, answer: "with_changes", changes: "Pastel balloons instead of gold" }, { photo_id: "p2", answer: "not_this", full_cents: 1 }]);
     expect(r).toEqual({

@@ -58,7 +58,7 @@ async function quoteLines(deps: Deps, bookingId: string, area: PhotoArea) {
         answer: item.answer,
         changes: i.changes,
         closeness: i.closeness,
-        sizes: line.sizes ? line.sizes.map((s) => ({ key: s.key, hostCents: s.hostLineCents })) : [{ key: "cake_cents", hostCents: line.hostLineCents }],
+        sizes: line.sizes ? line.sizes.map((s) => ({ key: s.key, hostCents: s.hostLineCents, quoteCents: s.quoteCents })) : [{ key: "cake_cents", hostCents: line.hostLineCents, quoteCents: line.quoteCents }],
         levelRank: line.levelRank ?? 0,
         style: line.style ?? 0,
         lastOfferedAt: line.lastOfferedAt ?? null,

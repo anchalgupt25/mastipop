@@ -4,6 +4,8 @@
 
 > **Dec 10–11 (founder):** the alpha shares by link only. MastiPop makes the themed invite; the host sends the link from their own phone (WhatsApp, text, share sheet, copy). MastiPop doesn't email or text guests, so "Email it for me", the guest's WhatsApp number and the day-before reminder are left out for now. Guests give adults and kids, allergies or diet needs, and an optional note for the family; the host sees adults and kids apart, with the notes. Built in slice 10 (`/plan/invite`, `/p/{slug}`).
 
+> **Dec 15 (founder):** two ways to send, guest numbers recommended. (1) **Send each guest their own link:** the host adds guests' names and WhatsApp or mobile numbers; each guest gets a personal link (`/p/{slug}?g={code}`). The host taps **Send on WhatsApp** by each name: their own WhatsApp opens to that number with the message ready, so it comes from the host (or **Not on WhatsApp? Text instead**). MastiPop sees each guest's open and reply, so the host sees who hasn't answered and who to nudge. (2) **Or share one link:** copy, share sheet, WhatsApp or text to anyone or a group, as before. MastiPop still never sends the first message to a guest: WhatsApp's business rules and US texting rules need the guest's own opt-in, and a host's list isn't that. Reminders from MastiPop come later, only to guests who tick "Remind me on WhatsApp" when they reply (the WhatsApp template needs approval first).
+
 **Goal:** Mia drafts a themed invite; the host approves it and sends it to the guests they choose. Guests RSVP with no app or account, and the headcount feeds the booking.
 
 ## When invites unlock
@@ -19,6 +21,7 @@
   - **Send on WhatsApp / Share** opens the phone's share sheet; the host sends the link from their own WhatsApp to the contacts or groups they choose.
   - **Email it for me:** the host types guests' email addresses and MastiPop emails the invite once to each.
   - **Copy link.**
+- **Guests by number (recommended):** name and number (US numbers as typed; other countries with + and the country code), at most `invites.max_replies_per_invite`; a repeat number is refused. Each row shows the number and where that guest is: Not sent yet · Sent, not opened · Opened, no reply yet · Coming · Maybe · Can't make it, with a line like "3 of 8 replied · 4 waiting for a reply · 1 to send". Send is off until the design is approved. Removing a guest stops their link naming them. Personal links keep working after **Make a new link**; a personal code never opens another family's invite.
 - Live RSVP list: tiles for **kids coming** and **adults coming** (yes only), maybe (with its adults and kids) and can't make it; a list of allergies and diet needs; a list of guests' notes; then the guests grouped Coming · Maybe · Can't make it. The host can add, edit or remove replies for guests who replied on WhatsApp or in person.
 - **Make a new link** rotates the slug; the old link stops working, and guests who already replied keep their reply.
 - Alpha drafting (Dec 11): the words come from the booking by code (headline "Aarav turns 5", message, "With love, Aarav's family", start and end from the time of day, RSVP-by T−10 capped at T−7), not a model call; Mia writing them is a later change with its own eval.
@@ -42,6 +45,10 @@
 - Given the RSVP-by date picker, then dates after T−7 are disabled.
 - Given a guest opts in, then exactly one reminder goes out the day before; nothing else is sent to guests without a marketing opt-in.
 - The slug is unguessable (≥ 128 bits) and can be rotated by the host.
+- Given a guest added by number, then Send opens `wa.me/{number}` (or `sms:`) with "Hi {first name}! {headline}. You're invited. Please RSVP here: {personal link}", and MastiPop sends nothing itself.
+- Given a guest opens their personal link, then the host sees "Opened, no reply yet"; given they reply, the host sees their answer on that row, and the reply form starts with the name the host typed.
+- Given a personal link opened on a second phone, then it shows and updates the same reply (no duplicate).
+- Given an unapproved design, then sending to a guest is refused by the API.
 
 ## Events
-`invite_drafted {before_booking}`, `invite_design_approved`, `invite_shared {channel}`, `guest_view`, `rsvp {response}`, `planned_with_click`.
+`invite_drafted {before_booking}`, `invite_design_approved`, `invite_guest_added`, `invite_shared {channel, kind: personal}` (personal sends), `invite_shared {channel}`, `guest_view {kind: personal | link}`, `guest_view`, `rsvp {response}`, `planned_with_click`.

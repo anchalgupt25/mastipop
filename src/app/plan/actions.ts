@@ -1,6 +1,7 @@
 "use server";
 // Server actions for the host intake chat (/plan). Anyone can call a Server Action directly,
 // so every input is checked here; the intake and its booking belong to the cookie's session.
+import { estimateFor } from "@/server/estimate";
 import { cookies, headers } from "next/headers";
 import { config } from "@/config";
 import { createHostSession, createResumeLink, hostFromSession, sendEmailCode, verifyEmailCode } from "@/auth/host";
@@ -39,6 +40,8 @@ export interface PlanView {
   error?: string;
   /** Step 6e: the family's pictures already added for this area. */
   photos: { id: string }[];
+  /** Step 6h (principal model): code's rough estimate for this area; null when no pro can be priced yet. */
+  estimate?: { estimateCents: number; middleCents: number } | null;
   /** The party's progress flags (bunting). */
   flags: Flag[];
   /** Founder reviews Mia's pick first (decisions 2026-12-10): the parent hears within this many hours. */
@@ -64,6 +67,11 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
   let activities = extra.activities ?? [];
   if (!activities.length && state.step.id === "6c") activities = await activityCardsFor(db, state);
   const photos = state.step.widget === "inspiration" && state.step.area ? (await listInspiration(db, state.bookingId, state.step.area)).map((p) => ({ id: p.id })) : [];
+  let estimate: PlanView["estimate"] = undefined;
+  if (state.step.widget === "estimate" && state.step.area) {
+    const e = await estimateFor(deps(), state.bookingId, state.step.area);
+    estimate = e ? { estimateCents: e.estimateCents, middleCents: e.middleCents } : null;
+  }
   const [bk] = await db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, state.bookingId));
   const flags = partyProgress(
     { started: Object.keys(b).length > 0, stepNumber: parseInt(state.step.id, 10) || 1, intakeCompleted: state.intakeCompleted, bookingState: bk?.state ?? "INTAKE" },
@@ -79,6 +87,7 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
     themes,
     activities,
     photos,
+    ...(estimate !== undefined ? { estimate } : {}),
     gate: extra.gate ?? (state.intakeCompleted ? "done" : "none"),
     reviewHours: config.package_review.enabled ? config.package_review.host_promise_hours : null,
     ...extra,
@@ -218,7 +227,7 @@ async function afterSave(label: string): Promise<PlanView> {
       db,
       state.sessionId,
       "mia",
-      "Here's everything I have. Check it over and change anything. Once you confirm, I'll share your pictures with our pros, check what they can do and what it costs, and come back with your package.",
+      "Here's everything I have. Check it over and change anything. Once you confirm, I'll check with our pros on your date: who's free, and whether they can make it just as it is or with small changes. When I come back to you within 48 hours, I'll share past work from the pros who are free and keen, so you can feel good and excited about it. I'll work with them on everything you need and come back to you with any questions.",
     );
     return view(state);
   }

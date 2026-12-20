@@ -56,7 +56,7 @@ test("a pro answers a quote request by tap", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Quote request: decor" })).toBeVisible();
   await expect(page.getByText("Fremont (exact address after booking)")).toBeVisible();
   await expect(page.getByText("Birthday, turning 4")).toBeVisible();
-  await expect(page.getByText("They'd like it just like the picture.")).toBeVisible();
+  await expect(page.getByText("They'd like it just as it is in the picture.")).toBeVisible();
   await expect(page.getByText(/9,876|Secretchild/)).toHaveCount(0);
   const img = page.getByRole("img", { name: /picture 1/ });
   await expect(img).toBeVisible();
@@ -64,15 +64,15 @@ test("a pro answers a quote request by tap", async ({ page }) => {
 
   const send = page.getByRole("button", { name: /Send my quote/ });
   await expect(send).toBeDisabled();
-  await page.getByRole("button", { name: "Yes, with changes" }).click();
-  await page.getByLabel("What would change, and how?").fill("Paper leaves instead of fabric");
-  await page.getByRole("button", { name: /Almost the same/ }).click();
-  await page.getByLabel(/Backdrop \+ welcome board/).fill("450");
+  await page.getByRole("button", { name: "Yes, similar with small changes" }).click();
+  await page.getByLabel("What would you change, and how?").fill("Paper leaves instead of fabric");
+  await expect(page.getByText("How close will it look?")).toHaveCount(0);
+  await page.getByLabel(/Backdrop, cake stand, welcome board/).fill("450");
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/pro-quote-form.png`, fullPage: true });
   await send.click();
   await expect(page.getByRole("status")).toContainText("Your quote is with Mia");
-  await expect(page.getByText(/With welcome board and arch \$450/)).toBeVisible();
+  await expect(page.getByText(/Full set \$450/)).toBeVisible();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/pro-quote-sent.png`, fullPage: true });
 
   const [r] = await sql`select state, needs_founder_ok from quote_requests where id = ${requestId}`;

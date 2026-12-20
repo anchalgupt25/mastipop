@@ -1,7 +1,7 @@
 // Code decides the next question (flow 02 step order). Mia only phrases it.
 import type { Brief, Field } from "./fields";
 
-export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "6d" | "6e" | "6g" | "7" | "7b" | "8" | "10" | "11" | "12" | "12b" | "13";
+export type StepId = "1" | "1a" | "1b" | "1c" | "1d" | "2" | "2b" | "3" | "4" | "4a" | "5" | "6" | "6b" | "6c" | "6a" | "6d" | "6e" | "6h" | "6g" | "7" | "7b" | "8" | "10" | "11" | "12" | "12b" | "13";
 
 export type Widget =
   | "venue_status_chips"
@@ -20,6 +20,7 @@ export type Widget =
   | "return_gifts"
   | "glam"
   | "inspiration"
+  | "estimate"
   | "existing_quotes"
   | "budget"
   | "top_priority"
@@ -35,7 +36,7 @@ export interface Step {
   widget: Widget;
   /** Step 5 asks the child's interests, or the parents' ideas for babies and baby showers. */
   audience?: "child" | "parents";
-  /** Step 6e: which photo-based area the pictures are for. */
+  /** Steps 6e and 6h: which photo-based area the pictures or the estimate are for. */
   area?: "decor" | "cake";
   /** The flow 02 sample question; Mia rephrases it in her own words. */
   question: string;
@@ -126,12 +127,14 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
       question: "Do you have any pictures in mind for the decor? Screenshots from Instagram or Pinterest are perfect.",
     };
   }
+  if (estimateDue(b, "decor")) return estimateStep("decor");
   if (wanted("cake") && !has(b, "cake")) {
     return { id: "6b", fields: ["cake"], widget: "cake", question: "Let's talk cake. A theme cake, a simple cake, cupcakes, or are you getting your own?" };
   }
   if (wanted("cake") && b.cake?.style !== "own" && !has(b, "inspiration_cake")) {
     return { id: "6e", fields: ["inspiration_cake"], widget: "inspiration", area: "cake", question: "Any pictures of a cake you love? A screenshot is perfect." };
   }
+  if (b.cake?.style !== "own" && estimateDue(b, "cake")) return estimateStep("cake");
   if (wanted("activities") && !has(b, "activities")) {
     return {
       id: "6c",
@@ -204,6 +207,24 @@ export function nextStep(b: Brief, ctx: StepContext): Step {
     id: "13",
     fields: [],
     widget: "summary",
-    question: "Here's everything I have. Once you confirm, I'll share your pictures with our pros, check what they can do and what it costs, and come back with your package.",
+    question: "Here's everything I have. Once you confirm, I'll check with our pros on your date: who's free, and whether they can make it just as it is or with small changes. I'll come back within 48 hours with past work from the pros who are free and keen.",
+  };
+}
+
+/** Step 6h (principal model): once there are pictures for an area, a rough estimate the family agrees to. */
+function estimateDue(b: Brief, area: "decor" | "cake"): boolean {
+  return (b[`inspiration_${area}`]?.photos.length ?? 0) > 0 && !has(b, `estimate_${area}`);
+}
+
+function estimateStep(area: "decor" | "cake"): Step {
+  return {
+    id: "6h",
+    fields: [`estimate_${area}`],
+    widget: "estimate",
+    area,
+    question:
+      area === "decor"
+        ? "Here's a rough idea of what decor like this usually costs, for the backdrop, a cake stand, a welcome board and a small arch. Does that feel OK?"
+        : "Here's a rough idea of what a cake like this usually costs. Does that feel OK?",
   };
 }

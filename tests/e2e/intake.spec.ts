@@ -84,10 +84,20 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
   await expect(widget(page).getByRole("img", { name: "Your decor picture 1" })).toBeVisible();
   await widget(page).getByLabel("What do you love about picture 1?").fill("The pastel balloon arch");
   await expect(widget(page).getByRole("button", { name: "Continue" })).toBeDisabled();
-  await widget(page).getByRole("button", { name: "Close is fine" }).click();
+  await expect(widget(page).getByRole("button", { name: "Open to better ideas" })).toHaveCount(0);
+  await widget(page).getByRole("button", { name: "Small changes are OK" }).click();
   if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q2-pictures.png` });
   await widget(page).getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator(".bubble.me").last()).toContainText("Here is 1 picture for the decor. Close is fine.");
+  await expect(page.locator(".bubble.me").last()).toContainText("Here is 1 picture for the decor. Small changes are OK.");
+
+  // Rough estimate (step 6h, principal model): a number from code, then Seems OK or Feels high.
+  await expect(widget(page).locator(".estimate-figure")).toContainText(/About \$[\d,]+/);
+  await widget(page).getByRole("button", { name: "Feels high" }).click();
+  if (process.env.SHOT_DIR) await widget(page).screenshot({ path: `${process.env.SHOT_DIR}/q2b-estimate.png` });
+  // One price to go on (the sample decorator): no softer number to offer, so they type their own.
+  await widget(page).getByLabel("Your number").fill("400");
+  await widget(page).getByRole("button", { name: "Use this" }).click();
+  await expect(page.locator(".bubble.me").last()).toContainText("About $400 for the decor.");
 
   // Cake: style, flavour, diet.
   await widget(page).getByRole("button", { name: "Theme cake" }).click();
@@ -151,7 +161,8 @@ test("a parent plans from venue to the email gate", async ({ page }) => {
 
   // Summary lists what was said, with a way to change each item.
   await expect(widget(page).getByText("$1,500", { exact: true })).toBeVisible();
-  await expect(widget(page).getByText("1 picture, close is fine")).toBeVisible();
+  await expect(widget(page).getByText("1 picture, small changes are ok")).toBeVisible();
+  await expect(widget(page).getByText(/Decor price you.re OK with/)).toBeVisible();
   await expect(widget(page).getByText(/Photography: already sorted/)).toBeVisible();
   await expect(widget(page).getByRole("button", { name: "Change Theme" })).toBeVisible();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/q5-summary.png`, fullPage: true });

@@ -3,7 +3,6 @@
   "timezone": "America/Los_Angeles",
   "commission": {
     "vendor_pct": 10,
-    "host_line_equals_vendor_quote": true,
     "block_quote_above_public_price": true,
     "class_a_cake_pct": 0
   },
@@ -203,7 +202,7 @@
   },
   "vendor_onboarding": {
     "_note": "Slice 2 (flow 05). Launch area and city list are defaults for the founder to check (decisions.md, Nov 18).",
-    "terms_version": "2026-12-14",
+    "terms_version": "2026-12-15",
     "_phone_code_note": "false while Twilio can't text (company not registered yet): pros type their mobile, it's saved unconfirmed, and the founder confirms it by a call (New pros → Number confirmed by call). Sign-up then asks for email with a code. true brings back the text code.",
     "phone_code_at_signup": false,
     "reminder_after_hours": 24,
@@ -264,12 +263,22 @@
     "max_people_per_reply": 20,
     "max_replies_per_invite": 300
   },
+  "pricing": {
+    "model": "principal",
+    "margin_enabled": false,
+    "estimate_round_cents": 2500,
+    "target_margin_pct": 30,
+    "margin_floor_pct": 20,
+    "_note": "Principal model (business-rules §1.0, decisions 2026-12-14): MastiPop sets the family's price. A quoted line is priced at the family's agreed price (never below the pro's quote, never above the agreed price) only when margin_enabled is true; until then it is priced at the pro's quote. Keep margin_enabled false on the live site until open question R20 (lawyer, sales tax, pros re-accepting terms) is done. The estimate is the highest eligible pro's typical price, rounded up to estimate_round_cents. target_margin_pct is a tie-break only; a line under margin_floor_pct is flagged to the founder."
+  },
   "quotes": {
     "enabled": true,
-    "pros_per_category": 3,
-    "reply_daytime_minutes": 720,
-    "reminder_daytime_minutes": 360,
+    "max_pros_per_category": 10,
+    "reply_daytime_minutes": 120,
+    "reminder_daytime_minutes": 120,
+    "expire_daytime_minutes": 240,
+    "min_answers": 2,
     "max_price_cents": 2000000,
-    "_note": "Flow 10 (decisions 2026-12-14): when the family adds decor or cake pictures, up to pros_per_category eligible pros quote on them before the package. They reply within reply_daytime_minutes (12 daytime hours, 08:00-21:00 Pacific), with a reminder at reminder_daytime_minutes. No answer: the next eligible pro is asked while the parent's promise allows. A price above the pro's highest public price in that category waits for the founder's OK. max_price_cents is a sanity cap on any one price."
+    "_note": "Flow 10, principal model (decisions 2026-12-14): when the family adds decor or cake pictures, every eligible pro whose typical price is within the family's agreed price is asked (up to max_pros_per_category). They're asked to reply within reply_daytime_minutes (2 daytime hours, 08:00-21:00 Pacific); one follow-up at reminder_daytime_minutes; the request closes at expire_daytime_minutes. After a pass or no answer, more pros are asked only while fewer than min_answers could still come in and the parent's promise allows. A price above the pro's highest public price in that category waits for the founder's OK. max_price_cents is a sanity cap on any one price."
   }
 }

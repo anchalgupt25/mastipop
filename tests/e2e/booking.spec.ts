@@ -98,13 +98,13 @@ test("the founder reviews Mia's pick, the host holds, the founder confirms each 
   const [ready] = await sql`select body from messages where template = 'package_ready' and body like '%?to=package%' and created_at > now() - interval '5 minutes' order by created_at desc limit 1`;
   expect(ready).toBeTruthy();
 
-  // Host: the package is there, with reasons from the brief, $0 fee and the promise.
+  // Host: the package is there, with reasons from the brief and the all-in price line (no fee line).
   await page.goto("/plan/package");
   await expect(page.getByRole("heading", { name: "Made for Kavi" })).toBeVisible();
   await expect(page.getByText("Demo: these are sample pros")).toBeVisible();
   await expect(page.getByText("Eggless, as you asked")).toBeVisible();
-  await expect(page.locator(".pkg-row", { hasText: "MastiPop fee" })).toContainText("$0");
-  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.")).toBeVisible();
+  await expect(page.locator(".pkg-row", { hasText: "MastiPop fee" })).toHaveCount(0);
+  await expect(page.getByText("One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout.")).toBeVisible();
   // The host never sees a pro's name (hard rule 5).
   await expect(page.locator("main")).not.toContainText(/Balloon Bloom|Marigold|Peninsula Party|East Bay Balloon|Sweet Crumbs|Cake Story|Butter & Bloom/);
   const pkgA11y = await new AxeBuilder({ page }).analyze();

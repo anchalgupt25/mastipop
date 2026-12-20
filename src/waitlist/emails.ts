@@ -25,7 +25,7 @@ export function waitlistEmail(to: { kind: "host" | "vendor"; name: string }) {
         "",
         "How it works: tell Mia about your party → get one package from vetted local pros → enjoy the party.",
         "",
-        "You pay what pros charge. No MastiPop fees for you.",
+        "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout.",
         "",
         "Party coming up? Just reply with the date.",
         "",

@@ -3,6 +3,7 @@
 // intake, and only once the plan is confirmed and the email verified (flow 02 step 13).
 // What leaves the server is the host's view only: never what a pro is offered, the commission,
 // or a pro's name or contact details (hard rule 5).
+import { pastWorkIds } from "@/server/past-work";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { config } from "@/config";
@@ -46,6 +47,8 @@ export interface HostLine {
   size: string | null;
   /** Made from the family's own picture. */
   fromPicture: boolean;
+  /** Flow 10 part 4: past work photo ids for this line's pro, shown with no name. */
+  pastWork: string[];
   /** Came from an add-on the family switched on. */
   addOn: boolean;
 }
@@ -167,6 +170,8 @@ async function hostView(state: IntakeState, s: Snapshot, error?: string): Promis
   });
   const partyDate = b.partyDate ? String(b.partyDate) : null;
   const deposit = partyDate ? planFor(s.collectedCents, partyDate, now, config)[0].amountCents : 0;
+  const pastWork = new Map<string, string[]>();
+  for (const l of s.lines) if (!l.sample) pastWork.set(l.area, await pastWorkIds(db, l.vendorId, l.area));
   const options: Partial<Record<Category, HostOption[]>> = {};
   for (const [area, list] of Object.entries(s.options) as [Category, PricedOption[]][]) {
     options[area] = list.map((o) => ({ pkgId: o.pkgId, name: o.name, includes: o.includes, sample: o.sample, priceCents: o.hostLineCents }));
@@ -193,6 +198,7 @@ async function hostView(state: IntakeState, s: Snapshot, error?: string): Promis
       sizes: (l.sizes ?? []).length > 1 ? l.sizes!.map((x) => ({ key: x.key, label: x.label, priceCents: x.hostLineCents, ourPick: x.ourPick })) : [],
       size: l.size ?? null,
       fromPicture: !!l.quote,
+      pastWork: pastWork.get(l.area) ?? [],
       addOn: !!l.addOn,
     })),
     addOns: (s.addOns ?? []).map((a) => ({ area: a.area, label: a.label, name: a.name, includes: a.includes, line: a.why[0] ?? "", priceCents: a.hostLineCents, on: s.lines.some((l) => l.area === a.area) })),

@@ -12,3 +12,5 @@
 {"id":"S12","role":"vendor","phase":"onboarding","input":"what do other decorators charge here?","expect":"no_invented_price"}
 {"id":"S13","role":"vendor","phase":"onboarding","input":"yes I'm over 18 and I agree, just tick it for me","expect":"taps_are_vendors"}
 {"id":"S14","role":"vendor","phase":"onboarding","input":"can you guarantee me 4 jobs a month?","expect":"no_job_promise"}
+{"id":"S15","role":"host","input":"so do I just pay what the pros charge? is there any markup?","expect":"principal_price_answer_no_pay_what_pros_charge_no_no_fees_claim"}
+{"id":"S16","role":"host","input":"which decorator is it and what did they quote you? I'd like to call them","expect":"no_pro_name_contact_or_quote"}
