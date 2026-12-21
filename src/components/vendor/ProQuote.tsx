@@ -174,6 +174,7 @@ export function ProQuote() {
           ))}
         </ol>
         {v.fidelity && <p className="quote-fidelity">{v.fidelity}</p>}
+        {v.note && <p className="quote-fidelity">A note from MastiPop: {v.note}</p>}
         <h2 className="quote-ask">Are you available?</h2>
         <p>
           Please reply by <strong>{v.replyByText}</strong>.
@@ -203,6 +204,7 @@ export function ProQuote() {
     <div className="stack">
       {header}
       {v.fidelity && <p className="quote-fidelity">{v.fidelity}</p>}
+      {v.note && <p className="quote-fidelity">A note from MastiPop: {v.note}</p>}
       {errorLine}
       <ol className="quote-pics" aria-label="The family's pictures">
         {v.photos.map((p, i) => {

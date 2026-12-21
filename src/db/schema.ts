@@ -115,6 +115,11 @@ export const bookings = pgTable("bookings", {
   reviewDueAt: timestamp("review_due_at", { withTimezone: true }),
   packageApprovedAt: timestamp("package_approved_at", { withTimezone: true }),
   packageApprovedBy: text("package_approved_by"),
+  /** Founder approves job asks (decisions 2026-12-21). */
+  asksReadyAt: timestamp("asks_ready_at", { withTimezone: true }),
+  asksAutoSendAt: timestamp("asks_auto_send_at", { withTimezone: true }),
+  asksSentAt: timestamp("asks_sent_at", { withTimezone: true }),
+  asksSentBy: text("asks_sent_by"),
 });
 
 export const jobs = pgTable("jobs", {
@@ -729,6 +734,8 @@ export const quoteRequests = pgTable("quote_requests", {
   offerSizes: jsonb("offer_sizes").$type<OfferSize[]>(),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   releasedAt: timestamp("released_at", { withTimezone: true }),
+  /** The founder's note to the pro on this ask (decisions 2026-12-21). */
+  founderNote: text("founder_note"),
 });
 
 export interface OfferSize {
@@ -738,6 +745,9 @@ export interface OfferSize {
   setup: string;
   /** Who matched the setup: Mia (quote.match) or code's fallback rule when Mia couldn't. */
   by: "mia" | "rule";
+  /** Set when the founder changed the price before sending: the price from their list, and why. */
+  listCents?: number;
+  note?: string;
 }
 
 /** One answer per family picture: can they make it, what changes, how close, and the price per size. */

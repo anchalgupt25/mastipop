@@ -80,6 +80,9 @@ The Vision doc's WhatsApp-only flow had **Accept · Not available · Price too l
 | `package_saved` | Save my package | Your party plan for {{child}} |
 | `package_checkin` | 48 h after save, no hold | {{child}}'s party plan, and invites when you're ready |
 | `package_review_new` | parent finishes planning; Mia's pick waits for the founder (to `OPS_ALERT_EMAILS`, plus a text to `OPS_ALERT_PHONE` once texting is set up) | Review package #{{ref}}: {{date}} in {{city}} |
+| `job_asks_review` | Mia has planned the job asks; they wait for the founder (decisions 2026-12-21; to every `OPS_ALERT_EMAILS` address) | Approve job asks for #{{ref}}: {{date}}, {{time}} in {{city}} (what the family wants, each pro with level and price per size, the ask wording, when Mia sends them on her own, link) |
+| `job_asks_reminder` | 2 h after, then every 4 h while waiting; not 11:30 pm to 8 am | Reminder {{n}}: job asks for #{{ref}} are waiting (Mia sends them at {{time}}) |
+| `job_asks_auto_sent` | no answer in 12 h, Mia sent them as planned | Mia sent the job asks for #{{ref}} |
 | `package_review_reminder` | 8 h after, then every 4 h until approved; not 11:30 pm to 8 am | Reminder {{n}}: package #{{ref}} is waiting for you (Overdue: … once past the 48 h promise) |
 | `package_ready` | the founder approves the package (to the parent) | Your package for {{child}}'s party is ready (one-tap link straight to the package; no prices in the email) |
 | `package_held` | host taps Hold my date (to the founder, OPS_EMAILS) | Held: {{date}} in {{zip}}, {{total}} |

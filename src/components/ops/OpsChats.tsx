@@ -252,7 +252,10 @@ function JobAsk({ a }: { a: OpsJobAsk }) {
         <ul className="ops-tag-list">
           {a.offerSizes.map((s) => (
             <li key={s.key}>
-              <strong>{SIZE[s.key] ?? s.key}: {money(s.cents)}</strong> <span className="fine">from their setup &ldquo;{s.setup}&rdquo;, matched by {s.by === "mia" ? "Mia" : "the code rule"}</span>
+              <strong>{SIZE[s.key] ?? s.key}: {money(s.cents)}</strong> <span className="fine">
+                from their setup &ldquo;{s.setup}&rdquo;, matched by {s.by === "mia" ? "Mia" : "the code rule"}
+                {s.listCents != null && s.listCents !== s.cents ? `; you changed it from ${money(s.listCents)} (${s.note})` : ""}
+              </span>
             </li>
           ))}
         </ul>

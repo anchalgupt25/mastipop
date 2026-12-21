@@ -40,7 +40,7 @@ Rules for Mia in these steps:
 > 7. **Who's asked:** at least `quotes.min_pros_per_category` (3) in that space when 3 are eligible, up to `max_pros_per_category`; fewer than 3 → the founder gets an email to find more by hand.
 > 8. **Picture of the changes** (later, decisions 2026-12-20): if the family asks how it will look with the changes, Mia will make an illustration, always labelled "Illustration, not the final decor" (hard rule 10). Not built yet; until then Mia describes the changes in words.
 
-**When:** the host confirms the summary → booking goes to `PACKAGE_REVIEW` (already built, Dec 10) and, for each photo-based category marked MastiPop please, the orchestrator sends **quote requests**. Categories without host pictures are priced from rate cards as today.
+**When:** the host confirms the summary → booking goes to `PACKAGE_REVIEW` (already built, Dec 10) and, for each photo-based category marked MastiPop please, the orchestrator plans **quote requests**. **(Founder approves the asks, 2026-12-21.)** They wait for the founder as drafts: an email to `OPS_ALERT_EMAILS` at once, reminders at 2 h then every 4 h, and the founder reviews them in `/ops/bookings/:id` (change a price up to the family's agreed price with a reason, remove or add a pro, add a note) and taps **Send**. With no answer in 12 h, Mia sends them as planned (business-rules §1.4 rule 14). Categories without host pictures are priced from rate cards as today.
 
 **Who (principal):** every eligible pro in the category whose public price for that size is within the family's agreed price (business-rules §1.4 rules 8 and 16), up to `quotes.max_pros_per_category` (10), ordered by §1.4 rule 5 (fit, style tags, level, rotation). The founder can add or remove pros from the ask in `/ops`.
 
@@ -87,6 +87,15 @@ The founder sees every quote side by side in the booking review (`/ops`, Dec 10 
 - The design agreed in the quote is carried to the job offer after Hold my date, so the photo check (flow 07) starts as CLEAR (as is) or AGREED (with changes, since the host saw and picked it).
 
 ## Acceptance criteria
+**Founder approves the asks (2026-12-21):**
+- Given the family confirms with pictures, then Mia's asks are saved as drafts, no pro gets an alert or can open the ask, and every address in `OPS_ALERT_EMAILS` gets one email with what the family wants, each pro with level and price per size, the ask wording and the auto-send time; the child's name isn't in it.
+- Given a price change above the family's agreed price, or at $0, then it's refused; given a change from the pro's list price with no reason, then it's refused; with a reason, the ask keeps both prices and the reason, and `ops_audit` logs it.
+- Given the founder removes a pro, then that ask is cancelled from DRAFT with the reason; given an eligible pro not yet asked, then the founder can add them at their own list price.
+- Given a note, then it's on the ask in the app and in the email, not in the WhatsApp or text alert.
+- Given Send, then every draft goes out once with a reply time from now; a second Send, a reminder or the auto-send after it does nothing.
+- Given no answer, then reminders go at 2 h, 6 h and 10 h (none in 11:30 pm to 8 am) and Mia sends the asks at 12 h, or at 8 am if 12 h lands in the night, and emails the founder she did; given the party left review first, then nobody is asked.
+- Given `quotes.founder_approves_asks` off, then asks go straight out as before.
+
 **Fixed-price ask (2026-12-20):**
 - Given a pro asked to quote, then the price they see for each size is the public price of the setup on their own list that Mia matched to the picture, and they can't type a price (API rejects one).
 - Given Mia names a setup that isn't that pro's, or names none for every size, then that pro isn't asked.

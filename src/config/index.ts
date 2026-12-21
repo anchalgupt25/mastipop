@@ -186,6 +186,10 @@ const schema = z.object({
     expire_daytime_minutes: z.number().int().positive(),
     min_answers: z.number().int().positive(),
     max_price_cents: z.number().int().positive(),
+    founder_approves_asks: z.boolean(),
+    founder_auto_send_hours: z.number().positive(),
+    founder_first_reminder_hours: z.number().positive(),
+    founder_reminder_every_hours: z.number().positive(),
   }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),

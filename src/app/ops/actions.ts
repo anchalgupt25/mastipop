@@ -17,6 +17,9 @@ import { PRO_LEVELS, type ProLevel } from "@/package/build";
 import { approveForHost, changePro, reviewView, type ReviewView } from "@/server/package-review";
 import { sampleProsAllowed } from "@/server/package";
 import { okQuotePrice } from "@/server/quotes";
+import { quoteMia } from "@/server/quote-mia";
+import { addAsk, addablePros, askPlan, removeAsk, sendAsks, setAskNote, setAskPrice, type AskPlan, type PlannedAsk } from "@/server/quote-approval";
+import type { PhotoArea } from "@/intake/fields";
 import { applyQuotePick, chooseQuoteForLine } from "@/server/quote-pick";
 import { quoteRequests } from "@/db/schema";
 import { cleanTags } from "@/ops/pro-tags";
@@ -601,4 +604,65 @@ export async function proChatDetail(vendorId: string): Promise<OpsProChat | null
       })),
     }
   );
+}
+
+// ---------- job asks wait for the founder (decisions 2026-12-21) ----------
+
+const asksDeps = () => ({ ...pkgReviewDeps(), ...quoteMia(serverDb()) });
+const AREAS: readonly string[] = ["decor", "cake"];
+const SIZE_KEYS: readonly string[] = ["backdrop_cents", "full_cents", "cake_cents"];
+
+export type OpsAskPlan = Omit<AskPlan, "readyAt" | "autoSendAt" | "sentAt" | "areas"> & {
+  readyText: string | null;
+  autoSendText: string | null;
+  sentText: string | null;
+  areas: (AskPlan["areas"][number] & { addable: { vendorId: string; name: string; level: string | null; sample: boolean }[] })[];
+};
+export type OpsPlannedAsk = PlannedAsk;
+
+export async function jobAsks(bookingId: string): Promise<OpsAskPlan | null | "signin"> {
+  if (!(await me())) return "signin";
+  const id = String(bookingId ?? "").slice(0, 64);
+  if (!UUID.test(id)) return null;
+  const d = asksDeps();
+  const p = await askPlan(d, id);
+  if (!p.readyAt && !p.areas.some((a) => a.asks.length)) return null;
+  const areas = await Promise.all(p.areas.map(async (a) => ({ ...a, addable: p.waiting ? await addablePros(d, id, a.area) : [] })));
+  const { readyAt, autoSendAt, sentAt, ...rest } = p;
+  return { ...rest, areas, readyText: readyAt ? when(readyAt) : null, autoSendText: autoSendAt ? when(autoSendAt) : null, sentText: sentAt ? when(sentAt) : null };
+}
+
+export async function sendJobAsks(bookingId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await sendAsks(asksDeps(), String(bookingId ?? "").slice(0, 64), actor);
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function changeJobAskPrice(input: { requestId: string; key: string; dollars: string; note: string }): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!SIZE_KEYS.includes(String(input?.key))) return { ok: false, error: "That didn't work." };
+  const dollars = Number(String(input.dollars ?? "").replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(dollars)) return { ok: false, error: "Please enter a price, like 450." };
+  const r = await setAskPrice(asksDeps(), { requestId: String(input.requestId).slice(0, 64), key: input.key as "full_cents", cents: Math.round(dollars * 100), note: String(input.note ?? "").slice(0, 200), actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function removeJobAsk(requestId: string, note: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const r = await removeAsk(asksDeps(), { requestId: String(requestId ?? "").slice(0, 64), note: String(note ?? "").slice(0, 200), actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function addJobAsk(input: { bookingId: string; area: string; vendorId: string }): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!AREAS.includes(String(input?.area))) return { ok: false, error: "That didn't work." };
+  const r = await addAsk(asksDeps(), { bookingId: String(input.bookingId).slice(0, 64), area: input.area as PhotoArea, vendorId: String(input.vendorId).slice(0, 64), actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+export async function setJobAskNote(input: { bookingId: string; area: string; note: string }): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  if (!AREAS.includes(String(input?.area))) return { ok: false, error: "That didn't work." };
+  const r = await setAskNote(asksDeps(), { bookingId: String(input.bookingId).slice(0, 64), area: input.area as PhotoArea, note: String(input.note ?? "").slice(0, 600), actor });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }

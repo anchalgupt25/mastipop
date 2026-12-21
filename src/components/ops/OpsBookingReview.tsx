@@ -8,6 +8,7 @@ import { useEffect, useState, useTransition } from "react";
 import { approvePackageForHost, bookingReview, changeBookingPro, okQuote, putQuoteInPackage } from "@/app/ops/actions";
 import { DECISION_REASONS as REASONS, LEVEL_LABEL, splitTag } from "@/ops/pro-tags";
 import type { ReviewArea, ReviewView } from "@/server/package-review";
+import { OpsJobAsks } from "./OpsJobAsks";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
@@ -82,6 +83,7 @@ export function OpsBookingReview() {
         </p>
       )}
       <FamilyAsks b={b} />
+      <OpsJobAsks bookingId={view.id} onChanged={reload} />
       {view.quotes.length > 0 && (
         <Quotes
           view={view}
