@@ -38,7 +38,7 @@ async function signIn(page: Page) {
   await page.getByRole("button", { name: "Send me a code" }).click();
   await page.getByLabel("Code").fill(await latestCode("ops@example.com", since));
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Approved pros/ })).toBeVisible();
 }
 
 test("ops needs the founder's sign-in; an email not on the list gets no code", async ({ page }) => {

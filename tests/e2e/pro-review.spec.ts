@@ -28,7 +28,7 @@ async function opsSignIn(page: Page) {
   await page.getByRole("button", { name: "Send me a code" }).click();
   await page.getByLabel("Code").fill(await latestCode("ops-review@example.com", since));
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Approved pros/ })).toBeVisible();
 }
 
 test("the founder asks a new pro for more, the pro answers in the app, and the founder approves", async ({ page, browser }) => {

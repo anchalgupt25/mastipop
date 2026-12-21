@@ -146,7 +146,7 @@ test("the founder sees workshop sign-ups in /ops and downloads them", async ({ p
   }
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Approved pros/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Workshops" }).click();
   await expect(page.getByRole("heading", { name: /Workshops sign-ups \(\d+\)/ })).toBeVisible();

@@ -32,9 +32,12 @@ import { decideChange } from "@/vendor/profile-edits";
 import { systemClock } from "@/time";
 import { listWorkshopSignups } from "@/workshops/save";
 import { hostWaitlistView, listHostWaitlist, type HostWaitlistView } from "@/waitlist/list";
+import { listApprovedPros, type ApprovedProRow } from "@/ops/approved-pros";
+import { hostChat, listHostChats, listProChats, proChat, type ChatLine, type HostChat, type HostChatRow, type JobAskLog, type ProChat, type ProChatRow } from "@/ops/chats";
 
 const OPS_COOKIE = "mp_ops";
 const MAX_FILE = 1_000_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const deps = () => ({ db: serverDb(), clock: systemClock, config });
 
@@ -99,6 +102,15 @@ export async function prosList(): Promise<{ email: string; pros: ProRow[] } | nu
   const email = await me();
   if (!email) return null;
   return { email, pros: await listPros(serverDb()) };
+}
+
+export type ApprovedProView = Omit<ApprovedProRow, "approvedAt"> & { approvedText: string | null };
+
+/** Approved pros, one row per category, with the founder's level and tags (Pros and prices). */
+export async function approvedPros(): Promise<ApprovedProView[] | null> {
+  if (!(await me())) return null;
+  const rows = await listApprovedPros(serverDb(), { includeSample: sampleProsAllowed() });
+  return rows.map(({ approvedAt, ...r }) => ({ ...r, approvedText: approvedAt ? friendlyLocal(approvedAt, config) : null }));
 }
 
 export interface ImportPreview {
@@ -538,4 +550,55 @@ export async function proServiceTags(vendorId: string): Promise<ProServiceTags[]
     .from(vendorServices)
     .where(eq(vendorServices.vendorId, String(vendorId).slice(0, 64)));
   return rows;
+}
+
+// ---------- chats (flow 09, decisions 2026-12-21) ----------
+
+type Texted<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
+const when = (d: Date) => friendlyLocal(d, config);
+const lineView = (l: ChatLine) => ({ ...l, at: when(l.at) });
+export type OpsChatLine = ReturnType<typeof lineView>;
+
+export type OpsHostChatRow = Texted<HostChatRow>;
+export type OpsHostChat = Omit<HostChat, "lines"> & { lines: OpsChatLine[] };
+export type OpsProChatRow = Texted<ProChatRow>;
+export type OpsJobAsk = Omit<Texted<JobAskLog>, "steps"> & { steps: Texted<JobAskLog["steps"][number]>[] };
+export type OpsProChat = Omit<ProChat, "lines" | "asks"> & { lines: OpsChatLine[]; asks: OpsJobAsk[] };
+
+export async function hostChats(query: string): Promise<OpsHostChatRow[] | null> {
+  if (!(await me())) return null;
+  const rows = await listHostChats(serverDb(), config, String(query ?? "").slice(0, 100));
+  return rows.map((r) => ({ ...r, startedAt: when(r.startedAt), lastAt: when(r.lastAt) }));
+}
+
+export async function hostChatDetail(sessionId: string): Promise<OpsHostChat | null | "signin"> {
+  if (!(await me())) return "signin";
+  if (!UUID.test(String(sessionId))) return null;
+  const c = await hostChat(serverDb(), config, sessionId);
+  return c && { ...c, lines: c.lines.map(lineView) };
+}
+
+export async function proChats(query: string): Promise<OpsProChatRow[] | null> {
+  if (!(await me())) return null;
+  const rows = await listProChats(serverDb(), String(query ?? "").slice(0, 100));
+  return rows.map((r) => ({ ...r, lastAt: r.lastAt ? when(r.lastAt) : null }));
+}
+
+export async function proChatDetail(vendorId: string): Promise<OpsProChat | null | "signin"> {
+  if (!(await me())) return "signin";
+  if (!UUID.test(String(vendorId))) return null;
+  const c = await proChat(serverDb(), config, vendorId);
+  return (
+    c && {
+      ...c,
+      lines: c.lines.map(lineView),
+      asks: c.asks.map((a) => ({
+        ...a,
+        sentAt: when(a.sentAt),
+        replyBy: when(a.replyBy),
+        confirmedAt: a.confirmedAt ? when(a.confirmedAt) : null,
+        steps: a.steps.map((s) => ({ ...s, at: when(s.at) })),
+      })),
+    }
+  );
 }
