@@ -27,6 +27,7 @@
 | 12 | Anthropic API | Mia | slice 2 | pay as you go; expect $20–60/month in the alpha, capped by your limit | at slice 2 (§12) |
 | 13 | Sentry | tells us when something breaks | slice 11 (can be earlier) | free (5,000 errors/month) | at slice 11 (§13) |
 | 14 | Meta developer app (Instagram/Facebook login) | lets Mia read a vendor's Instagram/Facebook with their permission | after slice 3 | free | when convenient; review takes weeks, not urgent (§14) |
+| 15 | Google Cloud app (Connect Google Calendar) | lets a pro share busy times from Google Calendar so they aren't asked about days they can't work | flow 11 | free | when you want Connect on (§15); Google's check can take a few weeks, and pros can tap busy days meanwhile |
 
 **What Claude needs from you right now:** nothing for slice 0 (it runs entirely on your Mac with fake email, SMS, WhatsApp and Mia). For slice 1: the Supabase, Resend and PostHog values in §7, §9 and §10, and access to the domain's DNS (§3). Everything else stays on the fake adapters until its slice.
 
@@ -341,12 +342,41 @@ When you're ready, tell Claude. The review needs a working screen recording of t
 
 ---
 
+## 15. Google Cloud app for Connect Google Calendar (about 30 minutes, then Google's check)
+
+**What it's for:** a pro taps **Connect Google Calendar** on `/pro/calendar`, agrees on Google's own screen, and MastiPop reads **only when they're busy** (permission `calendar.freebusy`: no event names, places or guests). Until these keys are set, the Calendar page says "coming soon" and pros tap their busy days.
+
+1. Go to https://console.cloud.google.com, sign in with the MastiPop Google account, and **Create project** named `MastiPop`.
+2. **APIs & Services → Library**: search **Google Calendar API** and click **Enable**.
+3. **Google Auth Platform → Branding** (older screens call it the OAuth consent screen):
+   - App name **MastiPop**; support email and developer contact `mastipopadmin@gmail.com`.
+   - App domain: home page `https://mastipop.com`, privacy policy `https://mastipop.com/privacy`, terms `https://mastipop.com/terms`.
+   - Authorized domain: `mastipop.com` (Google asks you to verify it in Search Console; the DNS record goes where §3's records are).
+4. **Audience**: user type **External**. While it's in **Testing**, add up to 100 pros' Gmail addresses under **Test users**; only they can connect.
+5. **Data access → Add or remove scopes**: add only `https://www.googleapis.com/auth/calendar.freebusy`. Nothing else.
+6. **Clients → Create client**: type **Web application**, name `MastiPop web`. Under **Authorized redirect URIs** add both:
+   - `https://mastipop.com/pro/calendar/google/callback`
+   - `http://localhost:3000/pro/calendar/google/callback` (for trying it on your Mac)
+   Copy the **Client ID** and **Client secret** (shown once; the secret goes only into Vercel and `.env.local`, never into chat or git).
+7. Make the token key on your Mac: `openssl rand -base64 32`. Keep it safe: if it changes, every pro has to connect again.
+8. In Vercel → Settings → Environment Variables (Production), and in `.env.local` for trying it locally, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `CALENDAR_TOKEN_KEY`. Redeploy.
+9. **Publish** (Audience → Publish app) when you want any pro to connect, not just test users. `calendar.freebusy` is a sensitive scope, so Google reviews the app: it asks for a short screen recording of Connect and the privacy policy wording (Claude can draft both). Until it's approved, pros see an "unverified app" warning, so stay in Testing with named pros.
+
+| Value | `.env` name |
+|---|---|
+| OAuth client ID and secret | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Token encryption key (32 random bytes, base64) | `CALENDAR_TOKEN_KEY` |
+
+The privacy policy needs a line before publishing: "If you connect Google Calendar, MastiPop reads only the times you're busy, to avoid asking you about parties then. We never see event details, and you can disconnect any time." Claude can add it when you're ready.
+
+---
+
 ## Check the live settings
 
 Open `https://mastipop.com/api/health`. It shows names only, never values:
 
 - `settings.pro_signup`: `ready` once `AUTH_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `ANTHROPIC_API_KEY` are set for Production. If not, `missing` and `too_short` list which ones.
-- `settings.sms_codes`: the four Twilio Verify names. `settings.timers`: `CRON_SECRET`.
+- `settings.sms_codes`: the four Twilio Verify names. `settings.timers`: `CRON_SECRET`. `settings.google_calendar`: the three Google names in §15.
 
 After changing a setting in Vercel, redeploy before checking again.
 
@@ -368,5 +398,6 @@ After changing a setting in Vercel, redeploy before checking again.
 | `TWILIO_WHATSAPP_FROM` | Twilio | 4 |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
 | `META_APP_ID`, `META_APP_SECRET` | Meta | after 3 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CALENDAR_TOKEN_KEY` | Google Cloud | flow 11 |
 
 Slice 0 adds `.env.example` to the repo with every name above and no values.
