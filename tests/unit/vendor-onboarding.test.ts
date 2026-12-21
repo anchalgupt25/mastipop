@@ -15,6 +15,15 @@ import { detectSource, handleLooksLike } from "@/vendor/sources";
 import { nextVendorStep } from "@/vendor/steps";
 import { termsSummary } from "@/vendor/terms";
 
+const RENTAL_DETAILS = {
+  delivery: "included",
+  setup: "included",
+  generator: "included",
+  hours_included: null,
+  setup_timing: "party_day",
+  pickup_timing: "after_party",
+} as const;
+
 const confirmedPackage = { id: "p1", category: "decor", name: "Classic garland", priceRule: "flat" as const, baseCents: 32000, publicPriceCents: 32000, confirmed: true };
 const photos = (setups: string[]) => setups.map((s, i) => ({ id: `ph${i}`, sha256: `hash${i}`, setup: s }));
 
@@ -347,11 +356,13 @@ describe("next question (code decides, flow 05 order)", () => {
     expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["face_painting"] }, activityAges: { face_painting: null } }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
     expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["slime"] }, activityAges: { slime: null } }), config)).toMatchObject({ id: "8b", variant: "borax_free" });
     expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["magic"] }, activityAges: { magic: null } }), config).id).toBe("9");
-    expect(nextVendorStep(readyForTerms({ categories: ["rentals"] }), config)).toMatchObject({ id: "8b", variant: "jumpers" });
-    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: { rents_jumpers: true } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
-    // Bounce houses ticked at step 1b answer the jumper question; tables and chairs alone need no certificate.
-    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], specialties: { rentals: ["bounce_houses"] } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
-    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], specialties: { rentals: ["tables_chairs"] } }), config).id).toBe("9");
+    const rd = { rental_details: RENTAL_DETAILS };
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"] }), config)).toMatchObject({ id: "8b", variant: "rental_details" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: rd }), config)).toMatchObject({ id: "8b", variant: "jumpers" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: { ...rd, rents_jumpers: true } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
+    // Bounce houses ticked at step 1b answer the jumper question; tables and chairs alone are never asked about insurance.
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: rd, specialties: { rentals: ["bounce_houses"] } }), config)).toMatchObject({ id: "8b", variant: "insurance" });
+    expect(nextVendorStep(readyForTerms({ categories: ["rentals"], categoryAnswers: rd, specialties: { rentals: ["tables_chairs"] } }), config).id).toBe("9");
   });
 });
 
@@ -386,6 +397,53 @@ describe("Vendor P0 (business-rules §7) and Submit", () => {
     expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"] }), config)).toContain("baker_permit");
     expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config)).toEqual(["cake_delivery"]);
     expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none", categoryAnswers: { cake_delivery: { delivers_to_venue: false } } }), config)).toEqual([]);
+  });
+
+  describe("rental details and jumper insurance (step 8b, founder 2026-12-20)", () => {
+    const renter = (categoryAnswers: Record<string, unknown> = {}, rentals = ["bounce_houses"]) =>
+      readyForTerms({ categories: ["rentals"], specialties: { rentals }, categoryAnswers });
+
+    it("rentals pros are asked about delivery, setup, a generator and hours before Submit", () => {
+      const step = nextVendorStep(renter(), config);
+      expect(step).toMatchObject({ id: "8b", variant: "rental_details" });
+      expect(step.question).toMatch(/delivery, setup, a generator for outdoor parties, and how long a rental covers/);
+      expect(missingBeforeTerms({ ...renter(), termsAccepted: true }, config)).toContain("rental_details");
+    });
+
+    it.each([
+      ["all included, whole day", {}, true],
+      ["fees given (0 counts as free)", { delivery: "fee", delivery_fee_cents: 0, setup: "fee", setup_fee_cents: 5000, generator: "fee", generator_fee_cents: 7500 }, true],
+      ["pickup only, drop-off, no generator, 4 hours + $40/extra hour", { delivery: "pickup_only", setup: "drop_off", generator: "none", hours_included: 4, extra_hour_cents: 4000 }, true],
+      ["delivery fee missing", { delivery: "fee" }, false],
+      ["setup fee missing", { setup: "fee" }, false],
+      ["generator fee missing", { generator: "fee" }, false],
+      ["0 hours", { hours_included: 0 }, false],
+      ["half cents", { delivery: "fee", delivery_fee_cents: 10.5 }, false],
+      ["unknown key", { insurance: true }, false],
+    ])("%s → valid %s", (_n, change, ok) => {
+      expect(checkVendorField("rental_details", { ...RENTAL_DETAILS, ...change }).ok).toBe(ok);
+    });
+
+    it("insurance is asked of jumper renters only, and never required: yes or no both move on", () => {
+      const rd = { rental_details: RENTAL_DETAILS };
+      expect(nextVendorStep(renter(rd), config)).toMatchObject({ id: "8b", variant: "insurance", fields: ["has_jumper_insurance"] });
+      expect(nextVendorStep(renter(rd), config).question).toMatch(/not required/);
+      expect(nextVendorStep(renter({ ...rd, has_jumper_insurance: false }), config).id).toBe("9");
+      expect(nextVendorStep(renter({ ...rd, has_jumper_insurance: true }), config).id).toBe("9");
+      expect(missingBeforeTerms({ ...renter({ ...rd, has_jumper_insurance: false }), termsAccepted: true }, config)).toEqual([]);
+      expect(nextVendorStep(renter(rd, ["tables_chairs", "tents"]), config).id).toBe("9");
+    });
+
+    it("the founder's review report notes the details and insurance, with no flag for 'no insurance'", () => {
+      const docs = (a: Record<string, unknown>, documents: { kind: string }[] = []) =>
+        runPrevetting({ ...renter(a), documents, termsAccepted: true } as never, config).checks.find((c) => c.name === "documents")!;
+      const r = docs({ rental_details: { ...RENTAL_DETAILS, delivery: "fee", delivery_fee_cents: 3000, hours_included: 4, extra_hour_cents: 4000 }, has_jumper_insurance: false });
+      expect(r.evidence).toContain("Rentals: delivery $30, setup included, generator included, covers 4 hours, $40 per extra hour");
+      expect(r.evidence).toContain("No jumper liability insurance");
+      expect(r.result).toBe("pass");
+      expect(docs({ rental_details: RENTAL_DETAILS, has_jumper_insurance: true }).evidence).toContain("no certificate yet");
+      expect(docs({ rental_details: RENTAL_DETAILS, has_jumper_insurance: true }, [{ kind: "insurance" }]).evidence).toContain("certificate on file");
+    });
   });
 
   describe("cake delivery (step 8b, founder 2026-12-15)", () => {

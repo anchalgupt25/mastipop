@@ -58,6 +58,17 @@ export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
   add("quote_vs_public", above.length ? "fail" : "pass", above.length ? `Quote above public price: ${above.map((k) => k.name).join(", ")}` : "Every quote equals the vendor's own public price");
 
   const docNotes: string[] = [];
+  const usdOf = (c: number | undefined) => `$${((c ?? 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const rentalSummary = (r: NonNullable<typeof p.categoryAnswers.rental_details>) =>
+    [
+      r.delivery === "fee" ? `delivery ${usdOf(r.delivery_fee_cents)}` : r.delivery === "included" ? "delivery included" : "pickup only",
+      r.setup === "fee" ? `setup ${usdOf(r.setup_fee_cents)}` : r.setup === "included" ? "setup included" : "drop-off, no setup",
+      r.generator === "fee" ? `generator ${usdOf(r.generator_fee_cents)}` : r.generator === "included" ? "generator included" : "no generator",
+      r.hours_included == null ? "covers the whole day" : `covers ${r.hours_included} hours${r.extra_hour_cents !== undefined ? `, ${usdOf(r.extra_hour_cents)} per extra hour` : ""}`,
+      r.setup_timing === "day_before_ok" ? "can set up the day before" : "sets up on party day",
+      r.pickup_timing === "next_day" ? "picks up the next day" : "picks up after the party",
+      ...(r.other_charges ? [`other charges: ${r.other_charges}`] : []),
+    ].join(", ");
   let docResult: CheckResult = "pass";
   const flag = (note: string) => {
     docNotes.push(note);
@@ -79,9 +90,15 @@ export function runPrevetting(p: VendorProfile, cfg: Config): PrevettingReport {
     if (p.categoryAnswers.borax_free) docNotes.push("Borax-free slime");
     else flag("Slime not confirmed borax-free");
   }
-  if (p.categories.includes("rentals") && rentsJumpers(p)) {
-    if (p.documents.some((d) => d.kind === "insurance")) docNotes.push("Jumper insurance certificate on file");
-    else flag("Jumpers without an insurance certificate");
+  if (p.categories.includes("rentals")) {
+    const r = p.categoryAnswers.rental_details;
+    if (r) docNotes.push(`Rentals: ${rentalSummary(r)}`);
+    if (rentsJumpers(p)) {
+      // Not required (founder 2026-12-20): noted so jobs at venues that ask can go to an insured pro.
+      const cert = p.documents.some((d) => d.kind === "insurance");
+      if (p.categoryAnswers.has_jumper_insurance) docNotes.push(cert ? "Jumper liability insurance, certificate on file" : "Says they have jumper liability insurance (no certificate yet)");
+      else if (p.categoryAnswers.has_jumper_insurance === false) docNotes.push("No jumper liability insurance (only venues that don't ask for it)");
+    }
   }
   add("documents", docResult, docNotes.join("; ") || "No category documents needed");
 

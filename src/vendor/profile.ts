@@ -34,10 +34,26 @@ export interface ReturnGiftAnswers {
   delivery_fee_cents?: number;
 }
 
+export interface RentalDetails {
+  delivery?: "included" | "fee" | "pickup_only";
+  delivery_fee_cents?: number;
+  setup?: "included" | "fee" | "drop_off";
+  setup_fee_cents?: number;
+  generator?: "included" | "fee" | "none";
+  generator_fee_cents?: number;
+  hours_included?: number | null;
+  extra_hour_cents?: number;
+  setup_timing?: "party_day" | "day_before_ok";
+  pickup_timing?: "after_party" | "next_day";
+  other_charges?: string;
+}
+
 export interface CategoryAnswers {
   cosmetic_grade?: boolean;
   borax_free?: boolean;
   rents_jumpers?: boolean;
+  has_jumper_insurance?: boolean;
+  rental_details?: RentalDetails;
   return_gift?: ReturnGiftAnswers;
   cake_delivery?: { delivers_to_venue?: boolean; same_city_fee_cents?: number; bay_area_fee_cents?: number };
 }

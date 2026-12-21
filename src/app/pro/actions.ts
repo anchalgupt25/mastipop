@@ -24,6 +24,7 @@ import {
   addPhoto,
   agreeTerms,
   blankOnboarding,
+  addPriceList,
   chooseSource,
   confirmPackage,
   confirmSpecialties,
@@ -378,7 +379,16 @@ export async function uploadRateCard(form: FormData): Promise<VendorView> {
   const file = form.get("file");
   if (!(file instanceof File)) return view(id, undefined, { error: "Please choose a photo or PDF of your rate card." });
   const r = await chooseSource(deps(), id, { choice: "ratecard", file: { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name } });
-  return follow(id, r, "Here's my rate card.", r.ok ? { notice: "Saved. The MastiPop team will read it; meanwhile, let's keep going." } : {});
+  return follow(id, r, "Here's my rate card.", r.ok ? { notice: r.notice ?? "Saved. The MastiPop team will read it; meanwhile, let's keep going." } : {});
+}
+
+/** Step 6: a rate card or flyer added while pricing. Mia lists its items as drafts to confirm (rentals, per config). */
+export async function uploadPriceList(form: FormData): Promise<VendorView> {
+  const id = await requireVendor();
+  const file = form.get("file");
+  if (!(file instanceof File)) return view(id, undefined, { error: "Please choose a photo or PDF of your rate card or flyer." });
+  const r = await addPriceList(deps(), id, { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name });
+  return view(id, r, r.ok ? (r.notice ? { notice: r.notice } : {}) : { error: r.reason });
 }
 
 export async function markDone(flag: "profile_ok" | "prices_done" | "photos_skipped", label: string): Promise<VendorView> {
