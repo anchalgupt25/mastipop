@@ -19,7 +19,9 @@ Thin end-to-end slices. Each one ships with its tests (see `CLAUDE.md` § Defini
 | 9 | **Booked job, change requests, party-week timers, payouts** (flow 08) | every timer fires correctly with a fake clock; Mark paid sends `payout_sent` | 8 | ☐ |
 | 10 | **Invites + guest RSVP** (flow 04) | golden path 5 passes; address not in the response before RSVP | 8 | 🟡 built Dec 11 on `slice-10-invites`: link sharing only (WhatsApp, text, share, copy), guest RSVP with adults, kids, allergies or diet and a note, host list with adults and kids apart; not yet: invite-first, Email it for me, reminders |
 | 11 | **Pilot hardening**: Sentry, PostHog ad-hoc dashboards, daily review queue, live WhatsApp templates, real numbers behind `SEND_MODE=live` | one fake party end to end with test vendor numbers; founder dry run | 1–10 | ☐ |
-| 12 | **Quotes first** (flow 10): (a) intake asks what's sorted, the family's pictures, exact or flexible, existing quotes, firm or flexible budget, what matters most, text when ready; no package shown in the chat; the founder sees it all in the booking review. (b) pros quote on the pictures. (c) code picks by what matters most; decor in two sizes; photography add-on | flow 10 acceptance criteria pass | 8 | 🟡 (a) built Dec 14 on `slice-12-quotes-intake`; (b) and (c) next |
+| 12 | **Quotes first** (flow 10): (a) intake asks what's sorted, the family's pictures, exact or flexible, existing quotes, firm or flexible budget, what matters most, text when ready; no package shown in the chat; the founder sees it all in the booking review. (b) pros quote on the pictures. (c) code picks by what matters most; decor in two sizes; photography add-on | flow 10 acceptance criteria pass | 8 | 🟡 (a) built Dec 14 on `slice-12-quotes-intake`; (b) built Dec 14 on `slice-12b-quote-round`; (c) built Dec 14 on `slice-12c-quote-pick` (photo check starting CLEAR/AGREED from the quote is still to do) |
+| 12d | **Principal model** (business-rules §1.0, flow 10 marked "principal"): retire "You pay what pros charge" and the $0 fee line everywhere; new pro terms; Mia's estimate step 6h and `get_design_estimate`; ask every eligible pro under the agreed price with a 2-hour reply; simpler pro answers; price lines at the agreed price; pick the lower of equal quotes; margin in the founder's review; past work photos on the package; copy test and eval that no pro name or price reaches the family | flow 10 principal acceptance criteria pass; margin stays off live until R20 is done | 12 | 🟡 built Dec 15, in review (margin off until R20) |
+| 10b | **Invites: guests by number** (flow 04, decisions 2026-12-15): the host adds guests' numbers and sends each a personal link from their own WhatsApp or texts; per-guest opened and replied; share-one-link stays | 🟡 built Dec 15, in review |
 
 ## Pilot order (decided Nov 12, 2026)
 
@@ -48,5 +50,6 @@ Step-by-step instructions for each item: `docs/setup-accounts.md` (section numbe
 - [ ] Twilio Verify (§11): before slice 2
 - [ ] Sentry (§13): by slice 11
 - [ ] Meta developer app review for Instagram/Facebook login (§14): when convenient
+- [ ] Lawyer and tax for the principal model before any margin is charged (open question R20)
 - [ ] Lawyer: vendor agreement (non-solicit wording), pilot money flow by Zelle, cake resale (Class B) and Class A direct payment (open question R5)
 - [ ] Curated list of ~30 South Bay venues with booking steps or phone (open question R6)

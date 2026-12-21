@@ -12,7 +12,8 @@ export default function VendorPage() {
         minPhotos={config.vendor_p0.min_work_photos_alpha}
         terms={{
           commissionPct: config.commission.vendor_pct,
-          firstPayoutPct: config.vendor_payouts.first_pct,
+          firstPayoutPct: config.vendor_payouts.first_pct_of_price,
+          finalPayoutPct: config.vendor_payouts.final_pct_of_price,
           firstPayoutHours: config.vendor_payouts.first_due_hours_after_booked,
           founding: config.founding_pros.enabled
             ? { limit: config.founding_pros.limit, months: config.founding_pros.months, pct: config.founding_pros.commission_pct }

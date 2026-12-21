@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { approvePackageForHost, bookingReview, changeBookingPro } from "@/app/ops/actions";
+import { approvePackageForHost, bookingReview, changeBookingPro, okQuote, putQuoteInPackage } from "@/app/ops/actions";
 import { DECISION_REASONS as REASONS, LEVEL_LABEL, splitTag } from "@/ops/pro-tags";
 import type { ReviewArea, ReviewView } from "@/server/package-review";
 
@@ -82,6 +82,14 @@ export function OpsBookingReview() {
         </p>
       )}
       <FamilyAsks b={b} />
+      {view.quotes.length > 0 && (
+        <Quotes
+          view={view}
+          busy={pending}
+          onOk={(id) => act(() => okQuote(id))}
+          onUse={(requestId, photoId) => act(() => putQuoteInPackage({ bookingId: view.id, requestId, photoId, version: view.snapshotVersion }))}
+        />
+      )}
       <section className="plan-widget stack" aria-labelledby="pros-title">
         <div className="ops-bar">
           <h2 id="pros-title" className="ops-title">
@@ -173,6 +181,7 @@ function AreaBlock({ a, view, busy, onChange }: { a: ReviewArea; view: ReviewVie
             {cur.sample && <span className="fine"> (sample)</span>}, {cur.name}: parent pays {money(cur.hostLineCents)}, pro gets {money(cur.vendorOfferCents)}
             {cur.paidDirect ? " (paid to the baker directly)" : ""}
           </p>
+          {!cur.paidDirect && <Margin family={cur.hostLineCents} payout={cur.vendorOfferCents} floorPct={view.marginFloorPct} />}
           <Badges level={cur.level} tags={cur.tags} />
           {cur.why.length > 0 && <p className="fine">Why: {cur.why.join(" · ")}</p>}
           {changed && a.miaPick && (
@@ -307,5 +316,94 @@ function FamilyAsks({ b }: { b: ReviewView["brief"] }) {
       )}
       {b.text_me?.wanted && <p className="fine">Wants a text when the package is ready.</p>}
     </section>
+  );
+}
+
+const QUOTE_STATE: Record<string, string> = { SENT: "Waiting for their answer", ANSWERED: "Answered", DECLINED: "Passed", EXPIRED: "No answer in time", CANCELLED: "Cancelled" };
+const ANSWER_WORDS: Record<string, string> = { as_is: "Can make it as it is", with_changes: "Can make it with changes", not_this: "Can't make this one" };
+const CLOSE_WORDS: Record<string, string> = { same: "almost the same (95%+)", close: "close, a few changes", different: "a different look" };
+
+/** Flow 10: every pro asked to quote on the family's pictures, side by side per area. */
+function Quotes({ view, busy, onOk, onUse }: { view: ReviewView; busy: boolean; onOk: (requestId: string) => void; onUse: (requestId: string, photoId: string) => void }) {
+  const canUse = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"].includes(view.state);
+  const pic = (area: string, id: string) => {
+    const list = view.brief[`inspiration_${area as "decor" | "cake"}`]?.photos ?? [];
+    return list.findIndex((p) => p.id === id) + 1;
+  };
+  return (
+    <section className="plan-widget stack" aria-labelledby="quotes-title">
+      <h2 id="quotes-title" className="ops-title">
+        Quotes from pros
+      </h2>
+      {view.quotes.map((q) => (
+        <article key={q.id} className="ops-option stack" aria-label={`${AREA_WORDS[q.area]} quote from ${q.vendorName}`}>
+          <h3 className="ops-option-name">
+            {AREA_WORDS[q.area]} · {q.vendorName}
+            {q.level ? ` · ${LEVEL_LABEL[q.level as keyof typeof LEVEL_LABEL] ?? q.level}` : ""}
+          </h3>
+          <p className="fine">
+            {QUOTE_STATE[q.state] ?? q.state}
+            {q.state === "SENT" ? `, reply by ${q.replyByText}` : q.answeredText ? `, ${q.answeredText}` : ""}
+          </p>
+          {q.items.length > 0 && (
+            <ul className="fine">
+              {q.items.map((i) => (
+                <li key={i.photoId}>
+                  Picture {pic(q.area, i.photoId)}: {ANSWER_WORDS[i.answer]}
+                  {i.changes ? ` (${i.changes})` : ""}
+                  {i.closeness ? `; ${CLOSE_WORDS[i.closeness]}` : ""}
+                  {[i.backdropCents && ` · backdrop and cake stand ${money(i.backdropCents)}`, i.fullCents && ` · full set ${money(i.fullCents)}`, i.cakeCents && ` · ${money(i.cakeCents)}`].filter(Boolean).join("")}
+                  {(() => {
+                    const pick = view.quotePicks[q.area];
+                    const inPkg = view.inPackage[q.area];
+                    const isPick = pick?.requestId === q.id && pick.photoId === i.photoId;
+                    const isIn = inPkg?.requestId === q.id && inPkg.photoId === i.photoId;
+                    const usable = q.state === "ANSWERED" && i.answer !== "not_this" && (!q.needsFounderOk || !!q.founderOkText);
+                    return (
+                      <>
+                        {isPick && <p className="fine"><strong>Mia&apos;s pick:</strong> {pick.reason.toLowerCase()}.</p>}
+                        {isIn ? (
+                          <p className="fine"><strong>In the package</strong>{inPkg.size ? `, ${inPkg.size === "full_cents" ? "the full set" : "backdrop and cake stand"} picked by the parent` : ""}.</p>
+                        ) : (
+                          canUse && usable && (
+                            <button type="button" className="chip" disabled={busy} onClick={() => onUse(q.id, i.photoId)}>
+                              Use this in the package
+                            </button>
+                          )
+                        )}
+                      </>
+                    );
+                  })()}
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.needsFounderOk &&
+            (q.founderOkText ? (
+              <p className="fine">Above their public prices. OK&apos;d {q.founderOkText}.</p>
+            ) : (
+              <div className="stack">
+                <p className="fine">
+                  <strong>Above this pro&apos;s public prices.</strong> The family won&apos;t see it until you OK it.
+                </p>
+                <button type="button" className="chip" disabled={busy} onClick={() => onOk(q.id)}>
+                  OK this price
+                </button>
+              </div>
+            ))}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+/** Principal model (flow 10 part 3): what MastiPop keeps on a line, founder only. */
+function Margin({ family, payout, floorPct }: { family: number; payout: number; floorPct: number }) {
+  const keep = family - payout;
+  const pct = family > 0 ? Math.round((keep / family) * 1000) / 10 : 0;
+  return (
+    <p className="fine" data-testid="margin">
+      MastiPop keeps {money(keep)} ({pct}%){pct < floorPct ? <strong> · below the {floorPct}% floor</strong> : null}
+    </p>
   );
 }

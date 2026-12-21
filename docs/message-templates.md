@@ -10,7 +10,7 @@
 | `photo_check_update` | Hi {{name}}, the host replied about the design for {{date}}. Take a look and accept if it works for you. | View job |
 | `offer_closed` | No worries, I've offered the {{date}} job to another vendor. I'll send you the next one that fits. | — |
 | `hold_released` | Hi {{name}}, the family didn't book the {{date}} party, so your date is free again. Thanks for holding it. | — |
-| `booked` | Great news, {{name}}! The {{date}} job is booked. Address, timings and the agreed design are in the app. Your 20% ({{deposit_pay}}) will be sent on {{deposit_pay_date}}. | View job |
+| `booked` | Great news, {{name}}! The {{date}} job is booked. Address, timings and the agreed design are in the app. Your first payment ({{deposit_pay}}, 20% of your price) will be sent by {{deposit_pay_date}}. | View job |
 | `direct_payment_check` | Hi {{name}}, the family says they've sent {{amount}} by Zelle for the {{date}} cake. Please confirm once it arrives. | Received · Not yet |
 | `details_check` | Hi {{name}}, final details for {{date}}: {{kids}} kids, {{changes}}. | Got it · I have a question |
 | `reconfirm` | Hi {{name}}, all set for tomorrow, {{date}}? Arrive by {{arrive_by}}. | On track · There's a problem |
@@ -99,7 +99,7 @@ Both waitlist emails send as **HTML with a plain-text fallback**. HTML lives in 
 > Hi {{first_name}}, you're in! 🎉
 > You'll be first to hear when our pilot goes live, with a free invite to plan your party.
 > How it works: tell Mia about your party → get one package from vetted local vendors → enjoy the party.
-> You pay what pros charge. No MastiPop fees for you.
+> One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout.
 > Party coming up? Just reply with the date.
 > Know a parent planning a party? Share mastipop.com with them.
 > Talk soon, Mia, from MastiPop
@@ -113,4 +113,4 @@ Both waitlist emails send as **HTML with a plain-text fallback**. HTML lives in 
 
 Never say vendor jobs are "pre-paid".
 
-Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include the promise "You pay what pros charge. No MastiPop fees for you."
+Copy rules: short, warm, specific; no pressure language; every number from code. Where a host message mentions price, it may include "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout." It never says the family pays the pros' own prices, or that there are no fees or markup, and never names a pro or a pro's price (principal model, 2026-12-14).

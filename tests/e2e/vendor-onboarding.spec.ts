@@ -124,11 +124,11 @@ test("the first screen is a warm welcome and one question, never a checklist", a
   await expect(page.locator(".mia-line .mia-av").first()).toBeVisible();
   // Up front: how it works, what MastiPop keeps, how they're paid, and the 5 short steps.
   const intro = page.getByRole("region", { name: "How MastiPop works for pros" });
-  await expect(intro).toContainText("MastiPop keeps 10% of your price");
   await expect(intro).toContainText("Free to join");
-  // The founding-pro offer closed on 2026-12-07: every new pro pays 10%.
+  // The founding-pro offer closed on 2026-12-07; from 2026-12-14 every pro pays 10% (20% was reversed the same day).
   await expect(intro).not.toContainText("Founding pros");
-  await expect(intro).toContainText("by Zelle: 20% within 24 hours of booking, the rest after the party");
+  await expect(intro).toContainText("MastiPop keeps 10% for bringing you confirmed orders. MastiPop sets the price to the family.");
+  await expect(intro).toContainText("by Zelle: a 20% deposit within 24 hours of booking, the rest on party day");
   await expect(intro).toContainText("5 short steps, about 10 minutes");
   await expect(intro.getByRole("listitem").filter({ hasText: /^(About you|Your best work|Your prices|Where and when|Last details)$/ })).toHaveCount(5);
   await noSeriousA11y(page);
@@ -412,7 +412,8 @@ test("a decorator completes the profile by chat alone and submits for review", a
   await widget(page).getByRole("button", { name: "Yes, same number" }).click();
 
   // Terms in plain words, then a tap.
-  await expect(widget(page).getByText(/keeps 10% of your price/)).toBeVisible();
+  await expect(widget(page).getByText(/your price minus MastiPop's 10% commission/)).toBeVisible();
+  await expect(widget(page).getByText(/sets the price to the family/)).toBeVisible();
   await noSeriousA11y(page);
   await widget(page).getByRole("button", { name: "I agree" }).click();
 

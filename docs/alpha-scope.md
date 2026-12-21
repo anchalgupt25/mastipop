@@ -21,7 +21,7 @@ The alpha proves the loop with real parties: **a host chats, sees one package, h
 - Intake chat with Mia, one question at a time, venue first, using preset chips plus free text (`flows/02-host-intake.md`).
 - Venue suggestions from a curated list of South Bay venues (with booking steps or phone); the host books the venue.
 - Inspiration photos from vendor portfolios. The host can pick photos, or upload one.
-- One package, priced in code, with add-ons, activity and return-gift choices, a budget bar, a "MastiPop fee: $0" line and the promise "You pay what pros charge. No MastiPop fees for you."
+- One package, priced in code, with add-ons, activity and return-gift choices, a budget bar and the line "One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout." (principal model, 2026-12-14; the old "$0 fee" line and "You pay what pros charge" promise are retired)
 - Save package by email. The host signs in by email code.
 - **Hold my date** (a tap in the alpha; no payment), then the founder approves, then vendors are asked.
 - **Book**: in the alpha, the host pays by Zelle (20% at booking, 50% at T−3, 30% on party day) and the founder records each payment. No card capture. Class A cake is paid to the baker directly.
@@ -36,7 +36,7 @@ The alpha proves the loop with real parties: **a host chats, sees one package, h
 - Job offer with brief, inspiration photos, theme and host notes. Buttons: Accept · Not available · Price too low.
 - **Photo check** for host-uploaded photos: as is, with changes, or not this design. The vendor's comments go to the host via Mia, and Accept unlocks once the host agrees (`flows/07-job-offer-and-photo-check.md`).
 - Booked and upcoming job detail: timings, guests, agreed design, notes; address the week of the party.
-- Weekend availability, earnings list, and payouts marked paid by the founder (20% 24 h after booking, 80% after the setup photo).
+- Weekend availability, earnings list, and payouts marked paid by the founder (20% of the price within 24 h of booking, 70% after the setup photo; commission 10%).
 - WhatsApp alerts that deep-link into the app.
 
 ### Ops console (`/ops`)

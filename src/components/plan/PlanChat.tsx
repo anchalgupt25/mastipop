@@ -236,6 +236,8 @@ function StepWidget({ view, busy, save, skip, run, minNoticeDays }: WidgetProps)
       return <Glam busy={busy} save={save} skip={skip} baby={brief.occasion === "baby_shower"} />;
     case "inspiration":
       return <Inspiration key={step.area} area={step.area ?? "decor"} initial={view.photos} busy={busy} save={save} />;
+    case "estimate":
+      return <Estimate key={step.area} area={step.area ?? "decor"} estimate={view.estimate} busy={busy} save={save} />;
     case "existing_quotes":
       return <ExistingQuotes brief={brief} busy={busy} save={save} skip={skip} />;
     case "budget":
@@ -595,9 +597,8 @@ function Priorities({ busy, save }: Pick<WidgetProps, "busy" | "save">) {
 }
 
 const FIDELITY: [string, string][] = [
-  ["exact", "Just like the picture"],
-  ["close", "Close is fine"],
-  ["open", "Open to better ideas"],
+  ["exact", "Just as it is"],
+  ["close", "Small changes are OK"],
 ];
 
 /** Flow 10 steps 6e/6f: the family's own pictures, a note on each, and how closely to follow them. */
@@ -662,7 +663,7 @@ function Inspiration({ area, initial, busy, save }: { area: "decor" | "cake"; in
       )}
       {photos.length > 0 && (
         <fieldset>
-          <legend>Would you like it just like the picture, or are you open to our pro doing something that could look even better?</legend>
+          <legend>Would you like it just as it is in the picture, or are small changes OK if they look good in the design?</legend>
           <div className="chips">
             {FIDELITY.map(([v, l]) => (
               <Chip key={v} pressed={fidelity === v} onClick={() => setFidelity(v)}>
@@ -1090,6 +1091,74 @@ const PRIORITY_LABELS: [string, string][] = [
 ];
 
 /** Flow 10 step 7b: what matters most, and an optional second. */
+const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US")}`;
+
+/**
+ * Flow 10 step 6h (principal model): a rough estimate, from code, on the high side. Seems OK, or feels
+ * high (then the middle price, or their own number). No pro, no pro's price.
+ */
+function Estimate({ area, estimate, busy, save }: { area: "decor" | "cake"; estimate: PlanView["estimate"] } & Pick<WidgetProps, "busy" | "save">) {
+  const [high, setHigh] = useState(false);
+  const [own, setOwn] = useState("");
+  const field = `estimate_${area}`;
+  const what = area === "decor" ? "decor" : "cake";
+  if (!estimate) {
+    return (
+      <div className="stack">
+        <p>I&apos;ll check prices for this with our pros and come back to you.</p>
+        <button className="primary" type="button" disabled={busy} onClick={() => save([{ field, value: { answer: "none" } }], "Sounds good.")}>
+          Sounds good
+        </button>
+      </div>
+    );
+  }
+  const base = { estimate_cents: estimate.estimateCents, middle_cents: estimate.middleCents };
+  const ownCents = Number(own) * 100;
+  const ownOk = Number(own) >= 25 && ownCents <= estimate.estimateCents;
+  return (
+    <div className="stack">
+      <p className="estimate-figure">
+        About <strong>{dollars(estimate.estimateCents)}</strong>
+        <span className="fine"> {area === "decor" ? "for the backdrop, a cake stand, a welcome board and a small arch" : "for a cake like this"}</span>
+      </p>
+      {!high ? (
+        <div className="chips">
+          <Chip onClick={() => save([{ field, value: { answer: "ok", ...base, agreed_cents: estimate.estimateCents } }], `${dollars(estimate.estimateCents)} seems OK for the ${what}.`)} disabled={busy}>
+            Seems OK
+          </Chip>
+          <Chip onClick={() => setHigh(true)} disabled={busy}>
+            Feels high
+          </Chip>
+        </div>
+      ) : (
+        <div className="stack">
+          {estimate.middleCents < estimate.estimateCents ? (
+            <>
+              <p>No problem. Many families go for about {dollars(estimate.middleCents)}. Or tell me a number that feels right.</p>
+              <div className="chips">
+                <Chip onClick={() => save([{ field, value: { answer: "high", ...base, agreed_cents: estimate.middleCents } }], `About ${dollars(estimate.middleCents)} for the ${what}.`)} disabled={busy}>
+                  {dollars(estimate.middleCents)} is fine
+                </Chip>
+              </div>
+            </>
+          ) : (
+            <p>No problem. Tell me a number that feels right, and I&apos;ll only check with pros who can do it for that.</p>
+          )}
+          <label htmlFor={`own-${area}`}>Your number</label>
+          <div className="row">
+            <span aria-hidden="true">$</span>
+            <input id={`own-${area}`} inputMode="numeric" value={own} onChange={(e) => setOwn(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+            <button className="primary" type="button" disabled={busy || !ownOk} onClick={() => save([{ field, value: { answer: "high", ...base, agreed_cents: ownCents } }], `About ${dollars(ownCents)} for the ${what}.`)}>
+              Use this
+            </button>
+          </div>
+          {own !== "" && !ownOk && <p className="fine">Between $25 and {dollars(estimate.estimateCents)}, please.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TopPriority({ busy, save, skip }: Pick<WidgetProps, "busy" | "save" | "skip">) {
   const [first, setFirst] = useState<string | undefined>();
   const [second, setSecond] = useState<string | undefined>();
@@ -1298,6 +1367,8 @@ const SUMMARY_FIELDS: [string, string][] = [
   ["inspiration_decor", "Decor pictures"],
   ["cake", "Cake"],
   ["inspiration_cake", "Cake pictures"],
+  ["estimate_decor", "Decor price you're OK with"],
+  ["estimate_cake", "Cake price you're OK with"],
   ["activities", "Activities, in order"],
   ["return_gifts", "Return gifts"],
   ["glam", "Makeup and hair"],
@@ -1323,6 +1394,10 @@ function show(field: string, v: unknown): string {
   if (field === "inspiration_decor" || field === "inspiration_cake") {
     const i = v as { photos: unknown[]; fidelity?: string };
     return i.photos.length ? `${i.photos.length === 1 ? "1 picture" : `${i.photos.length} pictures`}, ${labelOf(FIDELITY, i.fidelity ?? "").toLowerCase()}` : "No pictures";
+  }
+  if (field === "estimate_decor" || field === "estimate_cake") {
+    const e = v as { answer: string; agreed_cents?: number };
+    return e.answer === "none" ? "We'll check with our pros" : `About $${(e.agreed_cents! / 100).toLocaleString("en-US")}`;
   }
   if (field === "existing_quotes") {
     const q = v as { has: boolean; quotes?: { area: string; cents?: number }[] };

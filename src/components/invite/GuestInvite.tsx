@@ -2,7 +2,7 @@
 // The guest's page (flow 04): the invite, Yes · Maybe · Can't make it, then a short form
 // (name, adults and kids, allergies or diet, a note for the family). After a yes or maybe it
 // becomes their party page: the address once the venue is booked, Maps and Add to calendar.
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { openInvite, plannedWithClick, sendReply, type GuestReplyInput } from "@/app/p/actions";
 import { Counter } from "./Counter";
@@ -28,14 +28,16 @@ function calendarLink(inv: Invite): string {
 
 export function GuestInvite() {
   const { slug } = useParams<{ slug: string }>();
+  // A guest's personal link carries their code (flow 04, decisions 2026-12-15).
+  const g = useSearchParams().get("g");
   const [page, setPage] = useState<GuestPage | null>(null);
   const [form, setForm] = useState<GuestReplyInput | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
-    start(async () => setPage(await openInvite(slug, true)));
-  }, [slug]);
+    start(async () => setPage(await openInvite(slug, true, g)));
+  }, [slug, g]);
 
   if (!page) return <p className="plan-loading" role="status">Loading…</p>;
   if (page.kind === "not_found") {
@@ -60,7 +62,7 @@ export function GuestInvite() {
   const pick = (response: RsvpResponse) => {
     setError(null);
     setForm({
-      guestName: mine?.guestName ?? form?.guestName ?? "",
+      guestName: mine?.guestName ?? form?.guestName ?? inv.guestName ?? "",
       response,
       adults: mine?.adults || form?.adults || 1,
       kids: mine?.kids ?? form?.kids ?? 0,
@@ -70,7 +72,7 @@ export function GuestInvite() {
   };
   const submit = () =>
     start(async () => {
-      const r = await sendReply(slug, form!);
+      const r = await sendReply(slug, form!, g);
       setPage(r.page);
       if (r.error) setError(r.error);
       else setForm(null);

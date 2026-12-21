@@ -221,20 +221,29 @@ export async function draftForEmail(db: Database, email: string): Promise<string
 }
 
 /** A single-use link back to this pro's draft (only its hash is kept). */
-export async function createVendorLink(deps: { db: Database; clock: Clock; config: Config }, vendorId: string): Promise<string> {
+/** Where a quote link may land after signing the pro in: only one of their quote requests. */
+export const QUOTE_PATH = /^\/pro\/quote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export async function createVendorLink(
+  deps: { db: Database; clock: Clock; config: Config },
+  vendorId: string,
+  opts?: { purpose: "quote"; redirectTo: string; expiresAt: Date },
+): Promise<string> {
+  if (opts && !QUOTE_PATH.test(opts.redirectTo)) throw new Error("bad quote link target");
   const token = newToken();
   const now = deps.clock.now();
   await deps.db.insert(vendorLinks).values({
     vendorId,
-    purpose: "resume",
+    purpose: opts?.purpose ?? "resume",
+    redirectTo: opts?.redirectTo ?? null,
     tokenHash: hmac(`vendor-link:${token}`),
     createdAt: now,
-    expiresAt: new Date(now.getTime() + deps.config.vendor_onboarding.resume_link_ttl_days * 86_400_000),
+    expiresAt: opts?.expiresAt ?? new Date(now.getTime() + deps.config.vendor_onboarding.resume_link_ttl_days * 86_400_000),
   });
   return token;
 }
 
-export type VendorLinkResult = { status: "ok"; vendorId: string } | { status: "invalid" | "used" | "expired" };
+export type VendorLinkResult = { status: "ok"; vendorId: string; redirectTo: string | null } | { status: "invalid" } | { status: "used" | "expired"; redirectTo: string | null };
 
 export async function redeemVendorLink(deps: { db: Database; clock: Clock }, token: string): Promise<VendorLinkResult> {
   const t = String(token ?? "");
@@ -242,16 +251,18 @@ export async function redeemVendorLink(deps: { db: Database; clock: Clock }, tok
   const now = deps.clock.now();
   const [link] = await deps.db.select().from(vendorLinks).where(eq(vendorLinks.tokenHash, hmac(`vendor-link:${t}`)));
   if (!link) return { status: "invalid" };
-  if (link.usedAt) return { status: "used" };
-  if (link.expiresAt <= now) return { status: "expired" };
+  // A used or expired quote link still knows which request it was for, so sign-in can return there.
+  const to = link.redirectTo && QUOTE_PATH.test(link.redirectTo) ? link.redirectTo : null;
+  if (link.usedAt) return { status: "used", redirectTo: to };
+  if (link.expiresAt <= now) return { status: "expired", redirectTo: to };
   const claimed = await deps.db
     .update(vendorLinks)
     .set({ usedAt: now })
     .where(and(eq(vendorLinks.id, link.id), isNull(vendorLinks.usedAt)))
     .returning({ id: vendorLinks.id });
-  if (!claimed.length) return { status: "used" };
+  if (!claimed.length) return { status: "used", redirectTo: to };
   const [v] = await deps.db.select({ id: vendors.id }).from(vendors).where(and(eq(vendors.id, link.vendorId), isNull(vendors.removedAt)));
-  return v ? { status: "ok", vendorId: v.id } : { status: "invalid" };
+  return v ? { status: "ok", vendorId: v.id, redirectTo: to } : { status: "invalid" };
 }
 
 // ---------- device sessions (auth_devices) ----------

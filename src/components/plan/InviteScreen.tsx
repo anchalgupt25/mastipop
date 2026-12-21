@@ -1,10 +1,14 @@
 "use client";
-// The host's invite (flow 04): check the words, approve, share the link from their own phone
-// (WhatsApp, text, share sheet or copy), and see who's coming with adults and kids apart.
+// The host's invite (flow 04): check the words, approve, then send each guest their own link from the
+// host's own WhatsApp (recommended: we can see who opened and replied), or share one link; and see who's
+// coming with adults and kids apart.
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import {
+  addInviteGuest,
   approveInvite,
+  guestSent,
+  removeInviteGuest,
   inviteShared,
   loadInvite,
   newInviteLink,
@@ -17,6 +21,7 @@ import {
 } from "@/app/plan/invite/actions";
 import { InviteCard } from "@/components/invite/InviteCard";
 import type { GuestReply } from "@/server/invites";
+import type { HostGuest } from "@/server/invite-guests";
 import { Counter } from "@/components/invite/Counter";
 import { PartyFlags, useReportFlags } from "./PartyFlags";
 
@@ -164,11 +169,20 @@ export function InviteScreen() {
         </div>
       )}
 
+      <GuestSends
+        guests={view.guests}
+        approved={view.approved}
+        pending={pending}
+        onAdd={(g) => start(async () => take(await addInviteGuest(g)))}
+        onSent={(id, via) => start(async () => take(await guestSent(id, via)))}
+        onRemove={(id) => start(async () => take(await removeInviteGuest(id)))}
+      />
+
       <section className="pkg-waiting" aria-labelledby="share-title">
         <h2 id="share-title" className="pkg-section-title">
-          Share your invite
+          Or share one link
         </h2>
-        <p>Send the link from your own phone to the people and groups you choose.</p>
+        <p>Send the same link to anyone, or post it in a group. Replies show up below, but we can&apos;t tell you who hasn&apos;t opened it.</p>
         {view.approved ? (
           <>
             <p className="inv-url">{view.url}</p>
@@ -408,5 +422,109 @@ function ReplyForm({ initial, submitLabel, pending, onSave, onCancel }: { initia
         </button>
       )}
     </form>
+  );
+}
+
+const STATUS: Record<HostGuest["status"], string> = {
+  not_sent: "Not sent yet",
+  sent: "Sent, not opened",
+  opened: "Opened, no reply yet",
+  yes: "Coming",
+  maybe: "Maybe",
+  no: "Can't make it",
+};
+
+/**
+ * Flow 04 (decisions 2026-12-15): the host adds guests' numbers and sends each their own link from their
+ * own WhatsApp (or a text). MastiPop doesn't message the guest; it only sees opens and replies.
+ */
+function GuestSends({
+  guests,
+  approved,
+  pending,
+  onAdd,
+  onSent,
+  onRemove,
+}: {
+  guests: HostGuest[];
+  approved: boolean;
+  pending: boolean;
+  onAdd: (g: { name: string; phone: string }) => void;
+  onSent: (id: string, via: "whatsapp" | "text") => void;
+  onRemove: (id: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const replied = guests.filter((g) => ["yes", "maybe", "no"].includes(g.status)).length;
+  const waiting = guests.filter((g) => g.status === "sent" || g.status === "opened").length;
+  const toSend = guests.filter((g) => g.status === "not_sent").length;
+  return (
+    <section className="pkg-waiting stack" aria-labelledby="guests-title">
+      <div className="inv-head-row">
+        <h2 id="guests-title" className="pkg-section-title">
+          Send each guest their own link
+        </h2>
+        <span className="pkg-badge pkg-ourpick">Recommended</span>
+      </div>
+      <p>Add your guests&apos; numbers, then tap Send by each name. Your WhatsApp opens with the message ready, so it comes from you. You&apos;ll see who opened it and who replied, so you know who to nudge.</p>
+      {guests.length > 0 && (
+        <p className="fine" role="status">
+          {replied} of {guests.length} replied{waiting ? ` · ${waiting} waiting for a reply` : ""}
+          {toSend ? ` · ${toSend} to send` : ""}
+        </p>
+      )}
+      {guests.length > 0 && (
+        <ul className="inv-guests">
+          {guests.map((g) => (
+            <li key={g.id} className="inv-guest">
+              <div>
+                <strong>{g.name}</strong>
+                <span className="fine"> {g.phoneText}</span>
+                <p className={`inv-status inv-status-${g.status}`}>{STATUS[g.status]}</p>
+              </div>
+              <div className="inv-guest-actions">
+                {approved ? (
+                  <>
+                    <a className={g.status === "not_sent" ? "primary as-button" : "secondary"} href={g.links.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => onSent(g.id, "whatsapp")} aria-label={`${g.status === "not_sent" ? "Send" : "Send again"} on WhatsApp to ${g.name}`}>
+                      {g.status === "not_sent" ? "Send on WhatsApp" : "Send again"}
+                    </a>
+                    <a className="inv-link" href={g.links.text} onClick={() => onSent(g.id, "text")} aria-label={`Not on WhatsApp? Text instead, to ${g.name}`}>
+                      Not on WhatsApp? Text instead
+                    </a>
+                  </>
+                ) : (
+                  <button type="button" className="primary" disabled>
+                    Send on WhatsApp
+                  </button>
+                )}
+                <button type="button" className="inv-link" disabled={pending} onClick={() => onRemove(g.id)} aria-label={`Remove ${g.name}`}>
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="stack inv-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim() || !phone.trim()) return;
+          onAdd({ name, phone });
+          setName("");
+          setPhone("");
+        }}
+      >
+        <label htmlFor="guest-name">Guest&apos;s name</label>
+        <input id="guest-name" value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <label htmlFor="guest-phone">Their WhatsApp or mobile number</label>
+        <input id="guest-phone" type="tel" inputMode="tel" value={phone} maxLength={30} autoComplete="off" placeholder="(408) 555-1234" onChange={(e) => setPhone(e.target.value)} />
+        <button type="submit" className="secondary" disabled={pending || !name.trim() || !phone.trim()}>
+          Add guest
+        </button>
+      </form>
+      {!approved && <p className="fine">Sending turns on once you approve your invite.</p>}
+      <p className="fine">We use these numbers only to open your WhatsApp. MastiPop never messages your guests unless they ask us to.</p>
+    </section>
   );
 }

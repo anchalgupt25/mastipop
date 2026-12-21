@@ -61,6 +61,7 @@ const toInt = (s: string) => {
 export interface ProTerms {
   commissionPct: number;
   firstPayoutPct: number;
+  finalPayoutPct: number;
   firstPayoutHours: number;
   /** Founding-pro offer while it's on (config founding_pros). */
   founding: { limit: number; months: number; pct: number } | null;
@@ -943,7 +944,7 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <span className="pro-intro-num" aria-hidden="true">2</span>
           <div>
             <strong>Your own prices</strong>
-            <p>Free to join, no lead fees. When you&apos;re booked, MastiPop keeps {terms.commissionPct}% of your price.</p>
+            <p>Free to join, no lead fees. MastiPop keeps {terms.commissionPct}% for bringing you confirmed orders. MastiPop sets the price to the family.</p>
           </div>
         </li>
         <li>
@@ -951,14 +952,14 @@ function ProIntro({ terms }: { terms: ProTerms }) {
           <div>
             <strong>Get paid</strong>
             <p>
-              Paid by Zelle: {terms.firstPayoutPct}% within {terms.firstPayoutHours} hours of booking, the rest after the party.
+              Paid by Zelle: a {terms.firstPayoutPct}% deposit within {terms.firstPayoutHours} hours of booking, the rest on party day.
             </p>
           </div>
         </li>
       </ol>
       {terms.founding && (
         <p className="pro-intro-founding">
-          <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no MastiPop fee" : `pay only ${terms.founding.pct}%`} for{" "}
+          <strong>Founding pros:</strong> the first {terms.founding.limit} pros we approve {terms.founding.pct === 0 ? "pay no commission" : `pay only ${terms.founding.pct}%`} for{" "}
           {terms.founding.months} months. All we ask is your honest feedback.
         </p>
       )}
@@ -1628,7 +1629,71 @@ function CategoryAsk({ view, busy, run, save }: WidgetProps) {
   if (v === "borax_free") return <YesNo field="borax_free" yes="Yes, borax-free." no="No, it has borax." busy={busy} save={save} />;
   if (v === "jumpers") return <YesNo field="rents_jumpers" yes="Yes, I rent jumpers." no="No jumpers." busy={busy} save={save} />;
   if (v === "insurance") return <Upload kind="insurance" label="Liability insurance certificate" busy={busy} run={run} />;
+  if (v === "cake_delivery") return <CakeDelivery view={view} busy={busy} save={save} />;
   return <ReturnGift busy={busy} save={save} />;
+}
+
+/** Step 8b for bakers: delivery to the venue (MastiPop prefers it), with the suggested fees filled in. */
+function CakeDelivery({ view, busy, save }: { view: VendorView; busy: boolean; save: Save }) {
+  const suggest = view.step.suggestCents ?? {};
+  const dollars = (c: number | undefined) => (c === undefined ? "" : String(c / 100));
+  const [delivers, setDelivers] = useState<boolean | null>(null);
+  const [same, setSame] = useState(dollars(suggest.same_city));
+  const [bay, setBay] = useState(dollars(suggest.bay_area));
+  const city = view.profile.city ?? "your city";
+  const fee = (s: string) => (/^\s*\$?\s*0*\s*$/.test(s) && s.trim() !== "" ? 0 : toCents(s));
+  const ok = delivers === false || (delivers === true && fee(same) !== null && fee(bay) !== null);
+  return (
+    <div className="stack">
+      <p className="fine">MastiPop prefers pros who can deliver the cake to the party venue, so the family doesn&apos;t have to pick it up.</p>
+      <fieldset>
+        <legend>Can you deliver to the party venue?</legend>
+        <div className="chips">
+          <Chip pressed={delivers === true} onClick={() => setDelivers(true)} disabled={busy}>
+            Yes, I deliver
+          </Chip>
+          <Chip pressed={delivers === false} onClick={() => setDelivers(false)} disabled={busy}>
+            Pickup only
+          </Chip>
+        </div>
+      </fieldset>
+      {delivers && (
+        <>
+          <p className="fine">
+            MastiPop recommends ${dollars(suggest.same_city)} in {city} and ${dollars(suggest.bay_area)} to other Bay Area cities. Change them if you like; put 0 if it&apos;s free.
+          </p>
+          <div className="grid2">
+            <label>
+              Delivery in {city} ($)
+              <input value={same} onChange={(e) => setSame(e.target.value)} inputMode="decimal" />
+            </label>
+            <label>
+              Other Bay Area cities ($)
+              <input value={bay} onChange={(e) => setBay(e.target.value)} inputMode="decimal" />
+            </label>
+          </div>
+        </>
+      )}
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !ok}
+        onClick={() =>
+          save(
+            [
+              {
+                field: "cake_delivery",
+                value: delivers ? { delivers_to_venue: true, same_city_fee_cents: fee(same), bay_area_fee_cents: fee(bay) } : { delivers_to_venue: false },
+              },
+            ],
+            delivers ? `I deliver: $${(fee(same)! / 100).toString()} in ${city}, $${(fee(bay)! / 100).toString()} elsewhere in the Bay Area.` : "Pickup only, no delivery.",
+          )
+        }
+      >
+        Save
+      </button>
+    </div>
+  );
 }
 
 function ReturnGift({ busy, save }: { busy: boolean; save: Save }) {

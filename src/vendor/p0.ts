@@ -25,6 +25,7 @@ export type MissingItem =
   | "age_confirmed"
   | "job_alerts"
   | "baker_permit"
+  | "cake_delivery"
   | "return_gift_details"
   | "cosmetic_grade"
   | "borax_free"
@@ -43,6 +44,7 @@ export const MISSING_LABELS: Record<MissingItem, string> = {
   age_confirmed: "a tick to confirm you're 18 or older",
   job_alerts: "how you'd like job alerts: text or WhatsApp",
   baker_permit: "your baker permit",
+  cake_delivery: "whether you deliver cakes to the venue",
   return_gift_details: "your minimum order, lead time and delivery",
   cosmetic_grade: "whether your paints are cosmetic-grade",
   borax_free: "whether your slime is borax-free",
@@ -66,6 +68,13 @@ export function permitDone(p: VendorProfile): boolean {
   return p.bakerPermit === "none" || p.documents.some((d) => d.kind === p.bakerPermit);
 }
 
+/** A baker said whether they deliver to the venue (and, if so, their two fees). */
+export function cakeDeliveryDone(p: VendorProfile): boolean {
+  const d = p.categoryAnswers.cake_delivery;
+  if (!d || typeof d.delivers_to_venue !== "boolean") return false;
+  return !d.delivers_to_venue || (typeof d.same_city_fee_cents === "number" && typeof d.bay_area_fee_cents === "number");
+}
+
 export function returnGiftDone(p: VendorProfile): boolean {
   const rg = p.categoryAnswers.return_gift;
   return !!rg && typeof rg.min_qty === "number" && typeof rg.lead_days === "number" && typeof rg.delivers_to_venue === "boolean";
@@ -84,6 +93,7 @@ const CHECKS: Record<MissingItem, (p: VendorProfile, cfg: Config) => boolean> = 
   age_confirmed: (p) => p.ageConfirmed,
   job_alerts: (p) => p.contactChannel !== null,
   baker_permit: (p) => !isBaker(p) || permitDone(p),
+  cake_delivery: (p) => !isBaker(p) || cakeDeliveryDone(p),
   return_gift_details: (p) => !has(p, "return_gifts") || returnGiftDone(p),
   cosmetic_grade: (p) => !doesWork(p, "activities", "face_painting") || typeof p.categoryAnswers.cosmetic_grade === "boolean",
   borax_free: (p) => !doesWork(p, "activities", "slime") || typeof p.categoryAnswers.borax_free === "boolean",
@@ -108,6 +118,7 @@ const ORDER: MissingItem[] = [
   "age_confirmed",
   "job_alerts",
   "baker_permit",
+  "cake_delivery",
   "return_gift_details",
   "cosmetic_grade",
   "borax_free",
@@ -116,7 +127,7 @@ const ORDER: MissingItem[] = [
 ];
 
 /** Category asks flow 05 puts before Submit, on top of config's P0 list. */
-const CATEGORY_ASKS: MissingItem[] = ["return_gift_details", "cosmetic_grade", "borax_free", "jumper_insurance"];
+const CATEGORY_ASKS: MissingItem[] = ["cake_delivery", "return_gift_details", "cosmetic_grade", "borax_free", "jumper_insurance"];
 
 function required(cfg: Config): Set<MissingItem> {
   return new Set([...(cfg.vendor_p0.requires as MissingItem[]), ...(cfg.vendor_p0.requires_for_bakers as MissingItem[]), ...CATEGORY_ASKS]);

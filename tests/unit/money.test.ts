@@ -9,6 +9,7 @@ import {
   priceLine,
   packagePrice,
   splitByRatings,
+  vendorPayouts,
   paymentSchedule,
   cancellationOutcome,
 } from "@/money";
@@ -180,5 +181,21 @@ describe("founding pros", () => {
   });
   it("the quote guard still applies", () => {
     expect(priceLine({ quoteCents: $(400), publicPriceCents: $(350), founding: true }, config)).toMatchObject({ eligible: false });
+  });
+});
+
+describe("V1–V4: vendor payouts, % of the pro's price (business-rules §3)", () => {
+  it.each([
+    { id: "V1", quote: $(1000), founding: false, first: $(200), final: $(700) },
+    { id: "V2", quote: $(299.5), founding: false, first: $(59.9), final: $(209.65) },
+    { id: "V3", quote: $(333.33), founding: false, first: $(66.67), final: $(233.33) },
+    { id: "V4", quote: $(300), founding: true, first: $(60), final: $(240) },
+  ])("$id: quote $quote → $first within 24 h, $final on party day", ({ quote, founding, first, final }) => {
+    const line = priceLine({ quoteCents: quote, founding }, config);
+    if (!line.eligible) throw new Error("expected eligible");
+    const p = vendorPayouts({ quoteCents: quote, vendorOfferCents: line.vendorOfferCents }, config);
+    expect(p).toEqual({ firstCents: first, finalCents: final });
+    // The two payments are exactly what the pro receives, to the cent.
+    expect(p.firstCents + p.finalCents).toBe(line.vendorOfferCents);
   });
 });

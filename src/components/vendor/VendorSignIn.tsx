@@ -12,7 +12,10 @@ export function VendorSignIn({ codeTtlMinutes }: { codeTtlMinutes: number }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   useEffect(() => {
-    if (v.done) router.push("/pro");
+    if (!v.done) return;
+    // A quote link that was already used sends the pro here with ?next=/pro/quote/<id> (flow 10).
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    router.push(/^\/pro\/quote\/[0-9a-f-]{36}$/.test(next) ? next : "/pro");
   }, [v.done, router]);
 
   if (v.done) {

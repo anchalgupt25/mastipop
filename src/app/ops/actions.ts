@@ -16,6 +16,9 @@ import { CATEGORIES, type Category } from "@/intake/fields";
 import { PRO_LEVELS, type ProLevel } from "@/package/build";
 import { approveForHost, changePro, reviewView, type ReviewView } from "@/server/package-review";
 import { sampleProsAllowed } from "@/server/package";
+import { okQuotePrice } from "@/server/quotes";
+import { applyQuotePick, chooseQuoteForLine } from "@/server/quote-pick";
+import { quoteRequests } from "@/db/schema";
 import { cleanTags } from "@/ops/pro-tags";
 import { latestSnapshot } from "@/package/store";
 import { approvePackage, bookingJobs, bookingPayments, confirmPro, recordPayment } from "@/server/booking";
@@ -473,6 +476,28 @@ export async function changeBookingPro(input: { bookingId: string; area: string;
 export async function approvePackageForHost(bookingId: string, version: number, note: string): Promise<{ ok: boolean; error?: string }> {
   const actor = await requireOps();
   const r = await approveForHost(pkgReviewDeps(), { bookingId: String(bookingId).slice(0, 64), expectedVersion: Number(version), actor, note: String(note ?? "").slice(0, 500) });
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** Flow 10: OK a pro's quote that's above their public prices (hard rule 11), logged. */
+export async function okQuote(requestId: string): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const id = String(requestId ?? "").slice(0, 64);
+  const r = await okQuotePrice({ db: serverDb(), clock: systemClock }, { requestId: id, actor });
+  if (r.ok) {
+    await serverDb().insert(opsAudit).values({ actor, action: "quote_price_ok", entity: "quote_request", entityId: id, detail: {} });
+    const [q] = await serverDb().select({ bookingId: quoteRequests.bookingId, area: quoteRequests.area }).from(quoteRequests).where(eq(quoteRequests.id, id));
+    if (q) await applyQuotePick(pkgReviewDeps(), q.bookingId, q.area);
+  }
+  return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** Flow 10 part 3: put one pro's answer for one picture on the package line instead of Mia's pick. */
+export async function putQuoteInPackage(input: { bookingId: string; requestId: string; photoId: string; version: number }): Promise<{ ok: boolean; error?: string }> {
+  const actor = await requireOps();
+  const s = (x: unknown) => String(x ?? "").slice(0, 64);
+  if (!Number.isInteger(input?.version)) return { ok: false, error: "That didn't work." };
+  const r = await chooseQuoteForLine(pkgReviewDeps(), { bookingId: s(input.bookingId), requestId: s(input.requestId), photoId: s(input.photoId), expectedVersion: input.version, actor });
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
 }
 

@@ -196,3 +196,40 @@ export function needsAttention(allergies: string | null): boolean {
 export function shareText(headline: string, url: string): string {
   return `${headline}. You're invited. Please RSVP here: ${url}`;
 }
+
+// ---------- Guests added by number (decisions 2026-12-15) ----------
+
+/**
+ * A guest's number as digits with country code (E.164 without the plus), or null. A 10-digit number is
+ * taken as US; anything else needs its country code (a leading + or 00, or 11–15 digits).
+ */
+export function normalizePhone(raw: string): string | null {
+  const s = String(raw ?? "").trim();
+  if (!s || s.length > 30 || /[^\d\s()+.\-]/.test(s)) return null;
+  let d = s.replace(/\D/g, "");
+  if (s.startsWith("00")) d = d.slice(2);
+  else if (!s.startsWith("+") && d.length === 10) d = `1${d}`;
+  if (d.length === 11 && d.startsWith("1") && !/^1[2-9]\d{2}[2-9]\d{6}$/.test(d)) return null;
+  return /^[1-9]\d{7,14}$/.test(d) ? d : null;
+}
+
+/** "14085551234" → "(408) 555-1234"; other countries "+44 7911123456". */
+export function showPhone(d: string): string {
+  return d.length === 11 && d.startsWith("1") ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : `+${d}`;
+}
+
+/** The message the host sends one guest, from their own phone. */
+export function guestMessage(headline: string, guestName: string, url: string): string {
+  const first = guestName.trim().split(/\s+/)[0];
+  return `Hi ${first}! ${headline}. You're invited. Please RSVP here: ${url}`;
+}
+
+/** WhatsApp (opens the host's own WhatsApp to that number) or text, with the message ready. */
+export function sendLinks(phone: string, message: string): { whatsapp: string; text: string } {
+  return { whatsapp: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, text: `sms:+${phone}?&body=${encodeURIComponent(message)}` };
+}
+
+export type GuestStatus = "not_sent" | "sent" | "opened" | "yes" | "maybe" | "no";
+export function guestStatus(g: { sentAt: Date | null; openedAt: Date | null; response: RsvpResponse | null }): GuestStatus {
+  return g.response ?? (g.openedAt ? "opened" : g.sentAt ? "sent" : "not_sent");
+}

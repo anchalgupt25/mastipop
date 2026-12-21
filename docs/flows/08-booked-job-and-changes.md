@@ -7,7 +7,7 @@
 - Job detail: date and party time, setup start, ready-by, area (full address from BOOKED), guests (kids and ages, allergies), what was booked plus add-ons.
 - **The design you agreed:** final photos, theme, colours, the list "Agreed with the host", the host's note.
 - Run sheet: arrive-by, ready-by, on-site needs, parking notes.
-- Payout: "You receive $X: 20% 24 hours after booking, 80% after your setup photo on party day."
+- Payout: "You receive $X: $A (20% of your price) within 24 hours of booking, $B (70%) after your setup photo on party day."
 - Questions for the host go through Mia ("Ask the host"); the host's contact details are never shared.
 - Class A bakers: a "Payment from the family" card with **Received** for each direct payment.
 
@@ -24,8 +24,8 @@ T−7 details check (headcount pre-filled from RSVPs) → T−4 reminder → T�
 - Given a change request after T−7, then the button is disabled and Mia explains why.
 - Given a change with a price delta, then the host sees the delta from code and must tap Approve before it applies.
 - Given no reconfirm by 18:00 on T−1, then the founder is alerted; by 20:00 the backup flow starts.
-- Given a setup photo and the host's party-day payment recorded, then the photo is stored as proof, shown to the host, and the 80% payout appears as due in the ledger. Without the party-day payment it shows as waiting.
-- Given a booking confirmed 24 h ago and not cancelled, then each vendor's 20% payout appears as due.
+- Given a setup photo and the host's party-day payment recorded, then the photo is stored as proof, shown to the host, and the party-day payout (70% of the price) appears as due in the ledger. Without the party-day payment it shows as waiting.
+- Given a booking confirmed 24 h ago and not cancelled, then each vendor's first payout (20% of their price) appears as due.
 - Given a host cancellation, then the refund due follows `business-rules.md` §2, and payouts already paid aren't reversed.
 
 ## Events

@@ -116,7 +116,7 @@ describe("the one reminder", () => {
 
     // Works once, and only for this draft.
     const first = await redeemVendorLink(deps, token!);
-    expect(first).toEqual({ status: "ok", vendorId: id });
+    expect(first).toEqual({ status: "ok", vendorId: id, redirectTo: null });
     expect((await redeemVendorLink(deps, token!)).status).toBe("used");
     expect((await redeemVendorLink(deps, "not-a-token")).status).toBe("invalid");
     const session = await createVendorSession(deps, id);

@@ -11,7 +11,6 @@ const schema = z.object({
   timezone: z.string(),
   commission: z.object({
     vendor_pct: pct,
-    host_line_equals_vendor_quote: z.literal(true),
     block_quote_above_public_price: z.boolean(),
     class_a_cake_pct: pct,
   }),
@@ -48,6 +47,9 @@ const schema = z.object({
   cake: z.object({
     through_mastipop_permits: z.array(z.string()),
     direct_payment_permits: z.array(z.string()),
+    /** Pro sign-up (step 8b, cake delivery): the delivery fees MastiPop suggests to bakers. */
+    delivery_recommended_same_city_cents: cents,
+    delivery_recommended_bay_area_cents: cents,
   }),
   host_payments: z.object({
     hold_amount_cents_launch: cents,
@@ -78,10 +80,11 @@ const schema = z.object({
     party_day_payment_still_owed: z.boolean(),
     vendors_keep_paid_payouts: z.boolean(),
   }),
+  // Percent of the pro's own price (decisions.md 2026-12-14): 20% within 24 h of booking, 60% on party day.
   vendor_payouts: z.object({
-    first_pct: pct,
+    first_pct_of_price: pct,
     first_due_hours_after_booked: z.number(),
-    final_pct: pct,
+    final_pct_of_price: pct,
     final_requires: z.array(z.string()),
     method_alpha: z.string(),
   }),
@@ -163,11 +166,37 @@ const schema = z.object({
     sync_every_hours: z.number().int().positive(),
     months_shown: z.number().int().positive().max(12),
   }),
+  pricing: z.object({
+    model: z.literal("principal"),
+    margin_enabled: z.boolean(),
+    estimate_round_cents: z.number().int().positive(),
+    target_margin_pct: pct,
+    margin_floor_pct: pct,
+  }),
+  quotes: z.object({
+    enabled: z.boolean(),
+    max_pros_per_category: z.number().int().positive(),
+    reply_daytime_minutes: z.number().int().positive(),
+    reminder_daytime_minutes: z.number().int().positive(),
+    expire_daytime_minutes: z.number().int().positive(),
+    min_answers: z.number().int().positive(),
+    max_price_cents: z.number().int().positive(),
+  }),
   rounding: z.object({
     internal: z.literal("half_up_cent"),
     host_line: z.literal("ceil_dollar"),
     payment_schedule_last_instalment: z.literal("remainder"),
   }),
+}).superRefine((c, ctx) => {
+  // The two payouts are all the pro receives: together they equal the price minus MastiPop's commission.
+  const paid = c.vendor_payouts.first_pct_of_price + c.vendor_payouts.final_pct_of_price;
+  if (paid !== 100 - c.commission.vendor_pct) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["vendor_payouts", "final_pct_of_price"],
+      message: `first_pct_of_price + final_pct_of_price must equal 100 - commission.vendor_pct (${100 - c.commission.vendor_pct}), got ${paid}`,
+    });
+  }
 });
 
 export type Config = z.infer<typeof schema>;

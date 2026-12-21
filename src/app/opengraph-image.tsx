@@ -15,7 +15,7 @@ export default function Image() {
         </div>
         <div style={{ marginTop: 40, fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>Tell Mia about the party.</div>
         <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, color: "#D6336C" }}>She plans the rest.</div>
-        <div style={{ marginTop: 36, fontSize: 32, color: "#54453B" }}>Kids&apos; birthdays and baby showers in the South Bay. No MastiPop fees for you.</div>
+        <div style={{ marginTop: 36, fontSize: 32, color: "#54453B" }}>Kids&apos; birthdays and baby showers in the South Bay. One price for your whole party.</div>
       </div>
     ),
     size,

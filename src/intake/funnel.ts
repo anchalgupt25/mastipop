@@ -4,6 +4,9 @@ import type { Database } from "@/db";
 import { funnelEvents } from "@/db/schema";
 
 export const FUNNEL_EVENTS = [
+  "decor_size_pick",
+  "photography_addon_toggle",
+  "quote_pick",
   "intake_start",
   "intake_step",
   "intake_skip",
@@ -32,6 +35,7 @@ export const FUNNEL_EVENTS = [
   "invite_drafted",
   "invite_design_approved",
   "invite_shared",
+  "invite_guest_added",
   "guest_view",
   "rsvp",
   "planned_with_click",

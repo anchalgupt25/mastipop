@@ -117,7 +117,7 @@ test("home page basics: title, description, share image, FAQ data, no emoji, no 
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(/\p{Emoji_Presentation}/u);
   expect(text).not.toMatch(/pizza|chaat|catering/i);
-  await expect(page.getByText("You pay what pros charge. No MastiPop fees for you.").first()).toBeVisible();
+  await expect(page.getByText("One price for your whole party. Every pro is vetted by MastiPop, and nothing is added at checkout.").first()).toBeVisible();
 });
 
 test("no cookies are set", async ({ page, context }) => {

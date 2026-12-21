@@ -10,8 +10,9 @@ import { createResumeLink } from "@/auth/host";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
 import { bookings, hosts, intakeSessions, jobs, packageDecisions, packageSnapshots, vendorServices, vendors } from "@/db/schema";
-import type { Brief, Category } from "@/intake/fields";
-import { CATEGORIES } from "@/intake/fields";
+import type { Brief, Category, PhotoArea } from "@/intake/fields";
+import { CATEGORIES, PHOTO_AREAS } from "@/intake/fields";
+import { quotePick } from "./quote-pick";
 import { logFunnel } from "@/intake/funnel";
 import { scheduleJob, type JobRow } from "@/jobs";
 import { AREA_LABEL, AREA_TO_SERVICE } from "@/package/areas";
@@ -141,6 +142,8 @@ export interface ReviewArea {
   jobState: string | null;
 }
 
+import { quotesForBooking, type OpsQuote } from "./quotes";
+
 export interface ReviewView {
   id: string;
   ref: string;
@@ -157,6 +160,14 @@ export interface ReviewView {
   /** Assign or replace allowed in this state; after the hold, only at the same price or less. */
   canChange: boolean;
   afterHold: boolean;
+  /** Flow 10: quotes from pros on the family's pictures. */
+  quotes: OpsQuote[];
+  /** Flow 10 part 3: code's pick per area among the quotes the family may see, and why. */
+  quotePicks: Partial<Record<PhotoArea, { requestId: string; photoId: string; reason: string }>>;
+  /** The quote each line is built from now, if any. */
+  inPackage: Partial<Record<PhotoArea, { requestId: string; photoId: string; size: string | null }>>;
+  /** Principal model: a line keeping less than this share of the family's price is flagged. */
+  marginFloorPct: number;
 }
 
 const CHANGE_BEFORE_HOLD = ["PACKAGE_REVIEW", "PACKAGE_SHOWN"];
@@ -233,7 +244,22 @@ export async function reviewView(deps: ReviewDeps, bookingId: string): Promise<R
     })),
     canChange: CHANGE_BEFORE_HOLD.includes(b.state) || CHANGE_AFTER_HOLD.includes(b.state),
     afterHold: CHANGE_AFTER_HOLD.includes(b.state),
+    quotes: await quotesForBooking(db, cfg, bookingId),
+    marginFloorPct: cfg.pricing.margin_floor_pct,
+    ...(await picksFor(deps, bookingId, snap.lines)),
   };
+}
+
+async function picksFor(deps: ReviewDeps, bookingId: string, lines: PricedOption[]) {
+  const quotePicks: ReviewView["quotePicks"] = {};
+  const inPackage: ReviewView["inPackage"] = {};
+  for (const area of PHOTO_AREAS) {
+    const p = await quotePick(deps, bookingId, area);
+    if (p) quotePicks[area] = { requestId: p.requestId, photoId: p.photoId, reason: p.reason };
+    const l = lines.find((x) => x.area === area);
+    if (l?.quote) inPackage[area] = { requestId: l.quote.requestId, photoId: l.quote.photoId, size: l.size ?? null };
+  }
+  return { quotePicks, inPackage };
 }
 
 async function namesOf(db: Database, ids: string[]) {
