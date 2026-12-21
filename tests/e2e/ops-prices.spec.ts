@@ -34,6 +34,12 @@ test.afterAll(async () => {
   await sql`update vendors set test_data = true where id = ${vendorId}`;
   const vs = await sql`select id from vendors where business_name = ${NAME}`;
   for (const v of vs) {
+    // The pro is approved, so a party in another test may have asked them about a job: then hide them instead.
+    const [asked] = await sql`select 1 from quote_requests where vendor_id = ${v.id} limit 1`;
+    if (asked) {
+      await sql`update vendors set removed_at = now(), test_data = true where id = ${v.id}`;
+      continue;
+    }
     await sql`delete from vendor_sources where vendor_id = ${v.id}`;
     await sql`delete from vendor_services where vendor_id = ${v.id}`;
     await sql`delete from vendors where id = ${v.id}`;
@@ -51,12 +57,13 @@ async function latestCode(email: string, since: Date) {
   throw new Error("no code sent");
 }
 
-async function signIn(page: Page) {
+/** Each test signs in with its own allowed email, so parallel tests don't take each other's codes. */
+async function signIn(page: Page, email = "ops@example.com") {
   await page.goto("/ops/signin");
   const since = new Date(Date.now() - 1000);
-  await page.getByLabel("Email").fill("ops@example.com");
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await page.getByLabel("Code").fill(await latestCode("ops@example.com", since));
+  await page.getByLabel("Code").fill(await latestCode(email, since));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: /Approved pros/ })).toBeVisible();
 }
@@ -113,7 +120,7 @@ const noSeriousA11y = async (page: Page) => {
 };
 
 test("founder sees approved pros by category and reads family and pro chats", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "ops-chats@example.com");
   await page.getByLabel("Find a pro").fill(PRO);
   const row = page.getByRole("row", { name: new RegExp(PRO) });
   await expect(row).toContainText("Premium");
