@@ -7,6 +7,7 @@
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { opsAlertEmails } from "@/auth/ops";
+import { config } from "@/config";
 import type { Database } from "@/db";
 import { vendorProfileEdits, vendorReviewNotes, vendors, type ProfileEditKind } from "@/db/schema";
 import { SITE_URL } from "@/site";
@@ -16,6 +17,7 @@ import { categoryLabel, EVENT_TYPES, SPECIALTIES, specialtyLabel } from "./categ
 import { checkSeatingExtra, describeSeating, SEATING_EXTRA_NEEDED, seatingNeedsExtra, type KidsSeating } from "./kids-seating";
 import { checkVendorField } from "./fields";
 import { loadProfile } from "./load";
+import { maxPackages } from "./pricing";
 import {
   checkWorkLinks,
   confirmPackage,
@@ -177,7 +179,7 @@ export function checkChange(p: VendorProfile, change: ProfileChange): { ok: true
       if (!c.ok) return c;
       const old = packageId ? p.packages.find((k) => k.id === packageId) : undefined;
       if (packageId && !old) return { ok: false, reason: "I couldn't find that price." };
-      if (!packageId && p.packages.length >= 12) return { ok: false, reason: "That's plenty of prices for now. Change one of them instead." };
+      if (!packageId && p.packages.length >= maxPackages(p.categories, config)) return { ok: false, reason: "That's plenty of prices for now. Change one of them instead." };
       if (seatingNeedsExtra(p, chip) && !c.value.seatingExtraCents) return { ok: false, reason: SEATING_EXTRA_NEEDED.replace(", then confirm", "") };
       const proposed = pkgShape({ ...c.value, seatingExtraCents: seatingNeedsExtra(p, chip) ? c.value.seatingExtraCents : null }, chip);
       return { ok: true, value: { kind: "package", target: packageId ?? `new:${crypto.randomUUID()}`, proposed, previous: old ? pkgShape(old as unknown as Record<string, unknown>, old.category) : null } };

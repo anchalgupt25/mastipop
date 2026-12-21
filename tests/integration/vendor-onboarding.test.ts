@@ -14,6 +14,7 @@ import { SPECIALTIES } from "@/vendor/categories";
 import { runPrevetting } from "@/vendor/prevetting";
 import {
   addDocument,
+  addPriceList,
   addPhoto,
   agreeTerms,
   chooseSource,
@@ -150,6 +151,76 @@ describe("their work online (step 2, founder 2026-12-04)", () => {
     expect(await stepOf(deps, id)).toMatchObject({ id: "2r" });
     await answerWorkStep(deps, id, "ratecard_together");
     expect((await stepOf(deps, id)).id).toBe("2b");
+  });
+});
+
+describe("Mia reads a rentals rate card or flyer into draft prices (founder 2026-12-20)", () => {
+  const png = (seed: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, seed]);
+  const card = (items: Record<string, unknown>[]) => ({
+    text: JSON.stringify({ items: items.map((o) => ({ includes: "", area: "rentals", how: "per_party", min_hours: 0, confident: true, ...o })) }),
+  });
+  function readingSetup(reads: { text: string }[]) {
+    const clock = new FakeClock(new Date("2026-12-20T18:00:00Z"));
+    const model = new FakeModelProvider({ "source.extract": reads });
+    return { db, clock, config, media: new MemoryMediaStore(), model: { provider: model, log: new MemoryModelLog() } };
+  }
+  const packagesOf = (id: string) =>
+    db
+      .select({ name: vendorPackages.name, rule: vendorPackages.priceRule, base: vendorPackages.baseCents, rate: vendorPackages.rateCents, confirmed: vendorPackages.confirmedAt, source: vendorPackages.source })
+      .from(vendorPackages)
+      .innerJoin(vendorServices, eq(vendorServices.id, vendorPackages.serviceId))
+      .where(eq(vendorServices.vendorId, id));
+
+  it("at step 2r a rentals pro's card becomes unconfirmed drafts; at prices they're asked to confirm each", async () => {
+    const deps = readingSetup([card([{ name: "13x13 bounce house", price_dollars: 200 }, { name: "Popcorn machine", how: "per_hour", price_dollars: 45, min_hours: 2 }, { name: "Water slide", price_dollars: 300, confident: false }])]);
+    const id = await createVendor(deps);
+    await opening(deps, id, ["rentals"], { rentals: ["bounce_houses"] });
+    await answerWorkStep(deps, id, "no_social");
+    await answerWorkStep(deps, id, "no_website");
+    const r = await chooseSource(deps, id, { choice: "ratecard", file: { bytes: png(1), name: "flyer.png" } });
+    expect(r).toMatchObject({ ok: true, notice: "Saved. I listed 2 items from it. When we get to prices, check each one and tap Confirm. I left out 1 I couldn't read clearly; add it yourself." });
+    expect(r.step.id).toBe("2b");
+    expect(await packagesOf(id)).toEqual(
+      expect.arrayContaining([
+        { name: "13x13 bounce house", rule: "flat", base: 20000, rate: null, confirmed: null, source: "ratecard" },
+        { name: "Popcorn machine", rule: "hourly", base: null, rate: 4500, confirmed: null, source: "ratecard" },
+      ]),
+    );
+    expect(await packagesOf(id)).toHaveLength(2);
+    const [src] = await db.select({ k: vendorSources.kind }).from(vendorSources).where(and(eq(vendorSources.vendorId, id), eq(vendorSources.kind, "ratecard")));
+    expect(src).toBeDefined();
+    const [ev] = await db.select({ props: funnelEvents.props }).from(funnelEvents).where(and(eq(funnelEvents.sessionId, id), eq(funnelEvents.event, "vonb_ratecard_read")));
+    expect(ev.props).toEqual({ count: 2, result: "listed" });
+  });
+
+  it("at step 6 a flyer adds more drafts; nothing is confirmed by reading", async () => {
+    const deps = readingSetup([card([{ name: "Tent 20x20", price_dollars: 350 }, { name: "Chairs", price_dollars: 2.5 }])]);
+    const id = await createVendor(deps);
+    await opening(deps, id, ["rentals"], { rentals: ["tents"] });
+    const r = await addPriceList(deps, id, { bytes: png(2), name: "list.png" });
+    expect(r).toMatchObject({ ok: true, notice: "I listed 2 items from it. Check each price and tap Confirm." });
+    expect((await packagesOf(id)).map((p) => [p.name, p.base, p.confirmed])).toEqual(expect.arrayContaining([["Tent 20x20", 35000, null], ["Chairs", 250, null]]));
+  });
+
+  it("a decorator's card isn't read (not in config yet): kept for the team, as before", async () => {
+    const deps = readingSetup([card([{ name: "Backdrop", area: "decor", price_dollars: 250 }])]);
+    const id = await createVendor(deps);
+    await opening(deps, id, ["decor"]);
+    await answerWorkStep(deps, id, "no_social");
+    await answerWorkStep(deps, id, "no_website");
+    const r = await chooseSource(deps, id, { choice: "ratecard", file: { bytes: png(3), name: "card.png" } });
+    expect(r).toMatchObject({ ok: true, notice: "Saved. The MastiPop team will read it; meanwhile, let's keep going." });
+    expect(await packagesOf(id)).toHaveLength(0);
+    expect((deps.model.provider as FakeModelProvider).calls).toHaveLength(0);
+  });
+
+  it("a card with nothing readable says so and saves nothing", async () => {
+    const deps = readingSetup([{ text: JSON.stringify({ items: [] }) }]);
+    const id = await createVendor(deps);
+    await opening(deps, id, ["rentals"], { rentals: ["tables_chairs"] });
+    const r = await addPriceList(deps, id, { bytes: png(4), name: "blurry.png" });
+    expect(r).toMatchObject({ ok: true, notice: expect.stringMatching(/^I couldn't read prices from that file/) });
+    expect(await packagesOf(id)).toHaveLength(0);
   });
 });
 

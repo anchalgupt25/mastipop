@@ -2,6 +2,7 @@
 // host charges per kid or for a group, a photographer by the hour, a return-gift maker per gift. The
 // rows saved are the same rate-card shape for everyone (business-rules §1.3); only the words and the
 // price rules offered change with the area.
+import type { Config } from "@/config";
 import type { PriceRuleName } from "./rate-card";
 
 export interface AreaPricing {
@@ -143,4 +144,9 @@ export function pricingFor(area: string): AreaPricing {
 /** The first area the pro works in that has nothing priced yet, so step 6 walks them through each one. */
 export function nextUnpricedArea(areas: string[], priced: string[]): string | null {
   return areas.find((a) => !priced.includes(a)) ?? null;
+}
+
+/** Most prices a pro can list (config): more when they do rentals, who often rent many things. */
+export function maxPackages(categories: string[], cfg: Config): number {
+  return categories.includes("rentals") ? cfg.vendor_onboarding.max_packages_with_rentals : cfg.vendor_onboarding.max_packages;
 }

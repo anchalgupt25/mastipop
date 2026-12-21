@@ -3,7 +3,7 @@
 import type { Config } from "@/config";
 import { activitiesToAge, agesNudge, nextActivityForAges } from "./activity-ages";
 import { categoryLabel, categoryOf, doesWork, isStudioArea, SPECIALTIES } from "./categories";
-import { cakeDeliveryDone, permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
+import { cakeDeliveryDone, permitDone, photosShowRange, rentsJumpers, returnGiftDone, rentalDetailsDone } from "./p0";
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
@@ -51,6 +51,8 @@ export interface VendorStep {
   question: string;
   /** Amounts the widget suggests, in cents (from config), e.g. cake delivery fees. */
   suggestCents?: Record<string, number>;
+  /** Step 6: areas where an uploaded rate card or flyer is read into draft prices (config). */
+  readAreas?: string[];
 }
 
 const isBaker = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "cake");
@@ -272,7 +274,8 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
         : area
           ? pricingFor(area).question
           : "Is there anything else you'd like to add, or is that everything for now?";
-    return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question };
+    const readAreas = p.categories.filter((c) => cfg.vendor_onboarding.read_rate_card_areas.includes(c));
+    return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question, ...(readAreas.length ? { readAreas } : {}) };
   }
   // Makeup and hair happen at the pro's own place: no travel, so no travel fee to ask about.
   const studioOnly = p.categories.length > 0 && p.categories.every(isStudioArea);
@@ -360,12 +363,27 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing clients often ask: is your slime borax-free?" };
   }
   if (p.categories.includes("rentals")) {
+    if (!rentalDetailsDone(p)) {
+      return {
+        id: "8b",
+        widget: "category_ask",
+        variant: "rental_details",
+        fields: [],
+        question: "A few things clients and venues always ask about rentals: delivery, setup, a generator for outdoor parties, and how long a rental covers. Tell me what you charge for each.",
+      };
+    }
     const jumpers = rentsJumpers(p);
     if (jumpers === undefined) {
       return { id: "8b", widget: "category_ask", variant: "jumpers", fields: ["rents_jumpers"], question: "Do you rent out jumpers or bounce houses?" };
     }
-    if (jumpers && !p.documents.some((d) => d.kind === "insurance")) {
-      return { id: "8b", widget: "category_ask", variant: "insurance", fields: [], question: "Please add a photo of your liability insurance certificate for jumpers." };
+    if (jumpers && typeof ca.has_jumper_insurance !== "boolean") {
+      return {
+        id: "8b",
+        widget: "category_ask",
+        variant: "insurance",
+        fields: ["has_jumper_insurance"],
+        question: "Do you have liability insurance for your jumpers? It's not required. Some venues ask for it, so knowing helps me send you the right parties.",
+      };
     }
   }
   if (!p.termsAccepted) {

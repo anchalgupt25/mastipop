@@ -145,6 +145,9 @@ const schema = z.object({
     resume_link_ttl_days: z.number().positive(),
     photo_max_bytes: z.number().int().positive(),
     photos_min_distinct_setups: z.number().int().positive(),
+    read_rate_card_areas: z.array(z.string()),
+    max_packages: z.number().int().positive(),
+    max_packages_with_rentals: z.number().int().positive(),
     launch_area_zip_prefixes: z.array(z.string().regex(/^\d{3,5}$/)).min(1),
     service_area_cities: z.array(z.string()).min(1),
   }),
@@ -154,6 +157,17 @@ const schema = z.object({
     rsvp_by_default_days_before: z.number().int().positive(),
     max_people_per_reply: z.number().int().positive(),
     max_replies_per_invite: z.number().int().positive(),
+  }),
+  pro_calendar: z.object({
+    day_parts: z.object({
+      morning: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+      afternoon: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+      evening: z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)]),
+    }),
+    min_busy_minutes: z.number().int().positive(),
+    horizon_days: z.number().int().positive().max(366),
+    sync_every_hours: z.number().int().positive(),
+    months_shown: z.number().int().positive().max(12),
   }),
   pricing: z.object({
     model: z.literal("principal"),
