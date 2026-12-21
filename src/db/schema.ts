@@ -81,6 +81,8 @@ export const vendors = pgTable("vendors", {
   /** Removed in /ops with job history: hidden everywhere, contact details wiped (src/ops/remove-pro.ts). */
   removedAt: timestamp("removed_at", { withTimezone: true }),
   removedBy: text("removed_by"),
+  /** The private jobs feed link (flow 11): only its hash. */
+  calendarFeedHash: text("calendar_feed_hash"),
 });
 
 export const bookings = pgTable("bookings", {
@@ -587,6 +589,29 @@ export const vendorProfileEdits = pgTable("vendor_profile_edits", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   decidedBy: text("decided_by"),
   note: text("note"),
+});
+
+// Pro calendar (flow 11): busy days and parts of days, from the app, Google or the founder.
+export const DAY_PARTS = ["morning", "afternoon", "evening"] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+
+export const vendorCalendar = pgTable("vendor_calendar", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  vendorId: uuid("vendor_id").notNull().references(() => vendors.id),
+  day: date("day").notNull(),
+  source: text("source", { enum: ["app", "google", "founder"] }).notNull(),
+  parts: text("parts", { enum: DAY_PARTS }).array().notNull(),
+});
+
+export const vendorCalendarLinks = pgTable("vendor_calendar_links", {
+  vendorId: uuid("vendor_id").primaryKey().references(() => vendors.id),
+  provider: text("provider", { enum: ["google"] }).notNull().default("google"),
+  refreshTokenEnc: text("refresh_token_enc").notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  lastError: text("last_error"),
 });
 
 // Slice 10: invites and guest RSVP (flow 04).

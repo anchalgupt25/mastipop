@@ -16,6 +16,7 @@ export const DYNAMIC_ROUTES: string[][] = [
   ["plan", "media", ":"],
   ["plan", "package", "work", ":"],
   ["plan", "r", ":"],
+  ["pro", "calendar", "feed", ":"],
   ["pro", "media", ":"],
   ["pro", "quote", ":"],
   ["pro", "quote", ":", "photo", ":"],
