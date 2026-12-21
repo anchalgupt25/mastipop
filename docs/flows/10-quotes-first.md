@@ -44,7 +44,7 @@ Rules for Mia in these steps:
 
 **Who (principal):** every eligible pro in the category whose public price for that size is within the family's agreed price (business-rules §1.4 rules 8 and 16), up to `quotes.max_pros_per_category` (10), ordered by §1.4 rule 5 (fit, style tags, level, rotation). The founder can add or remove pros from the ask in `/ops`.
 
-**What the pro sees** (app + WhatsApp alert, flow 06 deep link):
+**What the pro sees** (app, flow 06 deep link). The job alert, its reminder and the release message go by **WhatsApp or text message, whichever the pro chose at sign-up** (flow 05 step 8, `vendors.contact_channel`), plus email:
 - Date, time of day, city (no address), occasion, kids and ages, theme, colours.
 - The host's pictures with the host's notes word for word, and the host's design choice as plain words ("They'd like it just like the picture" · "Close is fine" · "Open to your ideas").
 - For **decor**, two sizes to quote: **Backdrop and cake stand** and **Backdrop, cake stand, welcome board and small arch** (the full set). For **cake**: the size from the headcount, flavour and diet needs.

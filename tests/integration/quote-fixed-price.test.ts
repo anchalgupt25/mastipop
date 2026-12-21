@@ -35,11 +35,11 @@ const send = createSenders({ mode: "log", outbox });
 const sent = (template: string) => outbox.items.filter((m) => m.template === template);
 const THEME = "Fixedprice garden";
 
-async function pro(n: number) {
+async function pro(n: number, extra: Partial<typeof vendors.$inferInsert> = {}) {
   const tag = `${Date.now()}-${n}-${Math.random().toString(36).slice(2, 6)}`;
   const [v] = await db
     .insert(vendors)
-    .values({ contactName: `Fixed Pro${n}`, businessName: `Fixed Pro ${tag}`, displayName: "Fixed Pro", onboardingState: "ACTIVE", city: "Redwood City", categories: ["decor"], serviceArea: { cities: ["Redwood City"] }, email: `fixed-${tag}@example.com`, emailVerifiedAt: clock.now() })
+    .values({ contactName: `Fixed Pro${n}`, businessName: `Fixed Pro ${tag}`, displayName: "Fixed Pro", onboardingState: "ACTIVE", city: "Redwood City", categories: ["decor"], serviceArea: { cities: ["Redwood City"] }, email: `fixed-${tag}@example.com`, emailVerifiedAt: clock.now(), ...extra })
     .returning({ id: vendors.id });
   const [s] = await db.insert(vendorServices).values({ vendorId: v.id, category: "decor", level: "standard", tags: ["style:fixedprice"] }).returning({ id: vendorServices.id });
   await db.insert(vendorPackages).values({ serviceId: s.id, name: "Garland setup", priceRule: "flat", baseCents: 40000, publicPriceCents: 40000, confirmedAt: clock.now() });
@@ -115,6 +115,23 @@ describe("who is asked, and large changes", () => {
     expect(await submitQuote(down, z, { requestId: r.id, version: r.version, items: [{ photo_id: photo, answer: "with_changes", changes: "Pastel balloons" }] })).toEqual({ ok: false, reason: "That didn't go through. Please try again in a minute." });
     const [still] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, r.id));
     expect(still).toMatchObject({ state: "SENT", version: r.version });
+  });
+});
+
+describe("how the job alert is sent", () => {
+  it("by WhatsApp or text message, as the pro chose at sign-up, plus email", async () => {
+    const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
+    const wa = `+1555${digits()}`;
+    const txt = `+1555${digits()}`;
+    await pro(4, { phone: wa, contactChannel: "whatsapp" });
+    await pro(5, { phone: txt, contactChannel: "sms" });
+    const { bookingId } = await booking();
+    const deps = { db, clock, config, send, includeSample: false, model: { provider: new ScriptedQuoteMia(), log: new MemoryModelLog() } };
+    await startQuoteRound(deps, bookingId);
+    const to = (phone: string) => outbox.items.filter((m) => m.to === phone && m.template === "quote_request");
+    expect(to(wa).map((m) => m.channel)).toEqual(["whatsapp"]);
+    expect(to(txt).map((m) => m.channel)).toEqual(["sms"]);
+    expect(to(wa)[0].body).toContain("Are you available?");
   });
 });
 

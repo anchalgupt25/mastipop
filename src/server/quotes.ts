@@ -185,7 +185,14 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
   const subject = kind === "new" ? `New ${job}` : `Reminder: ${AREA_WORD[q.r.area]} job, reply by ${by}`;
   const email = p.email ?? p.contactEmail;
   if (email) await deps.send.email({ to: email, template: kind === "new" ? "quote_request" : "quote_reminder", subject, body });
-  if (p.phone) await deps.send.sms({ to: p.phone, template: kind === "new" ? "quote_request" : "quote_reminder", body });
+  if (p.phone) await alertPro(deps, p, kind === "new" ? "quote_request" : "quote_reminder", body);
+}
+
+/** Job alerts go the way the pro chose at sign-up (flow 05 step 8): WhatsApp, or else a text message. */
+async function alertPro(deps: QuoteDeps, p: { phone: string | null; contactChannel: "sms" | "whatsapp" | null }, template: string, body: string) {
+  if (!p.phone) return;
+  if (p.contactChannel === "whatsapp") await deps.send.whatsapp({ to: p.phone, template, body });
+  else await deps.send.sms({ to: p.phone, template, body });
 }
 
 /** " on Sat, Jan 9, afternoon", from the party date and time of day. */
@@ -237,7 +244,7 @@ export function quoteReleaseHandler(deps: QuoteDeps): JobHandler {
     const body = `${hi} The ${AREA_WORD[r.area]} job${b ? whenWords(b.brief as Brief, b.timeOfDay) : ""} didn't go ahead, so you're free that day. Thank you for saying yes. We'll ask you about the next one.`;
     const email = p.email ?? p.contactEmail;
     if (email) await deps.send.email({ to: email, template: "quote_released", subject: `The ${AREA_WORD[r.area]} job didn't go ahead`, body });
-    if (p.phone) await deps.send.sms({ to: p.phone, template: "quote_released", body });
+    await alertPro(deps, p, "quote_released", body);
   };
 }
 
