@@ -32,6 +32,7 @@ import {
   replyToTeam,
   uploadDocument,
   uploadPhotos,
+  uploadPriceList,
   uploadRateCard,
   verifyCode,
   type VendorView,
@@ -1314,6 +1315,28 @@ function RateCard({ view, busy, run }: WidgetProps) {
             </li>
           ))}
         </ul>
+      )}
+      {view.step.readAreas?.includes(area) && (
+        <div className="stack">
+          <label htmlFor="pricelist-file">
+            Have a rate card or flyer? Add a photo or PDF and I&apos;ll list your {how.noun}s and prices for you to check.
+          </label>
+          <input
+            id="pricelist-file"
+            type="file"
+            accept="image/*,application/pdf"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const fd = new FormData();
+              fd.set("file", f);
+              e.target.value = "";
+              run(() => uploadPriceList(fd));
+            }}
+          />
+          {busy && <p className="fine" role="status">Reading your list…</p>}
+        </div>
       )}
       <fieldset className="stack">
         <legend>{inArea ? `Add another ${how.noun}` : `Add ${how.withArticle}`}</legend>

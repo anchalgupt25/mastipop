@@ -51,6 +51,8 @@ export interface VendorStep {
   question: string;
   /** Amounts the widget suggests, in cents (from config), e.g. cake delivery fees. */
   suggestCents?: Record<string, number>;
+  /** Step 6: areas where an uploaded rate card or flyer is read into draft prices (config). */
+  readAreas?: string[];
 }
 
 const isBaker = (p: VendorProfile) => p.categories.some((c) => categoryOf(c).category === "cake");
@@ -272,7 +274,8 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
         : area
           ? pricingFor(area).question
           : "Is there anything else you'd like to add, or is that everything for now?";
-    return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question };
+    const readAreas = p.categories.filter((c) => cfg.vendor_onboarding.read_rate_card_areas.includes(c));
+    return { id: "6", widget: "rate_card", variant: area ?? p.categories[0], fields: ["package"], question, ...(readAreas.length ? { readAreas } : {}) };
   }
   // Makeup and hair happen at the pro's own place: no travel, so no travel fee to ask about.
   const studioOnly = p.categories.length > 0 && p.categories.every(isStudioArea);
