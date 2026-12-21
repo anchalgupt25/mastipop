@@ -37,6 +37,7 @@ export function settingsStatus(env: Env = process.env) {
     too_short,
     sms_codes: SMS_CODES.every((n) => isSet(env, n)) ? ("set" as const) : ("missing" as const),
     timers: !isSet(env, "CRON_SECRET") ? ("missing" as const) : tooShort(env, "CRON_SECRET") ? ("too_short" as const) : ("set" as const),
+    google_calendar: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "CALENDAR_TOKEN_KEY"].every((n) => isSet(env, n)) ? ("set" as const) : ("missing" as const),
   };
 }
 

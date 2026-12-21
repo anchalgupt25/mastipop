@@ -100,6 +100,25 @@
 .profile-dl dt { font-weight: 600; }
 .profile-page { overflow-wrap: anywhere; }
 
+/* Calendar (flow 11) */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-soft, #555); }
+.cal-day { min-height: 44px; min-width: 0; padding: 4px 0; border: 1px solid var(--line, #ddd); border-radius: 10px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; color: inherit; }
+.cal-day:disabled { opacity: 0.45; }
+.cal-day.picked { outline: 3px solid var(--ink, #1f1a17); outline-offset: 1px; }
+.cal-day.allday { background: #f3e9e4; }
+.cal-marks { display: flex; gap: 3px; min-height: 7px; }
+.cal-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.cal-dot.mine { background: #b4442c; }
+.cal-dot.google { background: #2f6db5; }
+.cal-dot.job { background: #2b7a4b; }
+.cal-key { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 0; }
+.cal-key li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-edit { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 12px; }
+.cal-parts, .cal-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.cal-parts label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cal-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+.job-card .profile-dl { margin-top: 6px; }
 /* Flow 10: a quote request on the family's pictures */
 .quote-page { max-width: 560px; margin: 0 auto; padding: 16px; }
 .quote-title { font-size: 24px; font-weight: 700; margin: 0; }

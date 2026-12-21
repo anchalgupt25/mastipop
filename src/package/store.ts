@@ -1,4 +1,5 @@
 // Reading pros' price rows for the builder, and saving each version of a host's package.
+import { calendarBusyVendorIds } from "@/vendor/calendar";
 import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import type { Database } from "@/db";
 import { bookings, jobs, packageSnapshots, vendorPackages, vendorServices, vendors } from "@/db/schema";
@@ -56,7 +57,8 @@ export async function loadOffers(db: Database, opts: { includeSample: boolean })
 const BUSY_JOB_STATES = ["SOURCING", "HELD", "BOOKED", "ARRIVED"];
 
 /**
- * Pros already taken on this date at an overlapping time by another MastiPop party (§1.4 rule 8).
+ * Pros already taken on this date at an overlapping time by another MastiPop party, or busy then in
+ * their own calendar (§1.4 rule 8, flow 11).
  * A party with no time of day overlaps every other one that day.
  */
 export async function busyVendorIds(db: Database, input: { date: string | null | undefined; timeOfDay?: string | null; bookingId?: string }): Promise<Set<string>> {
@@ -74,7 +76,9 @@ export async function busyVendorIds(db: Database, input: { date: string | null |
         ...(input.timeOfDay ? [or(isNull(bookings.timeOfDay), eq(bookings.timeOfDay, input.timeOfDay as "morning" | "afternoon" | "evening"))!] : [sql`true`]),
       ),
     );
-  return new Set(rows.map((r) => r.vendorId!));
+  // Their own calendar too: days or parts of days they marked busy, or Google shows busy (flow 11).
+  const own = await calendarBusyVendorIds(db, { date: input.date, timeOfDay: input.timeOfDay });
+  return new Set([...rows.map((r) => r.vendorId!), ...own]);
 }
 
 export interface Snapshot extends BuiltPackage {
