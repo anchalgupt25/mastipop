@@ -1,26 +1,29 @@
-// Flow 10 part 2 (quotes first, principal model): after the family confirms, every eligible pro whose
-// typical price is within the family's agreed price (up to quotes.max_pros_per_category) is asked to
-// quote on the family's pictures. Pros answer by tap on /pro/quote/<id>; reminders and
-// expiry are scheduled_jobs timers; the founder sees every quote in the booking review.
+// Flow 10 part 2 (quotes first, principal model, fixed-price ask from 2026-12-20): after the family
+// confirms, Mia matches their pictures to the closest setup on each eligible pro's own price list, and
+// pros whose price is within the family's agreed price (up to quotes.max_pros_per_category) are asked
+// "New job for $X on <day>. Are you available?". Pros answer by tap on /pro/quote/<id>: can they
+// recreate it, what would change (Mia sorts small or large), then "Yes, it all works". Reminders,
+// expiry and the 48-hour release are scheduled_jobs timers; the founder sees every answer in review.
 // Scoped views (hard rule 5): pros never see the family's budget, existing quotes, name or contact.
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { createVendorLink } from "@/auth/vendor";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
-import { bookings, inspirationPhotos, quoteItems, quoteRequests, vendors, vendorServices } from "@/db/schema";
+import { bookings, inspirationPhotos, quoteItems, quoteRequests, vendors, vendorServices, type OfferSize } from "@/db/schema";
 import { cityForZip } from "@/geo/zip-city";
 import { PHOTO_AREAS, type Brief, type PhotoArea } from "@/intake/fields";
 import { scheduleJob, type JobHandler } from "@/jobs";
 import { AREA_TO_SERVICE } from "@/package/areas";
-import { candidatesFor } from "@/package/build";
-import { busyVendorIds, loadOffers } from "@/package/store";
-import { typicalPrices, withinAgreed } from "@/quotes/estimate";
-import { checkQuote, FIDELITY_FOR_PRO, prosToAsk, SIZES, type CheckedItem, type QuoteItemInput } from "@/quotes/rules";
+import { candidatesFor, type PricedOption } from "@/package/build";
+import { busyVendorIds, latestSnapshot, loadOffers } from "@/package/store";
+import { matchSetups, sortChanges, type QuoteModel, type Setup } from "@/quotes/mia";
+import { checkAnswers, closenessFor, FIDELITY_FOR_PRO, needsFounderOk, prosToAsk, SIZES, type CheckedItem, type QuoteItemInput } from "@/quotes/rules";
 import { SITE_URL } from "@/site";
 import { transition } from "@/state/transition";
 import { addDaytimeMinutes, friendlyDate, friendlyLocal, localDate, type Clock } from "@/time";
 import { loadProfile } from "@/vendor/load";
+import type { MediaStore } from "@/vendor/media";
 import { bookingRef, opsAlertEmails } from "./package-review";
 import { applyQuotePick } from "./quote-pick";
 
@@ -31,10 +34,19 @@ export interface QuoteDeps {
   send: Senders;
   /** Sample pros allowed (never on the live site). */
   includeSample?: boolean;
+  /** Mia for quote.match and quote.changes. Without her, code's rule matches setups and changes count as large. */
+  model?: QuoteModel;
+  /** Where the family's pictures are kept, so Mia can look at them when matching. */
+  media?: MediaStore;
 }
 
 export const QUOTE_REMINDER_JOB = "quote_reminder";
 export const QUOTE_EXPIRE_JOB = "quote_expire";
+export const QUOTE_RELEASE_JOB = "quote_release";
+
+const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+/** The price the pro is asked about first: the full decor set, or the cake. */
+const headline = (sizes: OfferSize[] | null | undefined) => sizes?.find((x) => x.key === "full_cents") ?? sizes?.find((x) => x.key === "cake_cents") ?? sizes?.[0] ?? null;
 
 const AREA_WORD: Record<PhotoArea, string> = { decor: "decor", cake: "cake" };
 const wanted = (b: Brief, area: PhotoArea) => ["must_have", "nice_to_have"].includes(b.priorities?.[area]?.wish ?? "");
@@ -69,19 +81,25 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
   const all = candidatesFor(area, offers, brief, ctx)
     .filter((c) => c.eligible)
     .map((c) => c.option);
-  // Principal model (flow 10 step 6h): pros whose typical price is above what the family agreed to
-  // aren't asked. No agreed price (no estimate yet): everyone eligible.
-  const agreed = (brief[`estimate_${area}`] as { agreed_cents?: number } | undefined)?.agreed_cents;
-  const fits = withinAgreed(typicalPrices(all), agreed);
-  const eligible = all.filter((o) => fits(o.vendorId));
   const before = await db.select({ vendorId: quoteRequests.vendorId }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
-  const picked = prosToAsk(eligible, count, new Set(before.map((r) => r.vendorId)));
+  // §1.4 rule 5 order; Mia matches a few more than needed, since some have no close setup.
+  const ranked = prosToAsk(all, Math.max(count * 2, config.quotes.max_pros_per_category), new Set(before.map((r) => r.vendorId)));
+  const sized = count > 0 ? await offerSizesFor(deps, bookingId, area, brief, ranked, all) : new Map<string, OfferSize[]>();
+  // Principal model (flow 10 step 6h): a pro whose price for the size the family agreed to is above
+  // that price isn't asked. No agreed price (no estimate yet): everyone with a matched setup.
+  const agreed = (brief[`estimate_${area}`] as { agreed_cents?: number } | undefined)?.agreed_cents;
+  const picked = ranked
+    .filter((p) => {
+      const top = headline(sized.get(p.vendorId));
+      return !!top && (agreed == null || top.cents + p.travelFeeCents <= agreed);
+    })
+    .slice(0, Math.max(0, count));
   const now = clock.now();
   const replyBy = addDaytimeMinutes(now, config.quotes.reply_daytime_minutes, config);
   for (const p of picked) {
     const [row] = await db
       .insert(quoteRequests)
-      .values({ bookingId, area, vendorId: p.vendorId, sentAt: now, replyBy })
+      .values({ bookingId, area, vendorId: p.vendorId, sentAt: now, replyBy, offerSizes: sized.get(p.vendorId) })
       .onConflictDoNothing()
       .returning({ id: quoteRequests.id });
     if (!row) continue;
@@ -90,13 +108,62 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
     // Asked to reply within reply_daytime_minutes; the request closes at expire_daytime_minutes.
     await scheduleJob(db, { kind: QUOTE_EXPIRE_JOB, entity: "quote_request", entityId: row.id, runAt: addDaytimeMinutes(now, config.quotes.expire_daytime_minutes, config) });
   }
-  if (count > 0 && !picked.length && !before.length) {
+  // First round: fewer than min_pros_per_category could be asked, so the founder finds more by hand.
+  if (count > 0 && !before.length && picked.length < Math.min(config.quotes.min_pros_per_category, config.quotes.max_pros_per_category)) {
     const ref = bookingRef(config, bookingId);
+    const word = AREA_WORD[area];
+    const n = picked.length;
+    const body = n
+      ? `Only ${n} ${word} ${n === 1 ? "pro" : "pros"} could be asked for #${ref} (we aim for ${config.quotes.min_pros_per_category}). Please ask more by hand if you can: ${SITE_URL}/ops/review/${bookingId}`
+      : `The family for #${ref} added ${word} pictures, but no eligible pro could be asked to quote. Please find one by hand: ${SITE_URL}/ops/review/${bookingId}`;
     for (const to of opsAlertEmails()) {
-      await deps.send.email({ to, template: "quote_no_pro", subject: `No ${AREA_WORD[area]} pro to quote for #${ref}`, body: `The family for #${ref} added ${AREA_WORD[area]} pictures, but no eligible pro could be asked to quote. Please find one by hand: ${SITE_URL}/ops/review/${bookingId}` });
+      await deps.send.email({ to, template: "quote_no_pro", subject: n ? `Only ${n} ${word} ${n === 1 ? "pro" : "pros"} asked for #${ref}` : `No ${word} pro to quote for #${ref}`, body });
     }
   }
   return picked.length;
+}
+
+/**
+ * Per pro, the price of each size from their own list (fixed-price ask): Mia names the closest setup to
+ * the family's pictures, code reads that setup's price for this party (without the travel fee, which is
+ * added on the line as before).
+ */
+async function offerSizesFor(deps: QuoteDeps, bookingId: string, area: PhotoArea, brief: Brief, pros: PricedOption[], all: PricedOption[]): Promise<Map<string, OfferSize[]>> {
+  const setupsOf = new Map<string, (Setup & { label: string })[]>();
+  for (const p of pros) {
+    setupsOf.set(
+      p.vendorId,
+      all.filter((o) => o.vendorId === p.vendorId).map((o) => ({ id: o.pkgId, name: o.name, includes: o.includes, cents: o.quoteCents - o.travelFeeCents, label: o.name })),
+    );
+  }
+  const ins = brief[`inspiration_${area}`];
+  const rows = await deps.db
+    .select({ id: inspirationPhotos.id, path: inspirationPhotos.storagePath, type: inspirationPhotos.contentType })
+    .from(inspirationPhotos)
+    .where(and(eq(inspirationPhotos.bookingId, bookingId), eq(inspirationPhotos.area, area), isNull(inspirationPhotos.removedAt)));
+  const photos: { bytes: Uint8Array; contentType: string; note: string | null }[] = [];
+  for (const r of rows) {
+    const note = ins?.photos?.find((x) => x.id === r.id)?.note ?? null;
+    const bytes = deps.media ? await deps.media.get(r.path).catch(() => null) : null;
+    photos.push({ bytes: bytes ?? new Uint8Array(), contentType: bytes ? r.type : "none", note });
+  }
+  const matches = await matchSetups(deps.model, {
+    area,
+    photos,
+    fidelity: ins?.fidelity ? FIDELITY_FOR_PRO[ins.fidelity] : null,
+    pros: [...setupsOf].map(([vendorId, setups]) => ({ vendorId, setups })),
+  });
+  const out = new Map<string, OfferSize[]>();
+  for (const [vendorId, m] of matches) {
+    const setups = setupsOf.get(vendorId) ?? [];
+    const sizes: OfferSize[] = [];
+    for (const s of SIZES[area]) {
+      const hit = setups.find((x) => x.id === m.sizes[s.key]);
+      if (hit && hit.cents > 0 && hit.cents <= deps.config.quotes.max_price_cents) sizes.push({ key: s.key, cents: hit.cents, pkgId: hit.id, setup: hit.label, by: m.by });
+    }
+    if (sizes.length) out.set(vendorId, sizes);
+  }
+  return out;
 }
 
 /** The ask (or the reminder) to the pro, with a one-time link that signs them in and opens the request. */
@@ -107,18 +174,30 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
   const brief = q.brief as Brief;
   const token = await createVendorLink(deps, q.r.vendorId, { purpose: "quote", redirectTo: `/pro/quote/${requestId}`, expiresAt: new Date(q.r.replyBy.getTime() + 2 * 86_400_000) });
   const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
-  const n = photosOf(brief, q.r.area).length;
-  const party = `${brief.occasion === "baby_shower" ? "a baby shower" : "a birthday"}${brief.date ? ` on ${friendlyDate(brief.date)}` : ""}${q.timeOfDay ? ` (${q.timeOfDay})` : ""}${cityForZip(brief.zip) ? ` in ${cityForZip(brief.zip)}` : ""}`;
+  const top = headline(q.r.offerSizes);
+  const job = `${AREA_WORD[q.r.area]} job${top ? ` for ${money(top.cents)}` : ""}${whenWords(brief, q.timeOfDay)}${cityForZip(brief.zip) ? ` in ${cityForZip(brief.zip)}` : ""}`;
   // The follow-up gives the time the request closes, not the reply time that has just passed.
   const by = friendlyLocal(kind === "new" ? q.r.replyBy : addDaytimeMinutes(q.r.sentAt, config.quotes.expire_daytime_minutes, config), config);
   const body =
     kind === "new"
-      ? `${hi} A family would love your quote for their ${AREA_WORD[q.r.area]}: ${party}. They've shared ${n === 1 ? "a picture" : `${n} pictures`}. Can you take a look and reply by ${by}? ${SITE_URL}/pro/r/${token}`
-      : `${hi} A quick reminder: the family for ${party} is waiting for your ${AREA_WORD[q.r.area]} quote. Please reply by ${by}: ${SITE_URL}/pro/r/${token}`;
-  const subject = kind === "new" ? `Quote request: ${AREA_WORD[q.r.area]} for ${party}` : `Reminder: ${AREA_WORD[q.r.area]} quote by ${by}`;
+      ? `${hi} New ${job}. Are you available? The family's picture and details are here. Please reply by ${by}: ${SITE_URL}/pro/r/${token}`
+      : `${hi} A quick reminder about the ${job}. Are you available? Please reply by ${by}: ${SITE_URL}/pro/r/${token}`;
+  const subject = kind === "new" ? `New ${job}` : `Reminder: ${AREA_WORD[q.r.area]} job, reply by ${by}`;
   const email = p.email ?? p.contactEmail;
   if (email) await deps.send.email({ to: email, template: kind === "new" ? "quote_request" : "quote_reminder", subject, body });
-  if (p.phone) await deps.send.sms({ to: p.phone, template: kind === "new" ? "quote_request" : "quote_reminder", body });
+  if (p.phone) await alertPro(deps, p, kind === "new" ? "quote_request" : "quote_reminder", body);
+}
+
+/** Job alerts go the way the pro chose at sign-up (flow 05 step 8): WhatsApp, or else a text message. */
+async function alertPro(deps: QuoteDeps, p: { phone: string | null; contactChannel: "sms" | "whatsapp" | null }, template: string, body: string) {
+  if (!p.phone) return;
+  if (p.contactChannel === "whatsapp") await deps.send.whatsapp({ to: p.phone, template, body });
+  else await deps.send.sms({ to: p.phone, template, body });
+}
+
+/** " on Sat, Jan 9, afternoon", from the party date and time of day. */
+function whenWords(brief: Brief, timeOfDay: string | null) {
+  return `${brief.date ? ` on ${friendlyDate(brief.date)}` : ""}${timeOfDay ? `, ${timeOfDay}` : ""}`;
 }
 
 export function quoteReminderHandler(deps: QuoteDeps): JobHandler {
@@ -136,9 +215,36 @@ export function quoteExpireHandler(deps: QuoteDeps): JobHandler {
   return async (job) => {
     if (!job.entityId) return;
     const [r] = await deps.db.select().from(quoteRequests).where(eq(quoteRequests.id, job.entityId));
-    if (!r || r.state !== "SENT") return;
-    await transition(deps.db, { entity: "quote_request", id: r.id, to: "EXPIRED", actor: "system", expectedVersion: r.version, reason: "no answer by the reply time" });
+    if (!r || (r.state !== "SENT" && r.state !== "ANSWERED")) return;
+    await transition(deps.db, { entity: "quote_request", id: r.id, to: "EXPIRED", actor: "system", expectedVersion: r.version, reason: r.state === "SENT" ? "no answer by the reply time" : "not confirmed by the reply time" });
     await askNextIfTime(deps, r.bookingId, r.area);
+  };
+}
+
+/** States where the family has held their date or gone further: a pro on the package is then booked through flow 06. */
+const HELD_OR_LATER = ["HELD", "APPROVED", "SOURCING", "CONFIRMED", "NEEDS_ATTENTION", "BOOKED", "DETAILS_LOCKED", "PARTY_DAY", "COMPLETED", "CLOSED"];
+
+/**
+ * quotes.pro_hold_hours after the pro confirmed: unless the family has held their date with this pro's
+ * answer on the package, the pro is told they're free that day (RELEASED). A later hold reaches them as
+ * a normal job offer.
+ */
+export function quoteReleaseHandler(deps: QuoteDeps): JobHandler {
+  return async (job) => {
+    if (!job.entityId) return;
+    const [r] = await deps.db.select().from(quoteRequests).where(eq(quoteRequests.id, job.entityId));
+    if (!r || r.state !== "CONFIRMED") return;
+    const [b] = await deps.db.select({ state: bookings.state, brief: bookings.brief, timeOfDay: bookings.timeOfDay }).from(bookings).where(eq(bookings.id, r.bookingId));
+    const snap = await latestSnapshot(deps.db, r.bookingId);
+    const onPackage = !!snap?.lines.some((l) => l.quote?.requestId === r.id);
+    if (b && HELD_OR_LATER.includes(b.state) && onPackage) return;
+    await transition(deps.db, { entity: "quote_request", id: r.id, to: "RELEASED", actor: "system", expectedVersion: r.version, reason: "not held within the hold time", set: { releasedAt: deps.clock.now() } });
+    const p = await loadProfile(deps.db, r.vendorId);
+    const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
+    const body = `${hi} The ${AREA_WORD[r.area]} job${b ? whenWords(b.brief as Brief, b.timeOfDay) : ""} didn't go ahead, so you're free that day. Thank you for saying yes. We'll ask you about the next one.`;
+    const email = p.email ?? p.contactEmail;
+    if (email) await deps.send.email({ to: email, template: "quote_released", subject: `The ${AREA_WORD[r.area]} job didn't go ahead`, body });
+    await alertPro(deps, p, "quote_released", body);
   };
 }
 
@@ -148,7 +254,7 @@ async function askNextIfTime(deps: QuoteDeps, bookingId: string, area: PhotoArea
   if (addDaytimeMinutes(deps.clock.now(), deps.config.quotes.expire_daytime_minutes, deps.config) > b.reviewDueAt) return;
   // Nobody new is asked while enough answers could still come in (min_answers).
   const rows = await deps.db.select({ state: quoteRequests.state }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
-  const live = rows.filter((r) => r.state === "SENT" || r.state === "ANSWERED").length;
+  const live = rows.filter((r) => ["SENT", "ANSWERED", "CONFIRMED"].includes(r.state)).length;
   if (live >= deps.config.quotes.min_answers || rows.length >= deps.config.quotes.max_pros_per_category) return;
   await askMore(deps, bookingId, area, deps.config.quotes.min_answers - live);
 }
@@ -165,7 +271,9 @@ export interface ProQuoteView {
   cakeWords: string | null;
   fidelity: string | null;
   photos: { id: string; note: string | null }[];
-  sizes: { key: "backdrop_cents" | "full_cents" | "cake_cents"; label: string }[];
+  /** The job's price per size, from the pro's own list: the headline first. */
+  offer: { key: OfferSize["key"]; label: string; cents: number; setup: string }[];
+  holdHours: number;
   answered: CheckedItem[];
 }
 
@@ -181,6 +289,8 @@ export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId:
   const ins = b[`inspiration_${q.r.area}`];
   const items = await deps.db.select().from(quoteItems).where(eq(quoteItems.quoteRequestId, requestId)).orderBy(asc(quoteItems.createdAt));
   const cake = q.r.area === "cake" && b.cake ? [b.cake.style === "cupcakes" ? "cupcakes" : `${b.cake.style} cake`, b.cake.flavours?.join(" or "), b.cake.diet?.join(", ").replace(/_/g, "-")].filter(Boolean).join(", ") : null;
+  const sizes = q.r.offerSizes ?? [];
+  const top = headline(sizes);
   return {
     id: q.r.id,
     version: q.r.version,
@@ -199,10 +309,25 @@ export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId:
     cakeWords: cake,
     fidelity: ins?.fidelity ? FIDELITY_FOR_PRO[ins.fidelity] : null,
     photos: (ins?.photos ?? []).map((p) => ({ id: p.id, note: p.note ?? null })),
-    sizes: SIZES[q.r.area],
-    answered: items.map((i) => ({ photoId: i.inspirationPhotoId, answer: i.answer, changes: i.changes, closeness: i.closeness, backdropCents: i.backdropCents, fullCents: i.fullCents, cakeCents: i.cakeCents })),
+    offer: [...sizes]
+      .sort((x, y) => (x === top ? -1 : y === top ? 1 : 0))
+      .map((x) => ({ key: x.key, label: SIZES[q.r.area].find((s) => s.key === x.key)?.label ?? "", cents: x.cents, setup: x.setup })),
+    holdHours: deps.config.quotes.pro_hold_hours,
+    answered: items.map(itemView),
   };
 }
+
+const itemView = (i: typeof quoteItems.$inferSelect): CheckedItem => ({
+  photoId: i.inspirationPhotoId,
+  answer: i.answer,
+  changes: i.changes,
+  closeness: i.closeness,
+  backdropCents: i.backdropCents,
+  fullCents: i.fullCents,
+  cakeCents: i.cakeCents,
+  changeSize: i.changeSize,
+  familyWords: i.familyWords,
+});
 
 /** The pro's highest public price in that area's category, or null when none is on file. */
 async function maxPublicCents(deps: QuoteDeps, vendorId: string, area: PhotoArea): Promise<number | null> {
@@ -213,41 +338,116 @@ async function maxPublicCents(deps: QuoteDeps, vendorId: string, area: PhotoArea
 
 export type QuoteResult = { ok: true } | { ok: false; reason: string };
 
-/** The pro's answer, by tap. Checked by code; a price above their public prices waits for the founder. */
+/** An answer that can go to the family: as it is, or small changes Mia could put in plain words. */
+const usable = (i: CheckedItem) => i.answer === "as_is" || (i.answer === "with_changes" && i.changeSize === "small" && !!i.familyWords);
+
+/**
+ * The pro's answers, by tap (fixed-price ask): per picture, can they recreate it and what would change.
+ * Mia sorts any changes small or large; prices come from the job's offer, never from the pro. Only
+ * large changes or "No": the request is closed (DECLINED). Otherwise it waits for "Yes, it all works".
+ */
 export async function submitQuote(deps: QuoteDeps, vendorId: string, input: { requestId: string; version: number; items: QuoteItemInput[] }): Promise<QuoteResult> {
   const view = await proQuote(deps, vendorId, input.requestId);
   if (!view) return { ok: false, reason: "That request isn't yours." };
   if (view.state !== "SENT") return { ok: false, reason: "This request is already closed. Thank you." };
   const live = await deps.db.select({ id: inspirationPhotos.id }).from(inspirationPhotos).where(inArray(inspirationPhotos.id, view.photos.length ? view.photos.map((p) => p.id) : ["00000000-0000-0000-0000-000000000000"]));
   const photoIds = view.photos.map((p) => p.id).filter((id) => live.some((l) => l.id === id));
-  const checked = checkQuote({ items: input.items }, { area: view.area, photoIds, maxPublicCents: await maxPublicCents(deps, vendorId, view.area) }, deps.config);
+  const checked = checkAnswers({ items: input.items }, { photoIds });
   if (!checked.ok) return checked;
+  const price = (k: OfferSize["key"]) => view.offer.find((o) => o.key === k)?.cents ?? null;
+  const items: CheckedItem[] = [];
+  for (const i of checked.items) {
+    if (i.answer === "not_this") {
+      items.push({ photoId: i.photoId, answer: "not_this", changes: null, closeness: null, backdropCents: null, fullCents: null, cakeCents: null, changeSize: null, familyWords: null });
+      continue;
+    }
+    let sorted: { size: "small" | "large"; familyWords: string | null } | null = null;
+    if (i.answer === "with_changes") {
+      const r = await sortChanges(deps.model, { area: view.area, fidelity: view.fidelity, familyNote: view.photos.find((p) => p.id === i.photoId)?.note ?? null, changes: i.changes ?? "" });
+      // Mia couldn't be reached: nothing is saved, so the pro can send again.
+      if (r.by === "none" && deps.model) return { ok: false, reason: "That didn't go through. Please try again in a minute." };
+      sorted = r;
+    }
+    items.push({
+      photoId: i.photoId,
+      answer: i.answer,
+      changes: i.changes,
+      closeness: closenessFor(i.answer, sorted?.size),
+      backdropCents: price("backdrop_cents"),
+      fullCents: price("full_cents"),
+      cakeCents: price("cake_cents"),
+      changeSize: sorted?.size ?? null,
+      familyWords: sorted?.familyWords ?? null,
+    });
+  }
+  if (!view.offer.length) return { ok: false, reason: "This request has no price yet. Mia will be in touch." };
+  const needsOk = needsFounderOk(view.offer.map((o) => o.cents), await maxPublicCents(deps, vendorId, view.area));
+  const anyUsable = items.some(usable);
   try {
     await deps.db.transaction(async (tx) => {
-      await transition(tx as unknown as Database, {
+      const t = tx as unknown as Database;
+      await transition(t, {
         entity: "quote_request",
         id: input.requestId,
         to: "ANSWERED",
         actor: "vendor",
         expectedVersion: input.version,
-        reason: "pro sent a quote",
-        set: { answeredAt: deps.clock.now(), freeThatDay: true, needsFounderOk: checked.needsFounderOk },
+        reason: "pro answered",
+        set: { answeredAt: deps.clock.now(), freeThatDay: true, needsFounderOk: needsOk },
       });
       await tx.insert(quoteItems).values(
-        checked.items.map((i) => ({ quoteRequestId: input.requestId, inspirationPhotoId: i.photoId, answer: i.answer, changes: i.changes, closeness: i.closeness, backdropCents: i.backdropCents, fullCents: i.fullCents, cakeCents: i.cakeCents })),
+        items.map((i) => ({ quoteRequestId: input.requestId, inspirationPhotoId: i.photoId, answer: i.answer, changes: i.changes, closeness: i.closeness, backdropCents: i.backdropCents, fullCents: i.fullCents, cakeCents: i.cakeCents, changeSize: i.changeSize ?? null, familyWords: i.familyWords ?? null })),
       );
+      if (!anyUsable) {
+        const why = items.some((i) => i.answer === "with_changes") ? "changes too large for this family" : "can't recreate it";
+        await transition(t, { entity: "quote_request", id: input.requestId, to: "DECLINED", actor: "system", expectedVersion: input.version + 1, reason: why });
+      }
     });
   } catch {
     return { ok: false, reason: "This request changed while you were answering. Please reload and try again." };
   }
-  // Flow 10 part 3: while the founder reviews, the package takes code's pick among the quotes so far.
-  const [rq] = await deps.db.select({ bookingId: quoteRequests.bookingId }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
-  await applyQuotePick(deps, rq.bookingId, view.area);
-  if (checked.needsFounderOk) {
-    const [r] = await deps.db.select({ bookingId: quoteRequests.bookingId }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
+  if (!anyUsable) {
+    const [rq] = await deps.db.select({ bookingId: quoteRequests.bookingId }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
+    await askNextIfTime(deps, rq.bookingId, view.area);
+  }
+  return { ok: true };
+}
+
+/**
+ * "Do the design, date, time and price work for you?" by tap. Yes: CONFIRMED, the answer can go in the
+ * package, and the pro is released after quotes.pro_hold_hours unless the family holds with them.
+ * No: DECLINED, and the next pro is asked if there's time.
+ */
+export async function confirmQuote(deps: QuoteDeps, vendorId: string, input: { requestId: string; version: number; works: boolean }): Promise<QuoteResult> {
+  const view = await proQuote(deps, vendorId, input.requestId);
+  if (!view) return { ok: false, reason: "That request isn't yours." };
+  if (view.state !== "ANSWERED" || !view.answered.some(usable)) return { ok: false, reason: "This request is already closed. Thank you." };
+  const [r] = await deps.db.select({ bookingId: quoteRequests.bookingId, needsFounderOk: quoteRequests.needsFounderOk }).from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
+  const now = deps.clock.now();
+  try {
+    await transition(deps.db, {
+      entity: "quote_request",
+      id: input.requestId,
+      to: input.works ? "CONFIRMED" : "DECLINED",
+      actor: "vendor",
+      expectedVersion: input.version,
+      reason: input.works ? "design, date, time and price work" : "design, date, time or price doesn't work",
+      set: input.works ? { confirmedAt: now } : {},
+    });
+  } catch {
+    return { ok: false, reason: "This request changed while you were answering. Please reload and try again." };
+  }
+  if (!input.works) {
+    await askNextIfTime(deps, r.bookingId, view.area);
+    return { ok: true };
+  }
+  await scheduleJob(deps.db, { kind: QUOTE_RELEASE_JOB, entity: "quote_request", entityId: input.requestId, runAt: new Date(now.getTime() + deps.config.quotes.pro_hold_hours * 3_600_000) });
+  // Flow 10 part 3: while the founder reviews, the package takes code's pick among the confirmed answers.
+  await applyQuotePick(deps, r.bookingId, view.area);
+  if (r.needsFounderOk) {
     const ref = bookingRef(deps.config, r.bookingId);
     for (const to of opsAlertEmails()) {
-      await deps.send.email({ to, template: "quote_price_check", subject: `Quote above public price for #${ref}`, body: `A ${AREA_WORD[view.area]} quote for #${ref} is above that pro's public prices. It stays hidden from the family until you OK it: ${SITE_URL}/ops/review/${r.bookingId}` });
+      await deps.send.email({ to, template: "quote_price_check", subject: `Quote above public price for #${ref}`, body: `A ${AREA_WORD[view.area]} price for #${ref} is above that pro's public prices. It stays hidden from the family until you OK it: ${SITE_URL}/ops/review/${r.bookingId}` });
     }
   }
   return { ok: true };
@@ -300,6 +500,10 @@ export interface OpsQuote {
   answeredText: string | null;
   needsFounderOk: boolean;
   founderOkText: string | null;
+  /** The job's price per size and the setup on the pro's list it came from. */
+  offer: OfferSize[];
+  confirmedText: string | null;
+  releasedText: string | null;
   items: CheckedItem[];
 }
 
@@ -325,16 +529,17 @@ export async function quotesForBooking(db: Database, cfg: Config, bookingId: str
     answeredText: r.answeredAt ? friendlyLocal(r.answeredAt, cfg) : null,
     needsFounderOk: r.needsFounderOk,
     founderOkText: r.founderOkAt ? `${friendlyLocal(r.founderOkAt, cfg)} by ${r.founderOkBy}` : null,
-    items: items
-      .filter((i) => i.quoteRequestId === r.id)
-      .map((i) => ({ photoId: i.inspirationPhotoId, answer: i.answer, changes: i.changes, closeness: i.closeness, backdropCents: i.backdropCents, fullCents: i.fullCents, cakeCents: i.cakeCents })),
+    offer: r.offerSizes ?? [],
+    confirmedText: r.confirmedAt ? friendlyLocal(r.confirmedAt, cfg) : null,
+    releasedText: r.releasedAt ? friendlyLocal(r.releasedAt, cfg) : null,
+    items: items.filter((i) => i.quoteRequestId === r.id).map(itemView),
   }));
 }
 
 /** The founder OKs a price above the pro's public prices (hard rule 11), logged with who and when. */
 export async function okQuotePrice(deps: Pick<QuoteDeps, "db" | "clock">, input: { requestId: string; actor: string }): Promise<QuoteResult> {
   const [r] = await deps.db.select().from(quoteRequests).where(eq(quoteRequests.id, input.requestId));
-  if (!r || r.state !== "ANSWERED" || !r.needsFounderOk) return { ok: false, reason: "Nothing to OK on that quote." };
+  if (!r || !["ANSWERED", "CONFIRMED"].includes(r.state) || !r.needsFounderOk) return { ok: false, reason: "Nothing to OK on that quote." };
   if (r.founderOkAt) return { ok: true };
   await deps.db.update(quoteRequests).set({ founderOkAt: deps.clock.now(), founderOkBy: input.actor }).where(eq(quoteRequests.id, r.id));
   return { ok: true };

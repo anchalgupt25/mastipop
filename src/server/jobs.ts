@@ -10,9 +10,9 @@ import { REMINDER_JOB, reminderHandler } from "@/vendor/reminder";
 import { HOLD_EXPIRY_JOB, holdExpiryHandler } from "./booking";
 import { REVIEW_REMINDER_JOB, reviewReminderHandler } from "./package-review";
 import { CALENDAR_SYNC_JOB, googleSetup, runCalendarSync, type Fetch } from "@/vendor/google-calendar";
-import { QUOTE_EXPIRE_JOB, QUOTE_REMINDER_JOB, quoteExpireHandler, quoteReminderHandler } from "./quotes";
+import { QUOTE_EXPIRE_JOB, QUOTE_RELEASE_JOB, QUOTE_REMINDER_JOB, quoteExpireHandler, quoteReleaseHandler, quoteReminderHandler, type QuoteDeps } from "./quotes";
 
-export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders; fetch?: Fetch };
+export type JobDeps = { db: Database; clock: Clock; config: Config; send: Senders; fetch?: Fetch } & Pick<QuoteDeps, "model" | "media" | "includeSample">;
 
 /** Reads a pro's Google Calendar again. No Google keys in this build: nothing to read, the timer just ends. */
 function calendarSyncHandler(deps: JobDeps): JobHandler {
@@ -31,6 +31,7 @@ export function dueJobHandlers(deps: JobDeps): Record<string, JobHandler> {
     [CALENDAR_SYNC_JOB]: calendarSyncHandler(deps),
     [QUOTE_REMINDER_JOB]: quoteReminderHandler(deps),
     [QUOTE_EXPIRE_JOB]: quoteExpireHandler(deps),
+    [QUOTE_RELEASE_JOB]: quoteReleaseHandler(deps),
   };
 }
 

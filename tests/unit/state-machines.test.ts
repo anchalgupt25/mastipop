@@ -23,7 +23,12 @@ const expected: Record<MachineName, Edge[]> = {
     ["SENT", "DECLINED"],
     ["SENT", "EXPIRED"],
     ["SENT", "CANCELLED"],
+    ["ANSWERED", "CONFIRMED"],
+    ["ANSWERED", "DECLINED"],
+    ["ANSWERED", "EXPIRED"],
     ["ANSWERED", "CANCELLED"],
+    ["CONFIRMED", "RELEASED"],
+    ["CONFIRMED", "CANCELLED"],
   ],
   booking: [
     ["INTAKE", "PACKAGE_SHOWN"],
@@ -233,5 +238,13 @@ describe("quote requests (flow 10)", () => {
     expect(checkTransition("quote_request", "SENT", "ANSWERED", { actor: "mia" })).toEqual({ ok: false, reason: "actor_not_allowed:mia" });
     expect(checkTransition("quote_request", "SENT", "EXPIRED", { actor: "vendor" }).ok).toBe(false);
     expect(checkTransition("quote_request", "ANSWERED", "SENT", { actor: "founder" }).ok).toBe(false);
+  });
+  it("fixed-price ask: the pro confirms by tap; code may close large changes; only the system releases", () => {
+    expect(checkTransition("quote_request", "ANSWERED", "CONFIRMED", { actor: "vendor" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "ANSWERED", "CONFIRMED", { actor: "system" }).ok).toBe(false);
+    expect(checkTransition("quote_request", "ANSWERED", "CONFIRMED", { actor: "mia" }).ok).toBe(false);
+    expect(checkTransition("quote_request", "ANSWERED", "DECLINED", { actor: "system" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "CONFIRMED", "RELEASED", { actor: "system" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "CONFIRMED", "RELEASED", { actor: "vendor" }).ok).toBe(false);
   });
 });

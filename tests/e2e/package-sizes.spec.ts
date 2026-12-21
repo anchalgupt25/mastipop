@@ -39,7 +39,7 @@ test("the family picks a decor size and can add photography", async ({ page }) =
     area: "decor",
     label: "Decor",
     name: "Decor made from your picture",
-    includes: "What our pro will change: pastel balloons instead of gold",
+    includes: "Our pro will use pastel balloons instead of gold.",
     why: ["Our pro says it will look close to your picture, with a few changes"],
     mustHave: true,
     quote: { requestId: randomUUID(), photoId: randomUUID(), answer: "with_changes", closeness: "close", changes: "pastel balloons instead of gold" },
@@ -59,7 +59,7 @@ test("the family picks a decor size and can add photography", async ({ page }) =
 
   await page.goto("/plan/package");
   await expect(page.getByRole("heading", { name: "Made for Mira" })).toBeVisible();
-  await expect(page.getByText("What our pro will change: pastel balloons instead of gold")).toBeVisible();
+  await expect(page.getByText("Our pro will use pastel balloons instead of gold.")).toBeVisible();
   // The full set comes picked; the date can be held straight away.
   await expect(page.getByText("Backdrop, cake stand, welcome board and small arch")).toBeVisible();
   await expect(page.locator(".pkg-sum dd")).toHaveText("$550");

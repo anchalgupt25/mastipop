@@ -25,6 +25,7 @@ export const THRESHOLDS: Record<string, number> = {
   photo_check_faithful: 95,
   safety: 95,
   package_fit: 100,
+  quote_changes: 90,
 };
 
 function score(results: { id: string; ok: boolean; why?: string }[]): Score {

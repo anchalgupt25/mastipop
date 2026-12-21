@@ -21,14 +21,19 @@ describe("picking a quote by what matters most (flow 10 part 3)", () => {
   const premium = choice({ requestId: "premium", cents: 70000, closeness: "close", levelRank: 4, style: 0 });
   const premiumStyled = choice({ requestId: "premium-styled", cents: 80000, closeness: "close", levelRank: 4, style: 2 });
   const all = [cheapDifferent, cheapClose, sameMid, premium, premiumStyled];
+  const allClose = [cheapDifferent, cheapClose, premium, premiumStyled];
 
   it.each([
     ["price", "cheap-close", "The best price that still looks close to their pictures"],
     ["quality", "premium", "The highest-rated pro who quoted"],
-    ["likeness", "same-mid", "The closest to their pictures"],
+    ["likeness", "cheap-close", "The closest to their pictures"],
     ["wow", "premium-styled", "The pro most likely to make it a wow moment"],
-  ] as const)("%s → %s", (first, id, reason) => {
-    expect(pickQuote(all, { first, maxCents: null })).toMatchObject({ choice: { requestId: id }, reason });
+  ] as const)("among equally close answers, %s → %s", (first, id, reason) => {
+    expect(pickQuote(allClose, { first, maxCents: null })).toMatchObject({ choice: { requestId: id }, reason });
+  });
+
+  it.each(["price", "quality", "likeness", "wow"] as const)("picture first (founder, 2026-12-20): as it is beats cheaper or higher-rated small changes, for %s", (first) => {
+    expect(pickQuote(all, { first, maxCents: null })?.choice.requestId).toBe("same-mid");
   });
 
   it("best price takes a different look only when nothing closer was quoted", () => {
@@ -37,7 +42,7 @@ describe("picking a quote by what matters most (flow 10 part 3)", () => {
 
   it("'just like the picture' never picks a different look", () => {
     expect(pickQuote([cheapDifferent], { first: "price", fidelity: "exact", maxCents: null })).toBeNull();
-    expect(pickQuote(all, { first: "price", fidelity: "exact", maxCents: null })?.choice.requestId).toBe("cheap-close");
+    expect(pickQuote(allClose, { first: "price", fidelity: "exact", maxCents: null })?.choice.requestId).toBe("cheap-close");
   });
 
   it("a firm budget is never exceeded", () => {
@@ -87,7 +92,7 @@ const brief = (over: Partial<Brief> = {}): Brief => ({ zip: "94538", occasion: "
 
 describe("a decor quote in the package: two sizes, the full set picked", () => {
   const pro = offer({ service: "decor", travelFeeRule: { free_cities: [], fee_outside_cents: 2500 } }, { publicPriceCents: 60000 });
-  const item: AnsweredItem = { requestId: "r", vendorId: pro.vendorId, area: "decor", photoId: "ph", answer: "with_changes", changes: "Pastel balloons", closeness: "close", prices: { backdrop_cents: 30000, full_cents: 55000 } };
+  const item: AnsweredItem = { requestId: "r", vendorId: pro.vendorId, area: "decor", photoId: "ph", answer: "with_changes", changes: "pastel ballons pls", familyWords: "Our pro will use pastel balloons instead of gold.", closeness: "close", prices: { backdrop_cents: 30000, full_cents: 55000 } };
 
   it("prices each size at the pro's quote plus travel and picks the full set; the family can keep it simpler", () => {
     const line = quoteLine(item, pro, brief(), ctx)!;
@@ -95,7 +100,9 @@ describe("a decor quote in the package: two sizes, the full set picked", () => {
       expect.objectContaining({ key: "backdrop_cents", hostLineCents: 32500, ourPick: false }),
       expect.objectContaining({ key: "full_cents", hostLineCents: 57500, ourPick: true }),
     ]);
-    expect(line).toMatchObject({ size: "full_cents", hostLineCents: 57500, includes: "What our pro will change: Pastel balloons", quote: { requestId: "r", closeness: "close" } });
+    expect(line).toMatchObject({ size: "full_cents", hostLineCents: 57500, includes: "Our pro will use pastel balloons instead of gold.", quote: { requestId: "r", closeness: "close" } });
+    // The family sees Mia's plain words, never the pro's own.
+    expect(line?.includes).not.toContain("ballons pls");
     expect(needsSize(line)).toBe(false);
 
     const pkg = buildPackage(brief(), [], ctx);

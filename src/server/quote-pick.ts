@@ -24,14 +24,16 @@ async function quoteLines(deps: Deps, bookingId: string, area: PhotoArea) {
     .select({ r: quoteRequests, i: quoteItems })
     .from(quoteRequests)
     .innerJoin(quoteItems, eq(quoteItems.quoteRequestId, quoteRequests.id))
-    .where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area), eq(quoteRequests.state, "ANSWERED"), ne(quoteItems.answer, "not_this")));
+    .where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area), eq(quoteRequests.state, "CONFIRMED"), ne(quoteItems.answer, "not_this")));
   const offers = await loadOffers(db, { includeSample: true });
   const ctx: BuildContext = { today: localDate(deps.clock.now(), deps.config), config: deps.config, busyVendorIds: await busyVendorIds(db, { date: brief.date, timeOfDay: b.timeOfDay, bookingId }) };
   const out: { item: AnsweredItem; line: PricedOption; choice: QuoteChoice }[] = [];
   for (const { r, i } of rows) {
     // Above the pro's public prices: hidden until the founder OKs it (hard rule 11).
     if (r.needsFounderOk && !r.founderOkAt) continue;
-    if (!i.closeness) continue;
+    // Fixed-price ask: as it is, or small changes Mia put in plain words for the family. Large never.
+    if (!i.closeness || i.closeness === "different") continue;
+    if (i.answer === "with_changes" && (i.changeSize !== "small" || !i.familyWords)) continue;
     const item: AnsweredItem = {
       requestId: r.id,
       vendorId: r.vendorId,
@@ -39,6 +41,7 @@ async function quoteLines(deps: Deps, bookingId: string, area: PhotoArea) {
       photoId: i.inspirationPhotoId,
       answer: i.answer as AnsweredItem["answer"],
       changes: i.changes,
+      familyWords: i.familyWords,
       closeness: i.closeness,
       prices: { backdrop_cents: i.backdropCents ?? undefined, full_cents: i.fullCents ?? undefined, cake_cents: i.cakeCents ?? undefined },
     };
@@ -136,7 +139,7 @@ export async function applyQuotePick(deps: Deps, bookingId: string, area: PhotoA
   return r.ok && r.changed;
 }
 
-/** The founder uses one pro's answer for one picture on the line (any answered, OK'd quote). */
+/** The founder uses one pro's answer for one picture on the line (any confirmed, OK'd answer). */
 export async function chooseQuoteForLine(deps: Deps, input: { bookingId: string; requestId: string; photoId: string; expectedVersion: number; actor: string }): Promise<{ ok: true } | { ok: false; reason: string }> {
   const [b] = await deps.db.select({ state: bookings.state }).from(bookings).where(eq(bookings.id, input.bookingId));
   if (!b || !["PACKAGE_REVIEW", "PACKAGE_SHOWN"].includes(b.state)) return { ok: false, reason: "Quotes can only be used before the parent holds the date." };

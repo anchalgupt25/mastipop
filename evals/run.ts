@@ -20,7 +20,7 @@ if (only && suites.length === 0) {
 
 if (live && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-const LIVE = new Set(["vendor_extraction", "rate_card_extract"]);
+const LIVE = new Set(["vendor_extraction", "rate_card_extract", "quote_changes"]);
 
 async function main() {
   const rows: Record<string, unknown>[] = [];
@@ -37,6 +37,9 @@ async function main() {
         if (s.name === "rate_card_extract") {
           const { scoreRateCardExtract } = await import("./lib/ratecard-live");
           result = await scoreRateCardExtract(s.cases, new AnthropicProvider(), import.meta.dirname);
+        } else if (s.name === "quote_changes") {
+          const { scoreQuoteChanges } = await import("./lib/quote-live");
+          result = await scoreQuoteChanges(s.cases, new AnthropicProvider());
         } else {
           const { scoreVendorExtraction } = await import("./lib/vendor-live");
           result = await scoreVendorExtraction(s.cases, new AnthropicProvider());

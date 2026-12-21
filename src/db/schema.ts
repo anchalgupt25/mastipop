@@ -725,7 +725,20 @@ export const quoteRequests = pgTable("quote_requests", {
   needsFounderOk: boolean("needs_founder_ok").notNull().default(false),
   founderOkAt: timestamp("founder_ok_at", { withTimezone: true }),
   founderOkBy: text("founder_ok_by"),
+  /** Fixed-price ask: per size, the price read from the pro's matched setup (never typed by the pro). */
+  offerSizes: jsonb("offer_sizes").$type<OfferSize[]>(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
 });
+
+export interface OfferSize {
+  key: "backdrop_cents" | "full_cents" | "cake_cents";
+  cents: number;
+  pkgId: string;
+  setup: string;
+  /** Who matched the setup: Mia (quote.match) or code's fallback rule when Mia couldn't. */
+  by: "mia" | "rule";
+}
 
 /** One answer per family picture: can they make it, what changes, how close, and the price per size. */
 export const quoteItems = pgTable("quote_items", {
@@ -743,4 +756,7 @@ export const quoteItems = pgTable("quote_items", {
   backdropCents: integer("backdrop_cents"),
   fullCents: integer("full_cents"),
   cakeCents: integer("cake_cents"),
+  /** Mia's sort of the pro's changes (unsure counts as large), and the changes in plain words for the family. */
+  changeSize: text("change_size", { enum: ["small", "large"] }),
+  familyWords: text("family_words"),
 });

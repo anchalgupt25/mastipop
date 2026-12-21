@@ -3,6 +3,7 @@
 // intake, and only once the plan is confirmed and the email verified (flow 02 step 13).
 // What leaves the server is the host's view only: never what a pro is offered, the commission,
 // or a pro's name or contact details (hard rule 5).
+import { quoteMia } from "@/server/quote-mia";
 import { pastWorkIds } from "@/server/past-work";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
@@ -237,7 +238,7 @@ async function readyIntake(): Promise<IntakeState | null> {
 export async function loadPackage(): Promise<PackageView> {
   const state = await readyIntake();
   if (!state) return { kind: "not_ready", flags: [] };
-  const r = await openPackage(bookingDeps(), { bookingId: state.bookingId, sessionId: state.sessionId, hostId: state.hostId });
+  const r = await openPackage({ ...bookingDeps(), quoteMia: quoteMia(serverDb()) }, { bookingId: state.bookingId, sessionId: state.sessionId, hostId: state.hostId });
   const flags = await flagsFor(state);
   if (r.status === "ok") return hostView(state, r.snapshot);
   if (r.status === "in_review") {

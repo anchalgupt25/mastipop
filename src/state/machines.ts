@@ -151,7 +151,15 @@ export const machines = {
       { from: "SENT", to: "DECLINED", actors: VENDOR_TAP },
       { from: "SENT", to: "EXPIRED", actors: ["system", "founder"] },
       { from: "SENT", to: "CANCELLED", actors: ["system", "founder"] },
+      // Fixed-price ask (decisions 2026-12-20): answers count only once the pro taps "Yes, it all works".
+      { from: "ANSWERED", to: "CONFIRMED", actors: VENDOR_TAP },
+      // "No, it doesn't work" (pro), or only large changes (code).
+      { from: "ANSWERED", to: "DECLINED", actors: [...VENDOR_TAP, "system"] },
+      { from: "ANSWERED", to: "EXPIRED", actors: ["system", "founder"] },
       { from: "ANSWERED", to: "CANCELLED", actors: ["system", "founder"] },
+      // Not held with this pro within quotes.pro_hold_hours: they're told they're free.
+      { from: "CONFIRMED", to: "RELEASED", actors: ["system", "founder"] },
+      { from: "CONFIRMED", to: "CANCELLED", actors: ["system", "founder"] },
     ],
   ),
 

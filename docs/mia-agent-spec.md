@@ -80,6 +80,8 @@ Built by one function per role, from that role's database view only: the current
 | vendor.classify | Claude Haiku 5.5 | from config |
 | photo.tag / photo.rank | Claude Haiku 5.5 | from config |
 | source.extract (rate card OCR, page read; live for rentals rate cards from Dec 20, 2026: `src/vendor/ratecard-read.ts`, code keeps only clear printed prices as drafts the pro confirms) | Claude Sonnet 5.5 | from config |
+| quote.match (flow 10: the family's pictures → the closest setup on each pro's price list, per size; names a setup id only, never a price; code reads the price and checks the setup is that pro's; on failure code's rule picks) | Claude Sonnet 5.5 | from config |
+| quote.changes (flow 10: a pro's described changes → small or large, unsure = large, plus one plain sentence for the family; code drops a sentence with a price, link or contact) | Claude Haiku 5.5 | from config |
 | offline.evals_judge | Claude Opus 5.5 | — |
 
 Re-check the model list and prices before building; they change often.

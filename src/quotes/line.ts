@@ -16,6 +16,8 @@ export interface AnsweredItem {
   photoId: string;
   answer: "as_is" | "with_changes";
   changes: string | null;
+  /** Mia's plain-words version of the changes: the only words the family sees (fixed-price ask). */
+  familyWords?: string | null;
   closeness: Closeness;
   prices: Partial<Record<SizeKey, number>>;
 }
@@ -58,7 +60,7 @@ export function quoteLine(q: AnsweredItem, offer: Offer, b: Brief, ctx: BuildCon
   return {
     ...base,
     name: q.area === "decor" ? (two ? "Decor made from your picture" : sizes[0].label) : "Cake made from your picture",
-    includes: q.answer === "with_changes" && q.changes ? `What our pro will change: ${q.changes}` : "Made as in your picture.",
+    includes: q.answer === "with_changes" ? (q.familyWords ?? "Our pro will make a few small changes to your picture.") : "Made as in your picture.",
     priceWords: "Priced for your picture",
     quoteCents: first.quoteCents,
     hostLineCents: first.hostLineCents,

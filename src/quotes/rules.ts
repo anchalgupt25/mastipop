@@ -1,6 +1,5 @@
 // Flow 10 part 2 (quotes first): which pros to ask, and checking a pro's quote. Pure functions; the
 // server reads and writes, the screens only show. Code decides; Mia never sets or changes a price.
-import type { Config } from "@/config";
 import type { PricedOption } from "@/package/build";
 
 export type QuoteArea = "decor" | "cake";
@@ -38,8 +37,6 @@ export const FIDELITY_FOR_PRO: Record<string, string> = {
   open: "Small changes are OK if they look good in the design.",
 };
 
-/** Flow 10 (principal model): closeness comes from the pro's answer; the pro isn't asked separately. */
-export const CLOSENESS_OF: Record<"as_is" | "with_changes", Closeness> = { as_is: "same", with_changes: "close" };
 
 /** The sizes a pro prices: decor in two sizes (flow 10), cake in one. */
 export const SIZES: Record<QuoteArea, { key: "backdrop_cents" | "full_cents" | "cake_cents"; label: string }[]> = {
@@ -54,10 +51,6 @@ export interface QuoteItemInput {
   photo_id: string;
   answer: QuoteAnswer;
   changes?: string;
-  closeness?: Closeness;
-  backdrop_cents?: number;
-  full_cents?: number;
-  cake_cents?: number;
 }
 
 export interface CheckedItem {
@@ -68,54 +61,45 @@ export interface CheckedItem {
   backdropCents: number | null;
   fullCents: number | null;
   cakeCents: number | null;
+  /** Fixed-price ask: Mia's sort of the changes (unsure = large), and the changes in plain words for the family. */
+  changeSize?: "small" | "large" | null;
+  familyWords?: string | null;
 }
 
-export type QuoteCheck = { ok: true; items: CheckedItem[]; needsFounderOk: boolean } | { ok: false; reason: string };
+export type AnswersCheck = { ok: true; items: { photoId: string; answer: QuoteAnswer; changes: string | null }[] } | { ok: false; reason: string };
 
 const ANSWERS = ["as_is", "with_changes", "not_this"];
+const PRICE_KEYS = ["backdrop_cents", "full_cents", "cake_cents", "price", "cents"];
 
 /**
- * A pro's quote, checked: every picture answered once; "with changes" says what and how; anything they
- * can make has how close it will look and a price for at least one size (decor) or the cake. A price
- * above the pro's highest public price in that category (or with no public price) waits for the
- * founder's OK (hard rule 11).
+ * The pro's answers, checked (fixed-price ask, decisions 2026-12-20): every picture answered once, and
+ * "similar, with changes" says what. The price comes from the pro's own list, so an answer carrying a
+ * price is rejected.
  */
-export function checkQuote(
-  input: { items: QuoteItemInput[] },
-  ctx: { area: QuoteArea; photoIds: string[]; maxPublicCents: number | null },
-  cfg: Config,
-): QuoteCheck {
+export function checkAnswers(input: { items: QuoteItemInput[] }, ctx: { photoIds: string[] }): AnswersCheck {
   const items = Array.isArray(input?.items) ? input.items : [];
+  if (items.some((i) => i && typeof i === "object" && PRICE_KEYS.some((k) => k in i))) return { ok: false, reason: "The price comes from your own list, so there's no price to add." };
   const ids = items.map((i) => String(i?.photo_id ?? ""));
   if (items.length !== ctx.photoIds.length || new Set(ids).size !== ids.length || !ctx.photoIds.every((p) => ids.includes(p))) {
     return { ok: false, reason: "Please answer for every picture." };
   }
-  const out: CheckedItem[] = [];
-  let needsFounderOk = false;
+  const out: { photoId: string; answer: QuoteAnswer; changes: string | null }[] = [];
   for (const raw of items) {
     const which = ctx.photoIds.length > 1 ? ` for picture ${ctx.photoIds.indexOf(String(raw.photo_id)) + 1}` : "";
-    if (!ANSWERS.includes(raw.answer)) return { ok: false, reason: `Can you make it${which}?` };
-    if (raw.answer === "not_this") {
-      out.push({ photoId: String(raw.photo_id), answer: "not_this", changes: null, closeness: null, backdropCents: null, fullCents: null, cakeCents: null });
-      continue;
-    }
+    if (!ANSWERS.includes(raw.answer)) return { ok: false, reason: `Can you recreate it${which}?` };
     const changes = typeof raw.changes === "string" ? raw.changes.trim().slice(0, 500) : "";
-    if (raw.answer === "with_changes" && changes.length < 3) return { ok: false, reason: `What would you change, and how${which}?` };
-    const price = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
-    const prices = { backdropCents: price(raw.backdrop_cents), fullCents: price(raw.full_cents), cakeCents: price(raw.cake_cents) };
-    for (const v of Object.values(prices)) {
-      if (v !== null && (!Number.isInteger(v) || v <= 0 || v > cfg.quotes.max_price_cents)) return { ok: false, reason: `Please check the price${which}.` };
-    }
-    if (ctx.area === "decor") {
-      prices.cakeCents = null;
-      if (prices.backdropCents === null && prices.fullCents === null) return { ok: false, reason: `Please add a price for at least one size${which}.` };
-    } else {
-      prices.backdropCents = null;
-      prices.fullCents = null;
-      if (prices.cakeCents === null) return { ok: false, reason: `Please add your price${which}.` };
-    }
-    for (const v of Object.values(prices)) if (v !== null && (ctx.maxPublicCents === null || v > ctx.maxPublicCents)) needsFounderOk = true;
-    out.push({ photoId: String(raw.photo_id), answer: raw.answer, changes: raw.answer === "with_changes" ? changes : null, closeness: CLOSENESS_OF[raw.answer], ...prices });
+    if (raw.answer === "with_changes" && changes.length < 3) return { ok: false, reason: `What would you change${which}?` };
+    out.push({ photoId: String(raw.photo_id), answer: raw.answer, changes: raw.answer === "with_changes" ? changes : null });
   }
-  return { ok: true, items: out, needsFounderOk };
+  return { ok: true, items: out };
 }
+
+/** How close it will look, from the answer and Mia's sort of the changes. Large changes are never picked. */
+export function closenessFor(answer: QuoteAnswer, changeSize: "small" | "large" | null | undefined): Closeness | null {
+  if (answer === "as_is") return "same";
+  if (answer === "with_changes") return changeSize === "small" ? "close" : "different";
+  return null;
+}
+
+/** A price above the pro's highest public price in that category (or none on file) waits for the founder's OK (hard rule 11). */
+export const needsFounderOk = (prices: (number | null)[], maxPublicCents: number | null) => prices.some((v) => v !== null && (maxPublicCents === null || v > maxPublicCents));

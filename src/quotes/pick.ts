@@ -75,8 +75,9 @@ export function pickQuote(choices: QuoteChoice[], input: PickInput): { choice: Q
   // Best price still has to look like their pictures: at least "close", when any quote is.
   if (input.first === "price" && list.some((c) => c.closeness !== "different")) list = list.filter((c) => c.closeness !== "different");
   if (!list.length) return null;
-  // The lower quote decides right after the family's own priorities, before style, level and rotation.
-  const order = [...ORDER[input.first], ...(input.second && input.second !== input.first ? ORDER[input.second] : []), byQuote, byStyle, byLevel];
+  // Picture first (founder, 2026-12-20): as it is › small changes, whatever the family's priority. Then
+  // their own priorities, then the lower quote, before style, level and rotation.
+  const order = [byClose, ...ORDER[input.first], ...(input.second && input.second !== input.first ? ORDER[input.second] : []), byQuote, byStyle, byLevel];
   const sorted = [...list].sort((x, y) => {
     for (const f of order) {
       const d = f(x, y);
