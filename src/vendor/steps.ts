@@ -3,7 +3,7 @@
 import type { Config } from "@/config";
 import { activitiesToAge, agesNudge, nextActivityForAges } from "./activity-ages";
 import { categoryLabel, categoryOf, doesWork, isStudioArea, SPECIALTIES } from "./categories";
-import { cakeDeliveryDone, permitDone, photosShowRange, rentsJumpers, returnGiftDone } from "./p0";
+import { cakeDeliveryDone, permitDone, photosShowRange, rentsJumpers, returnGiftDone, rentalDetailsDone } from "./p0";
 import { nextUnpricedArea, pricingFor } from "./pricing";
 import type { VendorProfile } from "./profile";
 
@@ -363,12 +363,27 @@ export function nextVendorStep(p: VendorProfile, cfg: Config): VendorStep {
     return { id: "8b", widget: "category_ask", variant: "borax_free", fields: ["borax_free"], question: "One thing clients often ask: is your slime borax-free?" };
   }
   if (p.categories.includes("rentals")) {
+    if (!rentalDetailsDone(p)) {
+      return {
+        id: "8b",
+        widget: "category_ask",
+        variant: "rental_details",
+        fields: [],
+        question: "A few things clients and venues always ask about rentals: delivery, setup, a generator for outdoor parties, and how long a rental covers. Tell me what you charge for each.",
+      };
+    }
     const jumpers = rentsJumpers(p);
     if (jumpers === undefined) {
       return { id: "8b", widget: "category_ask", variant: "jumpers", fields: ["rents_jumpers"], question: "Do you rent out jumpers or bounce houses?" };
     }
-    if (jumpers && !p.documents.some((d) => d.kind === "insurance")) {
-      return { id: "8b", widget: "category_ask", variant: "insurance", fields: [], question: "Please add a photo of your liability insurance certificate for jumpers." };
+    if (jumpers && typeof ca.has_jumper_insurance !== "boolean") {
+      return {
+        id: "8b",
+        widget: "category_ask",
+        variant: "insurance",
+        fields: ["has_jumper_insurance"],
+        question: "Do you have liability insurance for your jumpers? It's not required. Some venues ask for it, so knowing helps me send you the right parties.",
+      };
     }
   }
   if (!p.termsAccepted) {

@@ -1651,9 +1651,236 @@ function CategoryAsk({ view, busy, run, save }: WidgetProps) {
   if (v === "cosmetic_grade") return <YesNo field="cosmetic_grade" yes="Yes, cosmetic-grade." no="No, not cosmetic-grade." busy={busy} save={save} />;
   if (v === "borax_free") return <YesNo field="borax_free" yes="Yes, borax-free." no="No, it has borax." busy={busy} save={save} />;
   if (v === "jumpers") return <YesNo field="rents_jumpers" yes="Yes, I rent jumpers." no="No jumpers." busy={busy} save={save} />;
-  if (v === "insurance") return <Upload kind="insurance" label="Liability insurance certificate" busy={busy} run={run} />;
+  if (v === "insurance") return <JumperInsurance busy={busy} run={run} save={save} />;
   if (v === "cake_delivery") return <CakeDelivery view={view} busy={busy} save={save} />;
+  if (v === "rental_details") return <RentalDetails busy={busy} save={save} />;
   return <ReturnGift busy={busy} save={save} />;
+}
+
+/** Jumper insurance: asked, never required. A certificate can be added now or later. */
+function JumperInsurance({ busy, run, save }: { busy: boolean; run: Run; save: Save }) {
+  const [has, setHas] = useState<boolean | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const done = () => {
+    if (!has || !file) return save([{ field: "has_jumper_insurance", value: !!has }], has ? "Yes, my jumpers are insured." : "No insurance for my jumpers.");
+    run(async () => {
+      const fd = new FormData();
+      fd.set("kind", "insurance");
+      fd.set("file", file);
+      const v = await uploadDocument(fd);
+      if (v.error) return v;
+      return saveAnswers([{ field: "has_jumper_insurance", value: true }], "Yes, my jumpers are insured.");
+    });
+  };
+  return (
+    <div className="stack">
+      <fieldset>
+        <legend>Liability insurance for your jumpers?</legend>
+        <div className="chips">
+          <Chip pressed={has === true} onClick={() => setHas(true)} disabled={busy}>
+            Yes, they&apos;re insured
+          </Chip>
+          <Chip pressed={has === false} onClick={() => setHas(false)} disabled={busy}>
+            No insurance
+          </Chip>
+        </div>
+      </fieldset>
+      {has && (
+        <>
+          <label htmlFor="doc-insurance">
+            Add your certificate <span className="opt">(optional, you can add it later)</span>
+          </label>
+          <input id="doc-insurance" type="file" accept="image/*,application/pdf" disabled={busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </>
+      )}
+      <button type="button" className="primary" disabled={busy || has === null} onClick={done}>
+        Save
+      </button>
+    </div>
+  );
+}
+
+type FeeChoice = "included" | "fee" | "other";
+
+/** One extra charge: included, a fee, or the third way (pickup only, drop-off, no generator). */
+function FeeAsk({
+  legend,
+  options,
+  choice,
+  setChoice,
+  fee,
+  setFee,
+  feeLabel,
+  busy,
+}: {
+  legend: string;
+  options: [FeeChoice, string][];
+  choice: FeeChoice | null;
+  setChoice: (c: FeeChoice) => void;
+  fee: string;
+  setFee: (s: string) => void;
+  feeLabel: string;
+  busy: boolean;
+}) {
+  return (
+    <fieldset className="stack">
+      <legend>{legend}</legend>
+      <div className="chips">
+        {options.map(([c, l]) => (
+          <Chip key={c} pressed={choice === c} onClick={() => setChoice(c)} disabled={busy}>
+            {l}
+          </Chip>
+        ))}
+      </div>
+      {choice === "fee" && (
+        <label>
+          {feeLabel}
+          <input value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+/** Step 8b for rentals: extra charges, how long a rental covers, setup and pickup times. */
+function RentalDetails({ busy, save }: { busy: boolean; save: Save }) {
+  const [delivery, setDelivery] = useState<FeeChoice | null>(null);
+  const [deliveryFee, setDeliveryFee] = useState("");
+  const [setup, setSetup] = useState<FeeChoice | null>(null);
+  const [setupFee, setSetupFee] = useState("");
+  const [generator, setGenerator] = useState<FeeChoice | null>(null);
+  const [generatorFee, setGeneratorFee] = useState("");
+  const [span, setSpan] = useState<"hours" | "day" | null>(null);
+  const [hours, setHours] = useState("");
+  const [extraHour, setExtraHour] = useState("");
+  const [setupWhen, setSetupWhen] = useState<"party_day" | "day_before_ok" | null>(null);
+  const [pickupWhen, setPickupWhen] = useState<"after_party" | "next_day" | null>(null);
+  const [other, setOther] = useState("");
+  const money = (s: string) => (/^\s*\$?\s*0*\s*$/.test(s) && s.trim() !== "" ? 0 : toCents(s));
+  const feeOk = (c: FeeChoice | null, s: string) => c !== null && (c !== "fee" || money(s) !== null);
+  const hoursN = toInt(hours);
+  const ok =
+    feeOk(delivery, deliveryFee) &&
+    feeOk(setup, setupFee) &&
+    feeOk(generator, generatorFee) &&
+    (span === "day" || (span === "hours" && hoursN !== null && hoursN >= 1 && hoursN <= 24 && (extraHour.trim() === "" || money(extraHour) !== null))) &&
+    setupWhen !== null &&
+    pickupWhen !== null;
+  const usd = (c: number) => `$${(c / 100).toString()}`;
+  const submit = () => {
+    const dFee = delivery === "fee" ? money(deliveryFee)! : undefined;
+    const sFee = setup === "fee" ? money(setupFee)! : undefined;
+    const gFee = generator === "fee" ? money(generatorFee)! : undefined;
+    const xh = span === "hours" && extraHour.trim() !== "" ? money(extraHour)! : undefined;
+    const value = {
+      delivery: delivery === "other" ? "pickup_only" : delivery,
+      ...(dFee !== undefined ? { delivery_fee_cents: dFee } : {}),
+      setup: setup === "other" ? "drop_off" : setup,
+      ...(sFee !== undefined ? { setup_fee_cents: sFee } : {}),
+      generator: generator === "other" ? "none" : generator,
+      ...(gFee !== undefined ? { generator_fee_cents: gFee } : {}),
+      hours_included: span === "day" ? null : hoursN,
+      ...(xh !== undefined ? { extra_hour_cents: xh } : {}),
+      setup_timing: setupWhen,
+      pickup_timing: pickupWhen,
+      ...(other.trim() ? { other_charges: other.trim() } : {}),
+    };
+    const label = [
+      dFee !== undefined ? `Delivery ${usd(dFee)}` : delivery === "included" ? "Delivery included" : "Pickup only",
+      sFee !== undefined ? `setup ${usd(sFee)}` : setup === "included" ? "setup included" : "drop-off, no setup",
+      gFee !== undefined ? `generator ${usd(gFee)}` : generator === "included" ? "generator included" : "no generator",
+      span === "day" ? "a rental covers the whole day" : `a rental covers ${hoursN} hours${xh !== undefined ? `, ${usd(xh)} per extra hour` : ""}`,
+      setupWhen === "day_before_ok" ? "I can set up the day before" : "I set up on party day",
+      pickupWhen === "next_day" ? "pickup the next day" : "pickup after the party",
+    ].join(", ");
+    save([{ field: "rental_details", value }], `${label}.${other.trim() ? ` Also: ${other.trim()}` : ""}`);
+  };
+  return (
+    <div className="stack">
+      <FeeAsk
+        legend="Delivery to the venue"
+        options={[["included", "Included"], ["fee", "Extra fee"], ["other", "Pickup only"]]}
+        choice={delivery}
+        setChoice={setDelivery}
+        fee={deliveryFee}
+        setFee={setDeliveryFee}
+        feeLabel="Delivery fee ($)"
+        busy={busy}
+      />
+      <FeeAsk
+        legend="Setup and takedown"
+        options={[["included", "Included"], ["fee", "Extra fee"], ["other", "Drop-off only"]]}
+        choice={setup}
+        setChoice={setSetup}
+        fee={setupFee}
+        setFee={setSetupFee}
+        feeLabel="Setup fee ($)"
+        busy={busy}
+      />
+      <FeeAsk
+        legend="A generator, for outdoor parties with no power"
+        options={[["included", "Included"], ["fee", "Extra fee"], ["other", "No generator"]]}
+        choice={generator}
+        setChoice={setGenerator}
+        fee={generatorFee}
+        setFee={setGeneratorFee}
+        feeLabel="Generator fee ($)"
+        busy={busy}
+      />
+      <fieldset className="stack">
+        <legend>How long does a rental cover?</legend>
+        <div className="chips">
+          <Chip pressed={span === "hours"} onClick={() => setSpan("hours")} disabled={busy}>
+            A set number of hours
+          </Chip>
+          <Chip pressed={span === "day"} onClick={() => setSpan("day")} disabled={busy}>
+            The whole day
+          </Chip>
+        </div>
+        {span === "hours" && (
+          <div className="grid2">
+            <label>
+              Hours included
+              <input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
+            </label>
+            <label>
+              Each extra hour ($) <span className="opt">(optional)</span>
+              <input value={extraHour} onChange={(e) => setExtraHour(e.target.value)} inputMode="decimal" />
+            </label>
+          </div>
+        )}
+      </fieldset>
+      <fieldset>
+        <legend>When do you set up?</legend>
+        <div className="chips">
+          <Chip pressed={setupWhen === "party_day"} onClick={() => setSetupWhen("party_day")} disabled={busy}>
+            On party day, before it starts
+          </Chip>
+          <Chip pressed={setupWhen === "day_before_ok"} onClick={() => setSetupWhen("day_before_ok")} disabled={busy}>
+            The day before works too
+          </Chip>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>When do you pick up?</legend>
+        <div className="chips">
+          <Chip pressed={pickupWhen === "after_party"} onClick={() => setPickupWhen("after_party")} disabled={busy}>
+            Right after the party
+          </Chip>
+          <Chip pressed={pickupWhen === "next_day"} onClick={() => setPickupWhen("next_day")} disabled={busy}>
+            The next day
+          </Chip>
+        </div>
+      </fieldset>
+      <label htmlFor="rent-other">
+        Any other charges? <span className="opt">(optional)</span>
+      </label>
+      <input id="rent-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={300} placeholder="Like a cleaning or stairs fee" />
+      <button type="button" className="primary" disabled={busy || !ok} onClick={submit}>
+        Save
+      </button>
+    </div>
+  );
 }
 
 /** Step 8b for bakers: delivery to the venue (MastiPop prefers it), with the suggested fees filled in. */
