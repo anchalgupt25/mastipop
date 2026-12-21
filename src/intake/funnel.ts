@@ -42,6 +42,7 @@ export const FUNNEL_EVENTS = [
   // flow 05 (vendor onboarding) and flow 06 (vendor sign-in); session_id is the vendor id
   "vonb_start",
   "vonb_source",
+  "vonb_ratecard_read",
   "vonb_email",
   "vonb_step",
   "vonb_drop",
