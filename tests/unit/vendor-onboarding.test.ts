@@ -8,6 +8,7 @@ import { inLaunchArea } from "@/vendor/launch-area";
 import { missingBeforeSubmit, missingBeforeTerms, nextMissingLabel, photosShowRange } from "@/vendor/p0";
 import { emptyProfile, openingAnswered, type VendorProfile } from "@/vendor/profile";
 import { runPrevetting } from "@/vendor/prevetting";
+import { checkVendorField } from "@/vendor/fields";
 import { AREA_PRICING, pricingFor } from "@/vendor/pricing";
 import { checkPackage, describePrice, examplePriceCents, publicPriceCents } from "@/vendor/rate-card";
 import { detectSource, handleLooksLike } from "@/vendor/sources";
@@ -337,8 +338,10 @@ describe("next question (code decides, flow 05 order)", () => {
   it("bakers get the permit question; return-gift makers get theirs; others don't", () => {
     expect(nextVendorStep(readyForTerms({ categories: ["cakes"] }), config).id).toBe("8a");
     expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_a" }), config)).toMatchObject({ id: "8a", variant: "permit_photo" });
-    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config).id).toBe("9");
-    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_b", documents: [{ kind: "cfo_class_b" }] }), config).id).toBe("9");
+    expect(nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "none", categoryAnswers: { cake_delivery: { delivers_to_venue: false } } }), config).id).toBe("9");
+    expect(
+      nextVendorStep(readyForTerms({ categories: ["cakes"], bakerPermit: "cfo_class_b", documents: [{ kind: "cfo_class_b" }], categoryAnswers: { cake_delivery: { delivers_to_venue: false } } }), config).id,
+    ).toBe("9");
     expect(nextVendorStep(readyForTerms({ categories: ["return_gifts"] }), config)).toMatchObject({ id: "8b", variant: "return_gift" });
     // Safety asks follow what they've done, not just the area.
     expect(nextVendorStep(readyForTerms({ categories: ["activities"], specialties: { activities: ["face_painting"] }, activityAges: { face_painting: null } }), config)).toMatchObject({ id: "8b", variant: "cosmetic_grade" });
@@ -381,7 +384,48 @@ describe("Vendor P0 (business-rules §7) and Submit", () => {
 
   it("bakers need a permit answer (and its photo unless none)", () => {
     expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"] }), config)).toContain("baker_permit");
-    expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config)).toEqual([]);
+    expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none" }), config)).toEqual(["cake_delivery"]);
+    expect(missingBeforeTerms(readyForTerms({ categories: ["cakes"], bakerPermit: "none", categoryAnswers: { cake_delivery: { delivers_to_venue: false } } }), config)).toEqual([]);
+  });
+
+  describe("cake delivery (step 8b, founder 2026-12-15)", () => {
+    const baker = (cake_delivery?: Record<string, unknown>) =>
+      readyForTerms({ categories: ["cakes"], city: "Fremont", bakerPermit: "none", ...(cake_delivery ? { categoryAnswers: { cake_delivery } } : {}) });
+
+    it("after the permit, bakers are asked if they deliver to the venue, with MastiPop's fees from config", () => {
+      const step = nextVendorStep(baker(), config);
+      expect(step).toMatchObject({ id: "8b", variant: "cake_delivery", suggestCents: { same_city: 1000, bay_area: 2000 } });
+      expect(step.question).toContain("MastiPop prefers it");
+      expect(step.question).toContain("$10 in Fremont and $20 to other Bay Area cities");
+      expect(config.cake).toMatchObject({ delivery_recommended_same_city_cents: 1000, delivery_recommended_bay_area_cents: 2000 });
+    });
+
+    it.each([
+      ["pickup only", { delivers_to_venue: false }, "9"],
+      ["delivers with both fees", { delivers_to_venue: true, same_city_fee_cents: 1000, bay_area_fee_cents: 2000 }, "9"],
+      ["free delivery counts", { delivers_to_venue: true, same_city_fee_cents: 0, bay_area_fee_cents: 0 }, "9"],
+      ["delivers but no fees yet", { delivers_to_venue: true }, "8b"],
+    ])("%s → step %s", (_n, answer, id) => {
+      expect(nextVendorStep(baker(answer), config).id).toBe(id);
+    });
+
+    it("the saved answer needs both fees when they deliver; money in cents", () => {
+      expect(checkVendorField("cake_delivery", { delivers_to_venue: false }).ok).toBe(true);
+      expect(checkVendorField("cake_delivery", { delivers_to_venue: true, same_city_fee_cents: 1500, bay_area_fee_cents: 2500 }).ok).toBe(true);
+      expect(checkVendorField("cake_delivery", { delivers_to_venue: true, same_city_fee_cents: 1000 })).toMatchObject({ ok: false, reason: expect.stringMatching(/Put 0 if it's free/) });
+      expect(checkVendorField("cake_delivery", { delivers_to_venue: true, same_city_fee_cents: 10.5, bay_area_fee_cents: 2000 }).ok).toBe(false);
+      expect(checkVendorField("cake_delivery", { delivers_to_venue: "yes" }).ok).toBe(false);
+    });
+
+    it("non-bakers are never asked", () => {
+      expect(nextVendorStep(readyForTerms({ categories: ["decor"] }), config).id).toBe("9");
+    });
+
+    it("the founder's review report notes the answer", () => {
+      const docs = (a: Record<string, unknown>) => runPrevetting({ ...baker(a), termsAccepted: true }, config).checks.find((c) => c.name === "documents")!.evidence;
+      expect(docs({ delivers_to_venue: true, same_city_fee_cents: 1000, bay_area_fee_cents: 2000 })).toContain("Delivers cake to the venue: $10 in Fremont, $20 elsewhere in the Bay Area");
+      expect(docs({ delivers_to_venue: false })).toContain("Cake pickup only");
+    });
   });
 
   it("return-gift makers must give minimum order, lead time and venue delivery before Submit", () => {

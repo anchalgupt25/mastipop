@@ -79,7 +79,9 @@
     ],
     "direct_payment_permits": [
       "cfo_class_a"
-    ]
+    ],
+    "delivery_recommended_same_city_cents": 1000,
+    "delivery_recommended_bay_area_cents": 2000
   },
   "host_payments": {
     "hold_amount_cents_launch": 2500,
