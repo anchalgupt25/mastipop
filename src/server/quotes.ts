@@ -5,7 +5,7 @@
 // recreate it, what would change (Mia sorts small or large), then "Yes, it all works". Reminders,
 // expiry and the 48-hour release are scheduled_jobs timers; the founder sees every answer in review.
 // Scoped views (hard rule 5): pros never see the family's budget, existing quotes, name or contact.
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Senders } from "@/adapters";
 import { createVendorLink } from "@/auth/vendor";
 import type { Config } from "@/config";
@@ -26,6 +26,7 @@ import { loadProfile } from "@/vendor/load";
 import type { MediaStore } from "@/vendor/media";
 import { bookingRef, opsAlertEmails } from "./package-review";
 import { applyQuotePick } from "./quote-pick";
+import { asksReady } from "./quote-approval";
 
 export interface QuoteDeps {
   db: Database;
@@ -68,7 +69,16 @@ export async function startQuoteRound(deps: QuoteDeps, bookingId: string): Promi
     const have = await deps.db.select({ id: quoteRequests.id }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
     asked[area] = await askMore(deps, bookingId, area, deps.config.quotes.max_pros_per_category - have.length);
   }
+  // Founder approves the asks (decisions 2026-12-21): Mia's plan waits; the founder is emailed once.
+  if (await asksWaitForFounder(deps, bookingId)) await asksReady(deps, bookingId);
   return asked;
+}
+
+/** True while Mia's planned asks for this booking wait for the founder (nothing sent to pros yet). */
+export async function asksWaitForFounder(deps: Pick<QuoteDeps, "db" | "config">, bookingId: string): Promise<boolean> {
+  if (!deps.config.quotes.founder_approves_asks) return false;
+  const [b] = await deps.db.select({ sentAt: bookings.asksSentAt }).from(bookings).where(eq(bookings.id, bookingId));
+  return !!b && !b.sentAt;
 }
 
 /** Ask up to `count` more eligible pros for one area (never one already asked). Returns how many. */
@@ -96,20 +106,20 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
     .slice(0, Math.max(0, count));
   const now = clock.now();
   const replyBy = addDaytimeMinutes(now, config.quotes.reply_daytime_minutes, config);
+  // Founder approves the asks (decisions 2026-12-21): until then they're saved as DRAFT and nothing goes out.
+  const draft = await asksWaitForFounder(deps, bookingId);
   for (const p of picked) {
     const [row] = await db
       .insert(quoteRequests)
-      .values({ bookingId, area, vendorId: p.vendorId, sentAt: now, replyBy, offerSizes: sized.get(p.vendorId) })
+      .values({ bookingId, area, vendorId: p.vendorId, sentAt: now, replyBy, offerSizes: sized.get(p.vendorId), state: draft ? "DRAFT" : "SENT" })
       .onConflictDoNothing()
       .returning({ id: quoteRequests.id });
-    if (!row) continue;
-    await tellPro(deps, row.id, "new");
-    await scheduleJob(db, { kind: QUOTE_REMINDER_JOB, entity: "quote_request", entityId: row.id, runAt: addDaytimeMinutes(now, config.quotes.reminder_daytime_minutes, config) });
-    // Asked to reply within reply_daytime_minutes; the request closes at expire_daytime_minutes.
-    await scheduleJob(db, { kind: QUOTE_EXPIRE_JOB, entity: "quote_request", entityId: row.id, runAt: addDaytimeMinutes(now, config.quotes.expire_daytime_minutes, config) });
+    if (!row || draft) continue;
+    await alertAndTime(deps, row.id, now);
   }
   // First round: fewer than min_pros_per_category could be asked, so the founder finds more by hand.
-  if (count > 0 && !before.length && picked.length < Math.min(config.quotes.min_pros_per_category, config.quotes.max_pros_per_category)) {
+  // While the asks wait for the founder, the approval email says so instead.
+  if (!draft && count > 0 && !before.length && picked.length < Math.min(config.quotes.min_pros_per_category, config.quotes.max_pros_per_category)) {
     const ref = bookingRef(config, bookingId);
     const word = AREA_WORD[area];
     const n = picked.length;
@@ -121,6 +131,33 @@ async function askMore(deps: QuoteDeps, bookingId: string, area: PhotoArea, coun
     }
   }
   return picked.length;
+}
+
+/** The ask goes to the pro, with the follow-up and the closing timers. */
+async function alertAndTime(deps: QuoteDeps, requestId: string, now: Date) {
+  const { db, config } = deps;
+  await tellPro(deps, requestId, "new");
+  await scheduleJob(db, { kind: QUOTE_REMINDER_JOB, entity: "quote_request", entityId: requestId, runAt: addDaytimeMinutes(now, config.quotes.reminder_daytime_minutes, config) });
+  // Asked to reply within reply_daytime_minutes; the request closes at expire_daytime_minutes.
+  await scheduleJob(db, { kind: QUOTE_EXPIRE_JOB, entity: "quote_request", entityId: requestId, runAt: addDaytimeMinutes(now, config.quotes.expire_daytime_minutes, config) });
+}
+
+/** A planned ask goes out now (founder's Send, or Mia after the wait): DRAFT → SENT, reply time from now. */
+export async function sendDraftAsk(deps: QuoteDeps, requestId: string, actor: "founder" | "system", reason: string): Promise<boolean> {
+  const [r] = await deps.db.select().from(quoteRequests).where(eq(quoteRequests.id, requestId));
+  if (!r || r.state !== "DRAFT") return false;
+  const now = deps.clock.now();
+  await transition(deps.db, {
+    entity: "quote_request",
+    id: r.id,
+    to: "SENT",
+    actor,
+    expectedVersion: r.version,
+    reason,
+    set: { sentAt: now, replyBy: addDaytimeMinutes(now, deps.config.quotes.reply_daytime_minutes, deps.config) },
+  });
+  await alertAndTime(deps, r.id, now);
+  return true;
 }
 
 /**
@@ -174,8 +211,7 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
   const brief = q.brief as Brief;
   const token = await createVendorLink(deps, q.r.vendorId, { purpose: "quote", redirectTo: `/pro/quote/${requestId}`, expiresAt: new Date(q.r.replyBy.getTime() + 2 * 86_400_000) });
   const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
-  const top = headline(q.r.offerSizes);
-  const job = `${AREA_WORD[q.r.area]} job${top ? ` for ${money(top.cents)}` : ""}${whenWords(brief, q.timeOfDay)}${cityForZip(brief.zip) ? ` in ${cityForZip(brief.zip)}` : ""}`;
+  const job = jobWords(q.r.area, q.r.offerSizes, brief, q.timeOfDay);
   // The follow-up gives the time the request closes, not the reply time that has just passed.
   const by = friendlyLocal(kind === "new" ? q.r.replyBy : addDaytimeMinutes(q.r.sentAt, config.quotes.expire_daytime_minutes, config), config);
   const body =
@@ -184,8 +220,56 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
       : `${hi} A quick reminder about the ${job}. Are you available? Please reply by ${by}: ${SITE_URL}/pro/r/${token}`;
   const subject = kind === "new" ? `New ${job}` : `Reminder: ${AREA_WORD[q.r.area]} job, reply by ${by}`;
   const email = p.email ?? p.contactEmail;
-  if (email) await deps.send.email({ to: email, template: kind === "new" ? "quote_request" : "quote_reminder", subject, body });
+  // The founder's note goes in the email and the app; the WhatsApp or text alert keeps its set wording.
+  const note = q.r.founderNote ? `\n\nA note from MastiPop: ${q.r.founderNote}` : "";
+  if (email) await deps.send.email({ to: email, template: kind === "new" ? "quote_request" : "quote_reminder", subject, body: body + note });
   if (p.phone) await alertPro(deps, p, kind === "new" ? "quote_request" : "quote_reminder", body);
+}
+
+/** "decor job for $550 on Sat, Jan 9, afternoon in Fremont": the heart of the ask, also shown to the founder. */
+export function jobWords(area: PhotoArea, sizes: OfferSize[] | null | undefined, brief: Brief, timeOfDay: string | null) {
+  const top = headline(sizes);
+  return `${AREA_WORD[area]} job${top ? ` for ${money(top.cents)}` : ""}${whenWords(brief, timeOfDay)}${cityForZip(brief.zip) ? ` in ${cityForZip(brief.zip)}` : ""}`;
+}
+
+/** Eligible pros for this area not asked yet (any state), in §1.4 rule 5 order: who the founder may add. */
+export async function askablePros(deps: QuoteDeps, bookingId: string, area: PhotoArea): Promise<PricedOption[]> {
+  const { db, clock, config } = deps;
+  const [b] = await db.select({ brief: bookings.brief, timeOfDay: bookings.timeOfDay }).from(bookings).where(eq(bookings.id, bookingId));
+  if (!b) return [];
+  const brief = b.brief as Brief;
+  const offers = await loadOffers(db, { includeSample: !!deps.includeSample });
+  const ctx = { today: localDate(clock.now(), config), config, busyVendorIds: await busyVendorIds(db, { date: brief.date, timeOfDay: b.timeOfDay, bookingId }) };
+  const all = candidatesFor(area, offers, brief, ctx)
+    .filter((c) => c.eligible)
+    .map((c) => c.option);
+  const before = await db.select({ vendorId: quoteRequests.vendorId }).from(quoteRequests).where(and(eq(quoteRequests.bookingId, bookingId), eq(quoteRequests.area, area)));
+  return prosToAsk(all, config.quotes.max_pros_per_category * 5, new Set(before.map((r) => r.vendorId)));
+}
+
+/** The founder adds a pro to the planned asks: sizes matched by Mia (or code's rule), saved as DRAFT. */
+export async function addDraftAsk(deps: QuoteDeps, bookingId: string, area: PhotoArea, vendorId: string): Promise<QuoteResult & { requestId?: string }> {
+  const { db, clock, config } = deps;
+  const [b] = await db.select({ brief: bookings.brief, timeOfDay: bookings.timeOfDay }).from(bookings).where(eq(bookings.id, bookingId));
+  if (!b) return { ok: false, reason: "No such booking." };
+  const brief = b.brief as Brief;
+  const askable = await askablePros(deps, bookingId, area);
+  const pro = askable.find((p) => p.vendorId === vendorId);
+  if (!pro) return { ok: false, reason: "That pro can't be asked for this party (not eligible, busy, or already asked)." };
+  const offers = await loadOffers(db, { includeSample: !!deps.includeSample });
+  const ctx = { today: localDate(clock.now(), config), config, busyVendorIds: await busyVendorIds(db, { date: brief.date, timeOfDay: b.timeOfDay, bookingId }) };
+  const all = candidatesFor(area, offers, brief, ctx)
+    .filter((c) => c.eligible)
+    .map((c) => c.option);
+  const sizes = (await offerSizesFor(deps, bookingId, area, brief, [pro], all)).get(vendorId);
+  if (!sizes?.length) return { ok: false, reason: "No setup on that pro's list fits this design, so there's no price to ask with." };
+  const now = clock.now();
+  const [row] = await db
+    .insert(quoteRequests)
+    .values({ bookingId, area, vendorId, sentAt: now, replyBy: addDaytimeMinutes(now, config.quotes.reply_daytime_minutes, config), offerSizes: sizes, state: "DRAFT" })
+    .onConflictDoNothing()
+    .returning({ id: quoteRequests.id });
+  return row ? { ok: true, requestId: row.id } : { ok: false, reason: "That pro is already on the list." };
 }
 
 /** Job alerts go the way the pro chose at sign-up (flow 05 step 8): WhatsApp, or else a text message. */
@@ -275,6 +359,8 @@ export interface ProQuoteView {
   offer: { key: OfferSize["key"]; label: string; cents: number; setup: string }[];
   holdHours: number;
   answered: CheckedItem[];
+  /** The founder's note on this ask, if any. */
+  note: string | null;
 }
 
 /** One request, only for the pro it was sent to. Never the family's budget, quotes, name or contact. */
@@ -284,7 +370,8 @@ export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId:
     .from(quoteRequests)
     .innerJoin(bookings, eq(bookings.id, quoteRequests.bookingId))
     .where(and(eq(quoteRequests.id, requestId), eq(quoteRequests.vendorId, vendorId)));
-  if (!q) return null;
+  // A planned ask the founder hasn't sent yet isn't the pro's to see.
+  if (!q || q.r.state === "DRAFT") return null;
   const b = q.brief as Brief;
   const ins = b[`inspiration_${q.r.area}`];
   const items = await deps.db.select().from(quoteItems).where(eq(quoteItems.quoteRequestId, requestId)).orderBy(asc(quoteItems.createdAt));
@@ -314,6 +401,7 @@ export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId:
       .map((x) => ({ key: x.key, label: SIZES[q.r.area].find((s) => s.key === x.key)?.label ?? "", cents: x.cents, setup: x.setup })),
     holdHours: deps.config.quotes.pro_hold_hours,
     answered: items.map(itemView),
+    note: q.r.founderNote,
   };
 }
 
@@ -482,7 +570,7 @@ export async function proCanSeePhoto(db: Database, vendorId: string, requestId: 
     .select({ path: inspirationPhotos.storagePath, type: inspirationPhotos.contentType })
     .from(quoteRequests)
     .innerJoin(inspirationPhotos, and(eq(inspirationPhotos.bookingId, quoteRequests.bookingId), eq(inspirationPhotos.area, quoteRequests.area)))
-    .where(and(eq(quoteRequests.id, requestId), eq(quoteRequests.vendorId, vendorId), eq(inspirationPhotos.id, photoId)));
+    .where(and(eq(quoteRequests.id, requestId), eq(quoteRequests.vendorId, vendorId), eq(inspirationPhotos.id, photoId), ne(quoteRequests.state, "DRAFT")));
   return row ?? null;
 }
 

@@ -19,6 +19,8 @@ const expected: Record<MachineName, Edge[]> = {
     ["APPROVED", "ACTIVE"],
   ],
   quote_request: [
+    ["DRAFT", "SENT"],
+    ["DRAFT", "CANCELLED"],
     ["SENT", "ANSWERED"],
     ["SENT", "DECLINED"],
     ["SENT", "EXPIRED"],
@@ -246,5 +248,14 @@ describe("quote requests (flow 10)", () => {
     expect(checkTransition("quote_request", "ANSWERED", "DECLINED", { actor: "system" }).ok).toBe(true);
     expect(checkTransition("quote_request", "CONFIRMED", "RELEASED", { actor: "system" }).ok).toBe(true);
     expect(checkTransition("quote_request", "CONFIRMED", "RELEASED", { actor: "vendor" }).ok).toBe(false);
+  });
+  it("founder approves the asks (decisions 2026-12-21): only the founder or the system sends or removes a planned ask; a pro can't answer one", () => {
+    expect(machines.quote_request.initial).toEqual(["SENT", "DRAFT"]);
+    expect(checkTransition("quote_request", "DRAFT", "SENT", { actor: "founder" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "DRAFT", "SENT", { actor: "system" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "DRAFT", "SENT", { actor: "mia" }).ok).toBe(false);
+    expect(checkTransition("quote_request", "DRAFT", "CANCELLED", { actor: "founder" }).ok).toBe(true);
+    expect(checkTransition("quote_request", "DRAFT", "ANSWERED", { actor: "vendor" }).ok).toBe(false);
+    expect(checkTransition("quote_request", "DRAFT", "DECLINED", { actor: "vendor" }).ok).toBe(false);
   });
 });

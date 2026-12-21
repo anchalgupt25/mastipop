@@ -145,8 +145,12 @@ export const machines = {
 
   // Flow 10: a pro quoting on a family's pictures before the package. Answering is a tap.
   quote_request: define(
-    ["SENT"],
+    ["SENT", "DRAFT"],
     [
+      // Founder approves the asks (decisions 2026-12-21): planned asks wait as DRAFT until the founder
+      // sends them, or Mia does after quotes.founder_auto_send_hours; the founder can remove one.
+      { from: "DRAFT", to: "SENT", actors: ["founder", "system"] },
+      { from: "DRAFT", to: "CANCELLED", actors: ["founder", "system"] },
       { from: "SENT", to: "ANSWERED", actors: VENDOR_TAP },
       { from: "SENT", to: "DECLINED", actors: VENDOR_TAP },
       { from: "SENT", to: "EXPIRED", actors: ["system", "founder"] },

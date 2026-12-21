@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { createSenders, MemoryOutbox } from "@/adapters";
 import { redeemVendorLink } from "@/auth/vendor";
-import { config } from "@/config";
+import { config as baseConfig } from "@/config";
 import { bookings, inspirationPhotos, quoteRequests, scheduledJobs, transitions, vendorPackages, vendors, vendorServices } from "@/db/schema";
 import type { Brief } from "@/intake/fields";
 import { processDueJobs } from "@/jobs";
@@ -18,6 +18,9 @@ import { ScriptedQuoteMia } from "@/mia/quote/scripted";
 import { confirmQuote, declineQuote, proCanSeePhoto, proQuote, quotesForBooking, startQuoteRound, submitQuote } from "@/server/quotes";
 import { FakeClock, localDateTime } from "@/time";
 import { testDb } from "./db";
+
+// Asks that go straight out; waiting for the founder first is tested in quote-approval.test.ts.
+const config = { ...baseConfig, quotes: { ...baseConfig.quotes, founder_approves_asks: false } };
 
 const { db, close } = testDb();
 const pros: string[] = [];

@@ -77,3 +77,7 @@
 .ops-line.them { align-self: flex-end; background: var(--pink-soft); }
 .ops-line.sent { align-self: stretch; max-width: none; border-style: dashed; background: transparent; }
 .ops-subject { font-weight: 700; }
+/* Job asks waiting for the founder (Dec 21) */
+.ops-asks-waiting { border: 2px solid var(--pink); }
+.ops-inline { margin-left: 8px; min-height: 44px; }
+.ops-edit { margin: 8px 0; padding: 8px; border-left: 3px solid var(--line-strong); }
