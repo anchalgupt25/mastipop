@@ -4,14 +4,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { previewImport, prosList, runImport, signOutOps, type ImportPreview } from "@/app/ops/actions";
+import { approvedPros, previewImport, prosList, runImport, signOutOps, type ApprovedProView, type ImportPreview } from "@/app/ops/actions";
+import { OpsApprovedPros } from "./OpsApprovedPros";
 import type { ProRow } from "@/ops/price-table";
 
 export function OpsPros() {
   const [data, setData] = useState<{ email: string; pros: ProRow[] } | null | undefined>(undefined);
+  const [approved, setApproved] = useState<ApprovedProView[]>([]);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const reload = () => start(async () => setData(await prosList()));
+  const reload = () =>
+    start(async () => {
+      const [list, ok] = await Promise.all([prosList(), approvedPros()]);
+      setData(list);
+      setApproved(ok ?? []);
+    });
   useEffect(reload, []);
   useEffect(() => {
     if (data === null) router.replace("/ops/signin");
@@ -31,9 +38,11 @@ export function OpsPros() {
         </button>
       </div>
 
+      <OpsApprovedPros pros={approved} />
+
       <section className="plan-widget stack" aria-labelledby="pros-title">
         <div className="ops-bar">
-          <h1 id="pros-title" className="ops-title">Pilot pros ({real.length})</h1>
+          <h2 id="pros-title" className="ops-title">Your rate card: pros you added ({real.length})</h2>
           <Link className="primary as-button ops-small" href="/ops/pros/new">
             Add a pro
           </Link>

@@ -17,6 +17,12 @@ export function OpsHeader({ title }: { title: string }) {
         <Link href="/ops/bookings" aria-current={title === "Bookings" ? "page" : undefined}>
           Bookings
         </Link>
+        <Link href="/ops/chats/families" aria-current={title === "Family chats" ? "page" : undefined}>
+          Family chats
+        </Link>
+        <Link href="/ops/chats/pros" aria-current={title === "Pro chats" ? "page" : undefined}>
+          Pro chats
+        </Link>
         <Link href="/ops/waitlist" aria-current={title === "Waitlist" ? "page" : undefined}>
           Waitlist
         </Link>

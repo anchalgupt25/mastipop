@@ -61,3 +61,19 @@
 .rv-cand { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
 .rv-cand[aria-current="true"] { border-color: var(--pink); }
 .rv-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+
+/* Approved pros by category and the chat logs (flow 09, Dec 21) */
+.ops-subtitle { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+.ops-block { display: block; }
+.ops-tag-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.ops-ask { border-top: 1px solid var(--line); padding-top: 12px; }
+.ops-answer p, .ops-ask p { margin: 0; }
+.ops-quote { font-style: italic; }
+.ops-steps { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+.ops-transcript { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ops-line { max-width: 85%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); }
+.ops-line p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ops-line.mia { align-self: flex-start; background: var(--surface); }
+.ops-line.them { align-self: flex-end; background: var(--pink-soft); }
+.ops-line.sent { align-self: stretch; max-width: none; border-style: dashed; background: transparent; }
+.ops-subject { font-weight: 700; }

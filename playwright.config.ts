@@ -29,7 +29,7 @@ export default defineConfig({
       // Test-only signing secret; production sets its own in Vercel.
       AUTH_SECRET: "e2e-test-only-auth-secret-0123456789abcdef",
       // Who can open /ops in e2e.
-      OPS_EMAILS: "ops@example.com,ops-booking@example.com,ops-review@example.com",
+      OPS_EMAILS: "ops@example.com,ops-booking@example.com,ops-review@example.com,ops-chats@example.com",
       // Review alerts go to the test ops inbox only (decisions 2026-12-10).
       OPS_ALERT_EMAILS: "ops@example.com",
     },

@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export const DYNAMIC_ROUTES: string[][] = [
   ["i", ":"],
   ["ops", "bookings", ":"],
+  ["ops", "chats", "families", ":"],
+  ["ops", "chats", "pros", ":"],
   ["ops", "export", ":"],
   ["ops", "media", ":"],
   ["ops", "pros", ":"],

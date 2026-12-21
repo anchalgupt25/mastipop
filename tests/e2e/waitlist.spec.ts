@@ -193,7 +193,7 @@ test("the founder sees parents' waitlist sign-ups in /ops and downloads them", a
   }
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: /Pilot pros/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Approved pros/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Waitlist" }).click();
   await expect(page.getByRole("heading", { name: /Parents waitlist \(\d+\)/ })).toBeVisible();
