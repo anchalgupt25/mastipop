@@ -152,7 +152,8 @@ test("the opening: story, what matters, what they offer, then what they've done"
   await page.getByRole("button", { name: "Send", exact: true }).click();
   // Their email right after the years; typed in the chat, it's saved just like the form.
   await expect(widget(page).getByLabel("Email")).toBeVisible();
-  await page.getByLabel("Message Mia").fill(`It's opening${Date.now()}@example.com`);
+  const openingEmail = `opening${Date.now()}@example.com`;
+  await page.getByLabel("Message Mia").fill(`It's ${openingEmail}`);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(widget(page).getByRole("button", { name: "Filling quieter weeks" })).toBeVisible();
   await widget(page).getByRole("button", { name: "Bigger, more creative parties" }).click();
@@ -170,7 +171,7 @@ test("the opening: story, what matters, what they offer, then what they've done"
   await widget(page).getByRole("button", { name: /Indian festivals/ }).click();
   await widget(page).getByRole("button", { name: "Continue" }).click();
   await expect(widget(page).getByLabel("Instagram handle")).toBeVisible();
-  const [v] = await sql`select v.experience, v.story, v.bio, v.motivations, v.events_done, s.specialties, s.want_to_try from vendors v join vendor_services s on s.vendor_id = v.id where v.sheet_id is null order by v.created_at desc limit 1`;
+  const [v] = await sql`select v.experience, v.story, v.bio, v.motivations, v.events_done, s.specialties, s.want_to_try from vendors v join vendor_services s on s.vendor_id = v.id where v.sheet_id is null and (v.contact_email = ${openingEmail} or v.email = ${openingEmail}) order by v.created_at desc limit 1`;
   expect(v).toEqual({
     experience: "10_plus",
     story: "I do full venue decor for birthdays.",
