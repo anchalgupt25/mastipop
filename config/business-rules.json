@@ -211,6 +211,11 @@
     "resume_link_ttl_days": 7,
     "photo_max_bytes": 3900000,
     "photos_min_distinct_setups": 2,
+    "_read_rate_card_note": "Areas where Mia reads an uploaded rate card or flyer into draft prices the pro confirms (founder 2026-12-20: rentals first). Other areas keep the file for the team to read.",
+    "read_rate_card_areas": ["rentals"],
+    "_max_packages_note": "Most prices a pro can list. Rentals pros often rent many things, so they get more.",
+    "max_packages": 12,
+    "max_packages_with_rentals": 30,
     "launch_area_zip_prefixes": [
       "940",
       "941",
