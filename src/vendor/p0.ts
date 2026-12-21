@@ -29,6 +29,7 @@ export type MissingItem =
   | "return_gift_details"
   | "cosmetic_grade"
   | "borax_free"
+  | "rental_details"
   | "jumper_insurance"
   | "terms_accepted";
 
@@ -48,7 +49,8 @@ export const MISSING_LABELS: Record<MissingItem, string> = {
   return_gift_details: "your minimum order, lead time and delivery",
   cosmetic_grade: "whether your paints are cosmetic-grade",
   borax_free: "whether your slime is borax-free",
-  jumper_insurance: "your liability insurance certificate",
+  rental_details: "your rental details: delivery, setup and hours",
+  jumper_insurance: "whether you have liability insurance for jumpers",
   terms_accepted: "your OK to the partner terms",
 };
 
@@ -75,6 +77,14 @@ export function cakeDeliveryDone(p: VendorProfile): boolean {
   return !d.delivers_to_venue || (typeof d.same_city_fee_cents === "number" && typeof d.bay_area_fee_cents === "number");
 }
 
+/** A rentals pro said how delivery, setup, a generator and hours work (fees where they charge). */
+export function rentalDetailsDone(p: VendorProfile): boolean {
+  const d = p.categoryAnswers.rental_details;
+  if (!d || !d.delivery || !d.setup || !d.generator || !d.setup_timing || !d.pickup_timing || d.hours_included === undefined) return false;
+  const fee = (choice: string, c: number | undefined) => choice !== "fee" || typeof c === "number";
+  return fee(d.delivery, d.delivery_fee_cents) && fee(d.setup, d.setup_fee_cents) && fee(d.generator, d.generator_fee_cents);
+}
+
 export function returnGiftDone(p: VendorProfile): boolean {
   const rg = p.categoryAnswers.return_gift;
   return !!rg && typeof rg.min_qty === "number" && typeof rg.lead_days === "number" && typeof rg.delivers_to_venue === "boolean";
@@ -97,10 +107,12 @@ const CHECKS: Record<MissingItem, (p: VendorProfile, cfg: Config) => boolean> = 
   return_gift_details: (p) => !has(p, "return_gifts") || returnGiftDone(p),
   cosmetic_grade: (p) => !doesWork(p, "activities", "face_painting") || typeof p.categoryAnswers.cosmetic_grade === "boolean",
   borax_free: (p) => !doesWork(p, "activities", "slime") || typeof p.categoryAnswers.borax_free === "boolean",
+  rental_details: (p) => !has(p, "rentals") || rentalDetailsDone(p),
+  // Asked, never required (founder 2026-12-20): a certificate is optional, and "no" is a fine answer.
   jumper_insurance: (p) => {
     if (!has(p, "rentals")) return true;
     const jumpers = rentsJumpers(p);
-    return jumpers === false || (jumpers === true && p.documents.some((d) => d.kind === "insurance"));
+    return jumpers === false || (jumpers === true && typeof p.categoryAnswers.has_jumper_insurance === "boolean");
   },
   terms_accepted: (p) => p.termsAccepted,
 };
@@ -122,12 +134,13 @@ const ORDER: MissingItem[] = [
   "return_gift_details",
   "cosmetic_grade",
   "borax_free",
+  "rental_details",
   "jumper_insurance",
   "terms_accepted",
 ];
 
 /** Category asks flow 05 puts before Submit, on top of config's P0 list. */
-const CATEGORY_ASKS: MissingItem[] = ["cake_delivery", "return_gift_details", "cosmetic_grade", "borax_free", "jumper_insurance"];
+const CATEGORY_ASKS: MissingItem[] = ["cake_delivery", "return_gift_details", "cosmetic_grade", "borax_free", "rental_details", "jumper_insurance"];
 
 function required(cfg: Config): Set<MissingItem> {
   return new Set([...(cfg.vendor_p0.requires as MissingItem[]), ...(cfg.vendor_p0.requires_for_bakers as MissingItem[]), ...CATEGORY_ASKS]);
