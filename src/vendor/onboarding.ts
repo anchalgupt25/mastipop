@@ -12,7 +12,7 @@ import { normaliseDestination } from "@/auth/vendor";
 import { transition } from "@/state/transition";
 import type { Clock } from "@/time";
 import { activitiesToAge, agesNudge, checkActivityAges, toStored, type ActivityAges } from "./activity-ages";
-import { categoryOf, SPECIALTIES } from "./categories";
+import { categoryLabel, categoryOf, SPECIALTIES } from "./categories";
 import { checkSeatingExtra, SEATING_EXTRA_NEEDED, seatingNeedsExtra, toVenueNeeds, type KidsSeating } from "./kids-seating";
 import { CATEGORY_ANSWER_FIELDS, checkVendorField, type VendorField } from "./fields";
 import { inLaunchArea } from "./launch-area";
@@ -24,6 +24,8 @@ import { tagPhoto } from "./photo-tag";
 import { runPrevetting, type PrevettingReport } from "./prevetting";
 import { suggestDisplayName, type DocumentKind, type VendorProfile } from "./profile";
 import { checkPackage, publicPriceCents } from "./rate-card";
+import { maxPackages } from "./pricing";
+import { readRateCard } from "./ratecard-read";
 import { detectSource } from "./sources";
 import { nextVendorStep, type VendorStep } from "./steps";
 
@@ -99,7 +101,7 @@ async function editable(deps: OnboardingDeps, vendorId: string): Promise<boolean
 }
 
 /** After any change: log the step the vendor moved to (flow 05 § Events). */
-async function after(deps: OnboardingDeps, vendorId: string, before: string | null, result?: { ok: false; reason: string }): Promise<SaveResult> {
+async function after(deps: OnboardingDeps, vendorId: string, before: string | null, result?: { ok: false; reason: string } | { ok: true; notice?: string }): Promise<SaveResult> {
   await touch(deps, vendorId);
   const state = await getOnboarding(deps, vendorId);
   if (before !== null && state.step.id !== before) {
@@ -267,14 +269,12 @@ export async function chooseSource(
     await deps.db.insert(vendorSources).values({ vendorId, kind: found.kind, urlOrFile: found.url });
     await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: found.kind }, source: "server", at: deps.clock.now() });
   } else if (input.choice === "ratecard") {
-    if (!input.file || !deps.media) return after(deps, vendorId, before, { ok: false, reason: "Please add a photo or PDF of your rate card." });
-    const type = sniffType(input.file.bytes);
-    if (!type) return after(deps, vendorId, before, { ok: false, reason: "That file type doesn't work. A photo or a PDF is best." });
-    if (input.file.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return after(deps, vendorId, before, { ok: false, reason: `That file is too big. Please try one under ${mb(deps.config)} MB.` });
-    const path = `${vendorId}/ratecard/${randomUUID()}`;
-    await deps.media.put(path, input.file.bytes, type);
-    await deps.db.insert(vendorSources).values({ vendorId, kind: "ratecard", urlOrFile: path });
-    await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: "ratecard" }, source: "server", at: deps.clock.now() });
+    const stored = await storeRateCard(deps, vendorId, input.file);
+    if (!stored.ok) return after(deps, vendorId, before, stored);
+    await deps.db.update(vendors).set({ sourceChoice: input.choice }).where(eq(vendors.id, vendorId));
+    await ensureDraft(deps, vendorId);
+    const read = await readIntoDrafts(deps, vendorId, stored.file);
+    return after(deps, vendorId, before, { ok: true, notice: rateCardNotice(read, "early") });
   } else {
     await deps.db.insert(vendorSources).values({ vendorId, kind: input.choice, status: "not_needed" });
     await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: input.choice }, source: "server", at: deps.clock.now() });
@@ -282,6 +282,75 @@ export async function chooseSource(
   await deps.db.update(vendors).set({ sourceChoice: input.choice }).where(eq(vendors.id, vendorId));
   await ensureDraft(deps, vendorId);
   return after(deps, vendorId, before);
+}
+
+/** Saves a rate card or flyer file (photo or PDF) to private storage and as a source for the team. */
+async function storeRateCard(
+  deps: OnboardingDeps,
+  vendorId: string,
+  file: { bytes: Uint8Array; name: string } | undefined,
+): Promise<{ ok: true; file: { bytes: Uint8Array; type: string } } | { ok: false; reason: string }> {
+  if (!file || !deps.media) return { ok: false, reason: "Please add a photo or PDF of your rate card." };
+  const type = sniffType(file.bytes);
+  if (!type) return { ok: false, reason: "That file type doesn't work. A photo or a PDF is best." };
+  if (file.bytes.byteLength > deps.config.vendor_onboarding.photo_max_bytes) return { ok: false, reason: `That file is too big. Please try one under ${mb(deps.config)} MB.` };
+  const path = `${vendorId}/ratecard/${randomUUID()}`;
+  await deps.media.put(path, file.bytes, type);
+  await deps.db.insert(vendorSources).values({ vendorId, kind: "ratecard", urlOrFile: path });
+  await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_source", props: { kind: "ratecard" }, source: "server", at: deps.clock.now() });
+  return { ok: true, file: { bytes: file.bytes, type } };
+}
+
+export interface RateCardOutcome {
+  listed: number;
+  skipped: number;
+  unreadable: boolean;
+}
+
+/**
+ * Mia reads the card into draft prices, for areas config names (founder 2026-12-20: rentals). Every line is
+ * checked by code and saved unconfirmed: the pro taps Confirm on each (hard rules 2 and 3). Null when no
+ * area is read this way, or no model is set up; the file then waits for the team, as before.
+ */
+async function readIntoDrafts(deps: OnboardingDeps, vendorId: string, file: { bytes: Uint8Array; type: string }): Promise<RateCardOutcome | null> {
+  if (!deps.model) return null;
+  const p = await loadProfile(deps.db, vendorId);
+  const areas = p.categories.filter((c) => deps.config.vendor_onboarding.read_rate_card_areas.includes(c));
+  if (areas.length === 0) return null;
+  const room = maxPackages(p.categories, deps.config) - p.packages.length;
+  const read = await readRateCard(deps.model, { bytes: file.bytes, contentType: file.type }, areas.map((id) => ({ id, label: categoryLabel(id) })), room);
+  let listed = 0;
+  for (const d of read.drafts) {
+    const r = await savePackage(deps, vendorId, d, "ratecard");
+    if (r.ok) listed++;
+  }
+  await logFunnel(deps.db, { sessionId: vendorId, event: "vonb_ratecard_read", props: { count: listed, result: read.unreadable ? "unreadable" : listed > 0 ? "listed" : "none" }, source: "server", at: deps.clock.now() });
+  return { listed, skipped: read.skipped + read.drafts.length - listed, unreadable: read.unreadable };
+}
+
+/** What the pro is told after an upload. "early" = step 2r, before prices; "prices" = step 6. */
+export function rateCardNotice(r: RateCardOutcome | null, when: "early" | "prices"): string {
+  if (!r) return "Saved. The MastiPop team will read it; meanwhile, let's keep going.";
+  if (r.unreadable || r.listed === 0) {
+    return when === "early"
+      ? "Saved. I couldn't read prices from it, so the MastiPop team will look at it. We'll add your prices together in a few steps."
+      : "I couldn't read prices from that file, so the MastiPop team will look at it. Meanwhile, add your items below.";
+  }
+  const items = `${r.listed} ${r.listed === 1 ? "item" : "items"}`;
+  const skipped = r.skipped > 0 ? ` I left out ${r.skipped} I couldn't read clearly; add ${r.skipped === 1 ? "it" : "them"} yourself.` : "";
+  return when === "early"
+    ? `Saved. I listed ${items} from it. When we get to prices, check each one and tap Confirm.${skipped}`
+    : `I listed ${items} from it. Check each price and tap Confirm.${skipped}`;
+}
+
+/** Step 6: a rate card or flyer added while pricing; read into drafts where config says so. */
+export async function addPriceList(deps: OnboardingDeps, vendorId: string, file: { bytes: Uint8Array; name: string }): Promise<SaveResult> {
+  const before = await stepNow(deps, vendorId);
+  if (!(await editable(deps, vendorId))) return after(deps, vendorId, before, { ok: false, reason: "Your profile is with the MastiPop team now, so it can't be changed here." });
+  const stored = await storeRateCard(deps, vendorId, file);
+  if (!stored.ok) return after(deps, vendorId, before, stored);
+  const read = await readIntoDrafts(deps, vendorId, stored.file);
+  return after(deps, vendorId, before, { ok: true, notice: rateCardNotice(read, "prices") });
 }
 
 const WORK_ERRORS = {
@@ -472,7 +541,7 @@ export async function savePackage(deps: OnboardingDeps, vendorId: string, input:
   const check = checkPackage(rest);
   if (!check.ok) return after(deps, vendorId, before, check);
   const pkg = check.value;
-  if (!packageId && p.packages.length >= 12) return after(deps, vendorId, before, { ok: false, reason: "That's plenty of packages for now. Edit one of them instead." });
+  if (!packageId && p.packages.length >= maxPackages(p.categories, deps.config)) return after(deps, vendorId, before, { ok: false, reason: "That's plenty of packages for now. Edit one of them instead." });
   const values = {
     serviceId: await serviceFor(deps, vendorId, chip),
     name: pkg.name,

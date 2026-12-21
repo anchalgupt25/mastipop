@@ -52,6 +52,8 @@ export const vendorFieldSchemas = {
   cosmetic_grade: z.boolean(),
   borax_free: z.boolean(),
   rents_jumpers: z.boolean(),
+  /** Rentals pros who rent jumpers: do they carry liability insurance? Never required (founder 2026-12-20); some venues ask. */
+  has_jumper_insurance: z.boolean(),
   return_gift: z
     .object({
       made_to_theme: z.boolean().optional(),
@@ -76,13 +78,33 @@ export const vendorFieldSchemas = {
       (d) => !d.delivers_to_venue || (d.same_city_fee_cents !== undefined && d.bay_area_fee_cents !== undefined),
       "What do you charge to deliver in your city, and elsewhere in the Bay Area? Put 0 if it's free.",
     ),
+  /** Rentals (step 8b): extra charges, how long a rental covers, and when they set up and pick up. */
+  rental_details: z
+    .object({
+      delivery: z.enum(["included", "fee", "pickup_only"]),
+      delivery_fee_cents: cents.optional(),
+      setup: z.enum(["included", "fee", "drop_off"]),
+      setup_fee_cents: cents.optional(),
+      generator: z.enum(["included", "fee", "none"]),
+      generator_fee_cents: cents.optional(),
+      /** Hours a rental covers; null = the whole day. */
+      hours_included: z.number().int().min(1, "How many hours does a rental cover?").max(24, "How many hours does a rental cover?").nullable(),
+      extra_hour_cents: cents.optional(),
+      setup_timing: z.enum(["party_day", "day_before_ok"]),
+      pickup_timing: z.enum(["after_party", "next_day"]),
+      other_charges: z.string().trim().max(300).optional(),
+    })
+    .strict()
+    .refine((d) => d.delivery !== "fee" || d.delivery_fee_cents !== undefined, "What do you charge for delivery?")
+    .refine((d) => d.setup !== "fee" || d.setup_fee_cents !== undefined, "What do you charge for setup?")
+    .refine((d) => d.generator !== "fee" || d.generator_fee_cents !== undefined, "What do you charge for a generator?"),
 } as const;
 
 export type VendorField = keyof typeof vendorFieldSchemas;
 export const VENDOR_FIELDS = Object.keys(vendorFieldSchemas) as VendorField[];
 
 /** Fields that live in vendors.category_answers rather than their own column. */
-export const CATEGORY_ANSWER_FIELDS = new Set<VendorField>(["cosmetic_grade", "borax_free", "rents_jumpers", "return_gift", "cake_delivery"]);
+export const CATEGORY_ANSWER_FIELDS = new Set<VendorField>(["cosmetic_grade", "borax_free", "rents_jumpers", "has_jumper_insurance", "return_gift", "cake_delivery", "rental_details"]);
 
 export function checkVendorField(field: string, value: unknown): { ok: true; value: unknown } | { ok: false; reason: string } {
   if (!(VENDOR_FIELDS as string[]).includes(field)) return { ok: false, reason: `I can't save "${field}".` };

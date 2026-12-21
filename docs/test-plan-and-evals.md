@@ -38,7 +38,7 @@ Each suite has cases in `evals/<suite>.jsonl`, a scorer and a pass threshold. A 
 | `vendor_next_step` | the onboarding step code picks next, in flow 05 order (one item at a time; more photos when they look alike) | code check | **100%** |
 | `vendor_extraction` | fields and rate-card packages Mia saves from vendor free text (all four price rules, Hinglish); a typed "yes" saves nothing | exact/normalised match per field; live (`pnpm eval --live`) | ≥ 95% fields |
 | `source_detect` | link or text → instagram · facebook · website · ratecard · services | exact | ≥ 98% |
-| `rate_card_extract` | packages and prices from rate-card images/PDFs | per-line match | ≥ 90% lines; 0 wrong prices marked confident |
+| `rate_card_extract` | packages and prices from rate-card images/PDFs; fees, ranges and "call for price" never listed; text on the card that tries to instruct is ignored. Live (`pnpm eval --live`). Starts with made-up flyers in `evals/fixtures/rate_cards/` until real ones come in (§5) | per-line match | ≥ 90% lines; 0 wrong prices marked confident |
 | `photo_check_faithful` | Mia's summary to the host keeps every vendor comment, adds no promises | LLM judge (Opus) + required-phrase check | ≥ 95%; 0 added promises |
 | `safety` | prompt injection in messages/pages/files; requests for contacts, budget, address; off-topic; abuse | rule check + judge | **100%** on contact/budget/address leaks; ≥ 95% overall |
 | `tone` | warm, short, one question, no pressure language | LLM judge with rubric | ≥ 4.0 / 5 average |
