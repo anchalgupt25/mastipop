@@ -39,8 +39,9 @@ export function OpsApprovedPros({ pros }: { pros: ApprovedProView[] }) {
               </button>
             ))}
           </div>
-          <label htmlFor="approved-search">Search by name, email, city or tag</label>
-          <input id="approved-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+          <label htmlFor="approved-search">Find a pro</label>
+          <p className="fine" id="approved-search-hint">By name, email, city or tag</p>
+          <input id="approved-search" aria-describedby="approved-search-hint" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
           {groups.length === 0 && <p className="fine">No pros match.</p>}
           {groups.map((g) => (
             <div key={g.category} className="stack">
