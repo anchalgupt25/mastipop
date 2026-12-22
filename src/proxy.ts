@@ -23,6 +23,7 @@ export const DYNAMIC_ROUTES: string[][] = [
   ["pro", "quote", ":"],
   ["pro", "quote", ":", "photo", ":"],
   ["pro", "r", ":"],
+  ["t", ":"],
 ];
 
 /** The longest route whose fixed parts match these segments (any capitals). */

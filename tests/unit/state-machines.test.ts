@@ -52,6 +52,7 @@ const expected: Record<MachineName, Edge[]> = {
     ["BOOKED", "CANCELLED"],
     ["DETAILS_LOCKED", "CANCELLED"],
     ["PARTY_DAY", "CANCELLED"],
+    ...["INTAKE", "PACKAGE_REVIEW", "PACKAGE_SHOWN", "HELD", "APPROVED", "SOURCING", "NEEDS_ATTENTION", "CONFIRMED", "EXPIRED"].map((from): [string, string] => [from, "CANCELLED"]),
   ],
   vendor_request: [
     ["ASKED", "HELD"],
@@ -98,6 +99,7 @@ const expected: Record<MachineName, Edge[]> = {
 // A context that satisfies every guard, so the edge table itself is what's tested.
 const permissive = {
   actor: "founder" as const,
+  testRun: true,
   venueStatus: "booked" as const,
   photoCheckClear: true,
   jobOpen: true,
@@ -148,6 +150,15 @@ function actorFor(name: MachineName, from: string, to: string) {
 }
 
 describe("guards and who may act", () => {
+  it("the founder can cancel a test run at any stage before booking, never a real family's (decisions 2026-12-22)", () => {
+    for (const from of ["INTAKE", "PACKAGE_REVIEW", "PACKAGE_SHOWN", "HELD", "SOURCING", "CONFIRMED"]) {
+      expect(checkTransition("booking", from, "CANCELLED", { actor: "founder", testRun: true }).ok).toBe(true);
+      expect(checkTransition("booking", from, "CANCELLED", { actor: "founder", testRun: false })).toEqual({ ok: false, reason: "not_a_test_run" });
+      expect(checkTransition("booking", from, "CANCELLED", { actor: "founder" }).ok).toBe(false);
+      for (const actor of ["host", "system", "mia"] as const) expect(checkTransition("booking", from, "CANCELLED", { actor, testRun: true }).ok).toBe(false);
+    }
+  });
+
   it("Mia can never approve a vendor (only the founder can)", () => {
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "mia" }).ok).toBe(false);
     expect(checkTransition("vendor_onboarding", "IN_REVIEW", "APPROVED", { actor: "system" }).ok).toBe(false);

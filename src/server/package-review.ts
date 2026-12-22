@@ -148,6 +148,8 @@ export interface ReviewView {
   id: string;
   ref: string;
   state: string;
+  /** Planned through a private tester link (decisions 2026-12-22). */
+  testRun: boolean;
   brief: Brief;
   hostEmail: string | null;
   reviewDueText: string | null;
@@ -224,6 +226,7 @@ export async function reviewView(deps: ReviewDeps, bookingId: string): Promise<R
     id: b.id,
     ref: b.ref ?? bookingRef(cfg, b.id),
     state: b.state,
+    testRun: b.testRun,
     brief,
     hostEmail: row.email,
     reviewDueText: b.reviewDueAt ? friendlyLocal(b.reviewDueAt, cfg) : null,

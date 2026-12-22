@@ -206,11 +206,11 @@ async function offerSizesFor(deps: QuoteDeps, bookingId: string, area: PhotoArea
 /** The ask (or the reminder) to the pro, with a one-time link that signs them in and opens the request. */
 async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "reminder") {
   const { db, config } = deps;
-  const [q] = await db.select({ r: quoteRequests, brief: bookings.brief, timeOfDay: bookings.timeOfDay }).from(quoteRequests).innerJoin(bookings, eq(bookings.id, quoteRequests.bookingId)).where(eq(quoteRequests.id, requestId));
+  const [q] = await db.select({ r: quoteRequests, brief: bookings.brief, timeOfDay: bookings.timeOfDay, testRun: bookings.testRun }).from(quoteRequests).innerJoin(bookings, eq(bookings.id, quoteRequests.bookingId)).where(eq(quoteRequests.id, requestId));
   const p = await loadProfile(db, q.r.vendorId);
   const brief = q.brief as Brief;
   const token = await createVendorLink(deps, q.r.vendorId, { purpose: "quote", redirectTo: `/pro/quote/${requestId}`, expiresAt: new Date(q.r.replyBy.getTime() + 2 * 86_400_000) });
-  const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
+  const hi = greeting(p.contactName, q.testRun);
   const job = jobWords(q.r.area, q.r.offerSizes, brief, q.timeOfDay);
   // The follow-up gives the time the request closes, not the reply time that has just passed.
   const by = friendlyLocal(kind === "new" ? q.r.replyBy : addDaytimeMinutes(q.r.sentAt, config.quotes.expire_daytime_minutes, config), config);
@@ -218,12 +218,19 @@ async function tellPro(deps: QuoteDeps, requestId: string, kind: "new" | "remind
     kind === "new"
       ? `${hi} New ${job}. Are you available? The family's picture and details are here. Please reply by ${by}: ${SITE_URL}/pro/r/${token}`
       : `${hi} A quick reminder about the ${job}. Are you available? Please reply by ${by}: ${SITE_URL}/pro/r/${token}`;
-  const subject = kind === "new" ? `New ${job}` : `Reminder: ${AREA_WORD[q.r.area]} job, reply by ${by}`;
+  const subject = (q.testRun ? "Test run: " : "") + (kind === "new" ? `New ${job}` : `Reminder: ${AREA_WORD[q.r.area]} job, reply by ${by}`);
   const email = p.email ?? p.contactEmail;
   // The founder's note goes in the email and the app; the WhatsApp or text alert keeps its set wording.
   const note = q.r.founderNote ? `\n\nA note from MastiPop: ${q.r.founderNote}` : "";
   if (email) await deps.send.email({ to: email, template: kind === "new" ? "quote_request" : "quote_reminder", subject, body: body + note });
   if (p.phone) await alertPro(deps, p, kind === "new" ? "quote_request" : "quote_reminder", body);
+}
+
+/** Test runs (decisions 2026-12-22): every message to a pro about one says so, right after hello. */
+export const TEST_RUN_LINE = "This is a test run as we get ready to launch in January.";
+export function greeting(contactName: string | null | undefined, testRun = false) {
+  const hi = contactName ? `Hi ${contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
+  return testRun ? `${hi} ${TEST_RUN_LINE}` : hi;
 }
 
 /** "decor job for $550 on Sat, Jan 9, afternoon in Fremont": the heart of the ask, also shown to the founder. */
@@ -273,14 +280,14 @@ export async function addDraftAsk(deps: QuoteDeps, bookingId: string, area: Phot
 }
 
 /** Job alerts go the way the pro chose at sign-up (flow 05 step 8): WhatsApp, or else a text message. */
-async function alertPro(deps: QuoteDeps, p: { phone: string | null; contactChannel: "sms" | "whatsapp" | null }, template: string, body: string) {
+export async function alertPro(deps: QuoteDeps, p: { phone: string | null; contactChannel: "sms" | "whatsapp" | null }, template: string, body: string) {
   if (!p.phone) return;
   if (p.contactChannel === "whatsapp") await deps.send.whatsapp({ to: p.phone, template, body });
   else await deps.send.sms({ to: p.phone, template, body });
 }
 
 /** " on Sat, Jan 9, afternoon", from the party date and time of day. */
-function whenWords(brief: Brief, timeOfDay: string | null) {
+export function whenWords(brief: Brief, timeOfDay: string | null) {
   return `${brief.date ? ` on ${friendlyDate(brief.date)}` : ""}${timeOfDay ? `, ${timeOfDay}` : ""}`;
 }
 
@@ -318,16 +325,16 @@ export function quoteReleaseHandler(deps: QuoteDeps): JobHandler {
     if (!job.entityId) return;
     const [r] = await deps.db.select().from(quoteRequests).where(eq(quoteRequests.id, job.entityId));
     if (!r || r.state !== "CONFIRMED") return;
-    const [b] = await deps.db.select({ state: bookings.state, brief: bookings.brief, timeOfDay: bookings.timeOfDay }).from(bookings).where(eq(bookings.id, r.bookingId));
+    const [b] = await deps.db.select({ state: bookings.state, brief: bookings.brief, timeOfDay: bookings.timeOfDay, testRun: bookings.testRun }).from(bookings).where(eq(bookings.id, r.bookingId));
     const snap = await latestSnapshot(deps.db, r.bookingId);
     const onPackage = !!snap?.lines.some((l) => l.quote?.requestId === r.id);
     if (b && HELD_OR_LATER.includes(b.state) && onPackage) return;
     await transition(deps.db, { entity: "quote_request", id: r.id, to: "RELEASED", actor: "system", expectedVersion: r.version, reason: "not held within the hold time", set: { releasedAt: deps.clock.now() } });
     const p = await loadProfile(deps.db, r.vendorId);
-    const hi = p.contactName ? `Hi ${p.contactName.split(/\s+/)[0]}, it's Mia from MastiPop.` : "Hi, it's Mia from MastiPop.";
+    const hi = greeting(p.contactName, b?.testRun);
     const body = `${hi} The ${AREA_WORD[r.area]} job${b ? whenWords(b.brief as Brief, b.timeOfDay) : ""} didn't go ahead, so you're free that day. Thank you for saying yes. We'll ask you about the next one.`;
     const email = p.email ?? p.contactEmail;
-    if (email) await deps.send.email({ to: email, template: "quote_released", subject: `The ${AREA_WORD[r.area]} job didn't go ahead`, body });
+    if (email) await deps.send.email({ to: email, template: "quote_released", subject: `${b?.testRun ? "Test run: " : ""}The ${AREA_WORD[r.area]} job didn't go ahead`, body });
     await alertPro(deps, p, "quote_released", body);
   };
 }
@@ -361,12 +368,14 @@ export interface ProQuoteView {
   answered: CheckedItem[];
   /** The founder's note on this ask, if any. */
   note: string | null;
+  /** Part of a test run before launch (decisions 2026-12-22). */
+  testRun: boolean;
 }
 
 /** One request, only for the pro it was sent to. Never the family's budget, quotes, name or contact. */
 export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId: string, requestId: string): Promise<ProQuoteView | null> {
   const [q] = await deps.db
-    .select({ r: quoteRequests, brief: bookings.brief, timeOfDay: bookings.timeOfDay })
+    .select({ r: quoteRequests, brief: bookings.brief, timeOfDay: bookings.timeOfDay, testRun: bookings.testRun })
     .from(quoteRequests)
     .innerJoin(bookings, eq(bookings.id, quoteRequests.bookingId))
     .where(and(eq(quoteRequests.id, requestId), eq(quoteRequests.vendorId, vendorId)));
@@ -402,6 +411,7 @@ export async function proQuote(deps: Pick<QuoteDeps, "db" | "config">, vendorId:
     holdHours: deps.config.quotes.pro_hold_hours,
     answered: items.map(itemView),
     note: q.r.founderNote,
+    testRun: q.testRun,
   };
 }
 

@@ -45,7 +45,7 @@ export interface TransitionRequest {
   reason?: string;
   payload?: Record<string, unknown>;
   /** Facts the orchestrator worked out (job still open, before last call, comments given). Row facts are read here. */
-  context?: Omit<TransitionContext, "actor" | "venueStatus" | "photoCheckClear" | "p0Missing" | "prevetting">;
+  context?: Omit<TransitionContext, "actor" | "venueStatus" | "photoCheckClear" | "p0Missing" | "prevetting" | "testRun">;
   /** Other columns of the same row to write in the same transaction (e.g. terms_accepted_at with I agree). */
   set?: Record<string, unknown>;
   /** Founder override: skips the transition table. Needs a reason; both are logged. */
@@ -106,8 +106,8 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 /** Guard facts read from the database, so callers can't claim them. */
 async function rowFacts(tx: Tx, req: TransitionRequest): Promise<Partial<TransitionContext>> {
   if (req.entity === "booking") {
-    const [b] = await tx.select({ venueStatus: bookings.venueStatus }).from(bookings).where(eq(bookings.id, req.id));
-    return { venueStatus: b.venueStatus };
+    const [b] = await tx.select({ venueStatus: bookings.venueStatus, testRun: bookings.testRun }).from(bookings).where(eq(bookings.id, req.id));
+    return { venueStatus: b.venueStatus, testRun: b.testRun };
   }
   if (req.entity === "vendor_request") {
     const [r] = await tx

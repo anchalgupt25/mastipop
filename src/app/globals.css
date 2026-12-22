@@ -50,3 +50,24 @@ body {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Test runs before launch (decisions 2026-12-22): a calm label on every test page, family and pro. */
+.test-run-banner {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--marigold-soft);
+  color: var(--marigold-ink);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.ops-test-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--marigold-soft);
+  color: var(--marigold-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

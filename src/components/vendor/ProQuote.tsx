@@ -61,6 +61,11 @@ export function ProQuote() {
 
   const header = (
     <>
+      {v.testRun && (
+        <aside className="test-run-banner" aria-label="Test run">
+          Test run. This job is part of our testing as we get ready to launch in January.
+        </aside>
+      )}
       <h1 className="quote-title">
         New {what} job{top ? ` for ${money(top.cents)}` : ""}
         {when ? ` on ${when}` : ""}

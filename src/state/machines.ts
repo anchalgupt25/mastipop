@@ -14,6 +14,8 @@ export interface TransitionContext {
   p0Missing?: string[];
   /** The latest pre-vetting result (read from prevetting_reports). */
   prevetting?: "pass" | "review" | "not_yet";
+  /** The booking is a test run (read from bookings.test_run). */
+  testRun?: boolean;
 }
 
 type Guard = (ctx: TransitionContext) => string | null; // returns a reason when blocked
@@ -95,6 +97,13 @@ export const machines = {
       { from: "BOOKED", to: "CANCELLED", actors: HOST_TAP },
       { from: "DETAILS_LOCKED", to: "CANCELLED", actors: HOST_TAP },
       { from: "PARTY_DAY", to: "CANCELLED", actors: HOST_TAP },
+      // Test runs (decisions 2026-12-22): the founder can cancel one at any stage before booking too.
+      ...["INTAKE", "PACKAGE_REVIEW", "PACKAGE_SHOWN", "HELD", "APPROVED", "SOURCING", "NEEDS_ATTENTION", "CONFIRMED", "EXPIRED"].map((from) => ({
+        from,
+        to: "CANCELLED",
+        actors: FOUNDER,
+        guard: (c: TransitionContext) => (c.testRun ? null : "not_a_test_run"),
+      })),
     ],
   ),
 

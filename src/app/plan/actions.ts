@@ -19,7 +19,8 @@ import { eq } from "drizzle-orm";
 import { serverDb } from "@/server/db";
 import { activityCardsFor, chatHistory, chatTurn, findVenuesFor, flagForOps, type ActivityCard, openingLine, recentVenues, recordMessage, type ChatMessage } from "@/server/intake-chat";
 import { serverSenders } from "@/server/senders";
-import { SITE_URL, hostPlanningOpen } from "@/site";
+import { SITE_URL } from "@/site";
+import { isTester, planningAllowed } from "@/server/tester";
 import { systemClock } from "@/time";
 
 const INTAKE_COOKIE = "mp_intake";
@@ -95,8 +96,8 @@ async function view(state: IntakeState, extra: Partial<PlanView> = {}): Promise<
 }
 
 /** Server actions can be called directly, so each one checks the switch too, not just the page. */
-function closedGuard() {
-  if (!hostPlanningOpen()) throw new Error("Planning isn't open yet.");
+async function closedGuard() {
+  if (!(await planningAllowed())) throw new Error("Planning isn't open yet.");
 }
 
 function device(ua: string | null): "phone" | "desktop" {
@@ -105,7 +106,7 @@ function device(ua: string | null): "phone" | "desktop" {
 
 /** Open (or resume) the intake. `params` carries ?src= and utm tags from the address. */
 export async function loadPlan(params: Record<string, string>): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const d = deps();
   const jar = await cookies();
   const hostId = await hostFromSession(d, jar.get(HOST_COOKIE)?.value);
@@ -114,7 +115,7 @@ export async function loadPlan(params: Record<string, string>): Promise<PlanView
   const source = utm.src ? (/^(ig|fb|wa|insta|social)/i.test(utm.src) ? "social" : "qr") : utm.utm_source ? "social" : hostId ? "waitlist_invite" : "direct";
   // ?new=1 starts a fresh plan (a second party, or a clean test run); otherwise resume this browser's plan.
   const fresh = params.new === "1";
-  const s = await startIntake(d, { sessionId: fresh ? undefined : ((await sessionId()) ?? undefined), source, utm, device: device((await headers()).get("user-agent")), hostId: hostId ?? undefined });
+  const s = await startIntake(d, { sessionId: fresh ? undefined : ((await sessionId()) ?? undefined), source, utm, device: device((await headers()).get("user-agent")), hostId: hostId ?? undefined, testRun: await isTester() });
   jar.set(INTAKE_COOKIE, s.sessionId, cookieOpts(config.privacy.anonymous_intake_retention_days));
   let state = await getIntake(d, s.sessionId);
   if (hostId && !state.hostId) {
@@ -132,7 +133,7 @@ async function current(): Promise<IntakeState> {
 }
 
 export async function sendMessage(text: string): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const clean = String(text ?? "").trim().slice(0, 1000);
   const state = await current();
   if (!clean) return view(state);
@@ -155,7 +156,7 @@ export interface AnswerInput {
 
 /** A widget choice: saved by code, then Mia acknowledges it and asks the next question. */
 export async function submitAnswers(answers: AnswerInput[], label: string): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const d = deps();
   const state = await current();
   for (const a of answers.slice(0, 8)) {
@@ -243,7 +244,7 @@ async function afterSave(label: string): Promise<PlanView> {
 }
 
 export async function pickVenue(venue: FoundVenue, booked: boolean): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const d = deps();
   const state = await current();
   const pick = { name: String(venue.name).slice(0, 200), source_url: String(venue.source_url) };
@@ -258,7 +259,7 @@ export async function pickVenue(venue: FoundVenue, booked: boolean): Promise<Pla
 }
 
 export async function clearField(field: string): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const state = await current();
   if (!(FIELDS as string[]).includes(field) || state.intakeCompleted) return view(state);
   await clearAnswer(deps(), state.sessionId, field as Field);
@@ -268,7 +269,7 @@ export async function clearField(field: string): Promise<PlanView> {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function earlySave(email: string | null): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const d = deps();
   const state = await current();
   if (email === null) {
@@ -295,7 +296,7 @@ export async function earlySave(email: string | null): Promise<PlanView> {
 // ---------- the email gate before the package ----------
 
 export async function startGate(): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const state = await current();
   if (state.hasEmail) return finishGate(state);
   await logFunnel(serverDb(), { sessionId: state.sessionId, bookingId: state.bookingId, event: "package_gate_shown", step: "13", props: {}, source: "server" });
@@ -304,7 +305,7 @@ export async function startGate(): Promise<PlanView> {
 }
 
 export async function sendGateCode(email: string): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const state = await current();
   const clean = String(email ?? "").trim().toLowerCase();
   if (!EMAIL.test(clean)) return view(state, { gate: "email", error: "Please check your email. It should look like name@example.com." });
@@ -322,7 +323,7 @@ export async function sendGateCode(email: string): Promise<PlanView> {
 }
 
 export async function verifyGateCode(email: string, code: string): Promise<PlanView> {
-  closedGuard();
+  await closedGuard();
   const d = deps();
   const state = await current();
   const r = await verifyEmailCode({ ...d, send: serverSenders(serverDb()) }, { email: String(email), code: String(code).slice(0, 10) });
@@ -352,7 +353,7 @@ async function finishGate(state: IntakeState): Promise<PlanView> {
 
 /** Step 6e: one picture per call (the phone shrinks it first). Only while the chat is open. */
 export async function addInspirationPhoto(area: string, form: FormData): Promise<{ ok: true; photos: { id: string }[] } | { ok: false; reason: string }> {
-  closedGuard();
+  await closedGuard();
   if (area !== "decor" && area !== "cake") return { ok: false, reason: "Unknown area." };
   const state = await current();
   if (state.intakeCompleted) return { ok: false, reason: "Your details are already with Mia. Reply to her email to send more pictures." };
@@ -365,7 +366,7 @@ export async function addInspirationPhoto(area: string, form: FormData): Promise
 }
 
 export async function removeInspirationPhoto(area: string, id: string): Promise<{ id: string }[]> {
-  closedGuard();
+  await closedGuard();
   if ((area !== "decor" && area !== "cake") || !/^[0-9a-f-]{36}$/.test(String(id))) return [];
   const state = await current();
   if (!state.intakeCompleted) await removeInspiration(serverDb(), state.bookingId, id);
