@@ -45,9 +45,11 @@ async function renterAtDetails() {
 async function signIn(page: Page, phone: string) {
   const since = new Date(Date.now() - 1000);
   await page.goto("/pro/signin");
-  await page.getByLabel("Phone number or email").fill(phone.slice(2));
+  // Sign-in is by email while texts are off (auth.vendor_signin_by_text).
+  const [{ email }] = await sql`select email from vendors where phone = ${phone}`;
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(phone, since));
+  await page.getByLabel("6-digit code").fill(await latestCode(email, since));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/pro$/);
 }

@@ -2,7 +2,7 @@
 // 60-day device sessions and a fresh code after 30+ days without use. Numbers come from config.auth.
 import { afterAll, describe, expect, it } from "vitest";
 import { and, desc, eq } from "drizzle-orm";
-import { MemoryOutbox, createSenders } from "@/adapters";
+import { EmailProviderError, MemoryOutbox, createSenders } from "@/adapters";
 import { config } from "@/config";
 import { opsFlags, vendorCodes } from "@/db/schema";
 import { FakeClock } from "@/time";
@@ -53,28 +53,62 @@ describe("phone codes", () => {
     expect(await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.2`, purpose: "signin" })).toMatchObject({ status: "sent" });
   });
 
-  it(`codes expire after ${config.auth.otp_ttl_minutes} minutes; resending invalidates the old code`, async () => {
+  it(`codes expire after ${config.auth.otp_ttl_minutes} minutes`, async () => {
     const { outbox, deps, clock } = setup();
     const to = phone();
     await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.3`, purpose: "signin" });
-    const first = lastCode(outbox);
-    await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.3`, purpose: "signin" });
-    const second = lastCode(outbox);
-    if (first !== second) expect(await verifyVendorCode(deps, { channel: "sms", to, code: first })).toEqual({ status: "invalid" });
+    const code = lastCode(outbox);
     clock.advanceMinutes(config.auth.otp_ttl_minutes + 1);
-    expect(await verifyVendorCode(deps, { channel: "sms", to, code: second })).toEqual({ status: "expired" });
+    expect(await verifyVendorCode(deps, { channel: "sms", to, code })).toEqual({ status: "expired" });
   });
 
-  it(`at most ${config.auth.otp_max_sends_per_hour} sends per number per hour, and per IP`, async () => {
+  it("after Resend the earlier code still works (emails arrive late), and using one ends the others", async () => {
+    const { outbox, deps, clock } = setup();
+    const to = `late-${n++}-${Date.now()}@example.com`;
+    await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.4`, purpose: "signin" });
+    const first = lastCode(outbox);
+    clock.advanceMinutes(2);
+    await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.4`, purpose: "signin" });
+    const second = lastCode(outbox);
+    expect(await verifyVendorCode(deps, { channel: "email", to, code: first })).toMatchObject({ status: "verified" });
+    if (second !== first) expect(await verifyVendorCode(deps, { channel: "email", to, code: second })).toEqual({ status: "invalid" });
+  });
+
+  it(`wrong tries count across every live code, so Resend never gives more guesses (${config.auth.otp_max_attempts} in all)`, async () => {
+    const { outbox, deps } = setup();
+    const to = `tries-${n++}-${Date.now()}@example.com`;
+    const codes: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.5`, purpose: "signin" });
+      codes.push(lastCode(outbox));
+    }
+    const bad = ["000000", "111111", "222222", "333333"].find((c) => !codes.includes(c))!;
+    for (let i = 1; i < config.auth.otp_max_attempts; i++) expect(await verifyVendorCode(deps, { channel: "email", to, code: bad })).toEqual({ status: "invalid" });
+    expect(await verifyVendorCode(deps, { channel: "email", to, code: bad })).toEqual({ status: "locked", minutes: config.auth.otp_lockout_minutes });
+    for (const c of codes) expect(await verifyVendorCode(deps, { channel: "email", to, code: c })).toMatchObject({ status: "locked" });
+  });
+
+  it(`at most ${config.auth.otp_max_sends_per_hour} sends per number per hour, and says how long to wait`, async () => {
     const { deps, clock } = setup();
     const to = phone();
-    for (let i = 0; i < config.auth.otp_max_sends_per_hour; i++) expect((await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.${10 + i}`, purpose: "signin" })).status).toBe("sent");
-    expect(await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.40`, purpose: "signin" })).toEqual({ status: "rate_limited" });
-    const ip = `${NET}.41`;
-    for (let i = 0; i < config.auth.otp_max_sends_per_hour; i++) await sendVendorCode(deps, { channel: "sms", to: phone(), ip, purpose: "signin" });
-    expect(await sendVendorCode(deps, { channel: "sms", to: phone(), ip, purpose: "signin" })).toEqual({ status: "rate_limited" });
-    clock.advanceMinutes(61);
+    for (let i = 0; i < config.auth.otp_max_sends_per_hour; i++) {
+      expect((await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.${10 + i}`, purpose: "signin" })).status).toBe("sent");
+      clock.advanceMinutes(5);
+    }
+    // The first send was 25 minutes ago, so it drops out of the hour in 35 minutes.
+    expect(await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.40`, purpose: "signin" })).toEqual({ status: "rate_limited", minutes: 35 });
+    clock.advanceMinutes(35);
     expect((await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.42`, purpose: "signin" })).status).toBe("sent");
+  });
+
+  it(`per network address the limit is much looser (${config.auth.otp_max_sends_per_hour_per_ip} an hour), so pros on one mobile network don't block each other`, async () => {
+    expect(config.auth.otp_max_sends_per_hour_per_ip).toBeGreaterThanOrEqual(config.auth.otp_max_sends_per_hour * 4);
+    const { deps } = setup();
+    const ip = `${NET}.41`;
+    for (let i = 0; i < config.auth.otp_max_sends_per_hour_per_ip; i++) {
+      expect((await sendVendorCode(deps, { channel: "sms", to: phone(), ip, purpose: "signin" })).status).toBe("sent");
+    }
+    expect(await sendVendorCode(deps, { channel: "sms", to: phone(), ip, purpose: "signin" })).toEqual({ status: "rate_limited", minutes: 60 });
   });
 
   it("no account enumeration: an unknown and a known number get the same answer", async () => {
@@ -131,7 +165,7 @@ describe("live SMS goes through Twilio Verify, which holds the code", () => {
     const sms = twilioVerifier({ accountSid: "AC_test", keySid: "SK_test", keySecret: "secret", serviceSid: "VA_test", fetch: fakeFetch });
     const to = phone();
     const vendorId = await createVendor({ db, clock: deps.clock, config });
-    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to, ip: `${NET}.61`, purpose: "verify", vendorId })).toEqual({ status: "send_failed", providerCode: 21608 });
+    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to, ip: `${NET}.61`, purpose: "verify", vendorId })).toEqual({ status: "send_failed", channel: "sms", providerCode: 21608 });
     const [flag] = await db.select().from(opsFlags).where(and(eq(opsFlags.kind, "sms_send_failed"), eq(opsFlags.entityId, vendorId))).orderBy(desc(opsFlags.createdAt));
     expect(flag.note).toContain("21608");
     expect(flag.note).toMatch(/trial/i);
@@ -143,7 +177,49 @@ describe("live SMS goes through Twilio Verify, which holds the code", () => {
     const { deps } = setup();
     const fakeFetch = (async () => new Response("bad gateway", { status: 502 })) as unknown as typeof fetch;
     const sms = twilioVerifier({ accountSid: "AC_test", keySid: "SK_test", keySecret: "secret", serviceSid: "VA_test", fetch: fakeFetch });
-    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to: phone(), ip: `${NET}.62`, purpose: "signin" })).toEqual({ status: "send_failed", providerCode: null });
+    expect(await sendVendorCode({ ...deps, sms }, { channel: "sms", to: phone(), ip: `${NET}.62`, purpose: "signin" })).toEqual({ status: "send_failed", channel: "sms", providerCode: null });
+  });
+});
+
+describe("when the email doesn't go out", () => {
+  const failingEmail = (status: number | null) => {
+    const { deps, ...rest } = setup();
+    const email = async () => {
+      throw status ? new EmailProviderError(status) : new TypeError("fetch failed");
+    };
+    return { ...rest, deps, failing: { ...deps, send: { ...deps.send, email } } };
+  };
+  const email = () => `pro-${String(Date.now()).slice(-6)}-${n++}@example.com`;
+
+  it("the pro gets a calm answer and the founder an email_send_failed flag with Resend's status, never the address or code", async () => {
+    const { failing } = failingEmail(503);
+    const to = email();
+    const vendorId = await createVendor({ db, clock: failing.clock, config });
+    expect(await sendVendorCode(failing, { channel: "email", to, ip: `${NET}.70`, purpose: "verify", vendorId })).toEqual({ status: "send_failed", channel: "email", providerCode: 503 });
+    const [flag] = await db.select().from(opsFlags).where(and(eq(opsFlags.kind, "email_send_failed"), eq(opsFlags.entityId, vendorId)));
+    expect(flag.note).toBe("Resend 503");
+    const [row] = await db.select().from(vendorCodes).where(eq(vendorCodes.destination, to));
+    expect(row.invalidatedAt).not.toBeNull();
+  });
+
+  it("a Resend outage is a failed send, not a crash", async () => {
+    const { failing } = failingEmail(null);
+    expect(await sendVendorCode(failing, { channel: "email", to: email(), ip: `${NET}.71`, purpose: "signin" })).toEqual({ status: "send_failed", channel: "email", providerCode: null });
+  });
+
+  it("failed sends don't count toward the hourly limit, and the earlier code still works", async () => {
+    const { deps, failing, outbox } = failingEmail(500);
+    const to = email();
+    expect((await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.72`, purpose: "signin" })).status).toBe("sent");
+    const first = lastCode(outbox);
+    for (let i = 0; i < config.auth.otp_max_sends_per_hour + 2; i++) {
+      expect((await sendVendorCode(failing, { channel: "email", to, ip: `${NET}.73`, purpose: "signin" })).status).toBe("send_failed");
+    }
+    expect(await verifyVendorCode(deps, { channel: "email", to, code: first })).toMatchObject({ status: "verified" });
+    for (let i = 1; i < config.auth.otp_max_sends_per_hour; i++) {
+      expect((await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.74`, purpose: "signin" })).status).toBe("sent");
+    }
+    expect((await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.74`, purpose: "signin" })).status).toBe("rate_limited");
   });
 });
 

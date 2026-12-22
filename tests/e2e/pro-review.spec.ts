@@ -74,9 +74,11 @@ test("the founder asks a new pro for more, the pro answers in the app, and the f
   await pro.goto(link.pathname);
   await expect(pro).toHaveURL(/\/pro\/signin$/);
   const since = new Date(Date.now() - 1000);
-  await pro.getByLabel("Phone number or email").fill(phone.slice(2));
+  // Sign-in is by email while texts are off (auth.vendor_signin_by_text).
+  const [{ email }] = await sql`select email from vendors where phone = ${phone}`;
+  await pro.getByLabel("Email").fill(email);
   await pro.getByRole("button", { name: "Send me a code" }).click();
-  await pro.getByLabel("6-digit code").fill(await latestCode(phone, since));
+  await pro.getByLabel("6-digit code").fill(await latestCode(email, since));
   await pro.getByRole("button", { name: "Sign in" }).click();
   await expect(pro.getByRole("heading", { name: "A question from the MastiPop team" })).toBeVisible();
   await expect(pro.getByText("Could you add 2 or 3 more photos of parties you did yourself? A full setup works best.")).toBeVisible();

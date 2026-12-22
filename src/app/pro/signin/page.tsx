@@ -31,7 +31,7 @@ export default function VendorSignInPage({ searchParams }: { searchParams: Promi
       </Suspense>
       <main className="signin">
         <h1>Welcome back</h1>
-        <VendorSignIn codeTtlMinutes={config.auth.otp_ttl_minutes} />
+        <VendorSignIn codeTtlMinutes={config.auth.otp_ttl_minutes} resendCooldownSeconds={config.auth.otp_resend_cooldown_seconds} byText={config.auth.vendor_signin_by_text} />
       </main>
     </div>
   );

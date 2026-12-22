@@ -1,6 +1,7 @@
 "use client";
 // The vendor onboarding chat (flow 05): Mia's messages, one small form for the current step, and a text
 // box that's always open. Forms save through code; typed messages go to Mia. Commitments are buttons.
+import { SpamHint } from "@/components/vendor/VendorSignIn";
 import { shrinkPhoto } from "@/components/media/shrinkPhoto";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -1079,6 +1080,7 @@ function CodeForm({ view, busy, run, channel, codeTtlMinutes }: WidgetProps & { 
       <p className="hint">
         {sent.channel === "sms" ? "I texted" : "I emailed"} a 6-digit code to {sent.shownAs}. It works for {codeTtlMinutes} minutes.
       </p>
+      {sent.channel === "email" && <SpamHint />}
       {view.devCode && <p className="fine">Test build only, nothing was sent. Your code is {view.devCode}.</p>}
       <label htmlFor="code">6-digit code</label>
       <input id="code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} />

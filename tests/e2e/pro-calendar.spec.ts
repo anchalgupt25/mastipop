@@ -23,9 +23,11 @@ async function latestCode(to: string, since: Date) {
 async function proSignIn(page: Page, phone: string) {
   const since = new Date(Date.now() - 1000);
   await page.goto("/pro/signin");
-  await page.getByLabel("Phone number or email").fill(phone.slice(2));
+  // Sign-in is by email while texts are off (auth.vendor_signin_by_text).
+  const [{ email }] = await sql`select email from vendors where phone = ${phone}`;
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(phone, since));
+  await page.getByLabel("6-digit code").fill(await latestCode(email, since));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/pro$/);
 }
@@ -49,8 +51,8 @@ test("a pro sees their jobs, marks an afternoon busy, and gets a private feed of
   const tail = String(Date.now()).slice(-7);
   const phone = `+1554${tail}`;
   const [v] = await sql`
-    insert into vendors (contact_name, display_name, city, categories, phone, phone_verified_at, contact_channel, onboarding_state, submitted_at)
-    values (${`Calendar Pro ${tail}`}, 'Asha', 'Fremont', ${["activities"]}, ${phone}, now(), 'sms', 'ACTIVE', now())
+    insert into vendors (contact_name, display_name, city, categories, phone, phone_verified_at, email, email_verified_at, contact_channel, onboarding_state, submitted_at)
+    values (${`Calendar Pro ${tail}`}, 'Asha', 'Fremont', ${["activities"]}, ${phone}, now(), ${`cal-pro-${tail}@example.com`}, now(), 'sms', 'ACTIVE', now())
     returning id`;
   const partyDay = laDate(12);
   const [h] = await sql`insert into hosts (email) values (${`cal-host-${tail}@example.com`}) returning id`;
