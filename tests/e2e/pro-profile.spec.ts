@@ -34,9 +34,11 @@ async function opsSignIn(page: Page) {
 async function proSignIn(page: Page, phone: string) {
   const since = new Date(Date.now() - 1000);
   await page.goto("/pro/signin");
-  await page.getByLabel("Phone number or email").fill(phone.slice(2));
+  // Sign-in is by email while texts are off (auth.vendor_signin_by_text).
+  const [{ email }] = await sql`select email from vendors where phone = ${phone}`;
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(phone, since));
+  await page.getByLabel("6-digit code").fill(await latestCode(email, since));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/pro$/);
 }
@@ -46,9 +48,9 @@ test("an approved pro's changes wait for the founder; Approve puts one live, Not
   const phone = `+1556${tail}`;
   const name = `Profile Pro ${tail}`;
   const [v] = await sql`
-    insert into vendors (contact_name, display_name, business_name, bio, city, categories, phone, phone_verified_at, contact_channel, job_alerts_ok_at,
+    insert into vendors (contact_name, display_name, business_name, bio, city, categories, phone, phone_verified_at, email, email_verified_at, contact_channel, job_alerts_ok_at,
                          onboarding_state, submitted_at, legal_name, service_area, weekends, travel_fee_rule, onboarding_flags)
-    values (${name}, 'Asha', 'Slime Lab', 'Slime parties for little scientists.', 'Fremont', ${["activities"]}, ${phone}, now(), 'sms', now(),
+    values (${name}, 'Asha', 'Slime Lab', 'Slime parties for little scientists.', 'Fremont', ${["activities"]}, ${phone}, now(), ${`profile-pro-${tail}@example.com`}, now(), 'sms', now(),
             'APPROVED', now(), ${name}, ${sql.json({ cities: ["Fremont"] })}, ${sql.json({ sat: true, sun: true })}, ${sql.json({ fee_outside_cents: 0 })},
             ${sql.json({ categories_ok: true, "specialties_ok:activities": true, prices_done: true })})
     returning id`;
@@ -125,8 +127,8 @@ test("a pro still signing up saves changes straight away, and cancels nothing", 
   const tail = String(Date.now()).slice(-7);
   const phone = `+1556${tail}`;
   await sql`
-    insert into vendors (contact_name, display_name, city, categories, phone, phone_verified_at, onboarding_state)
-    values (${`Draft Pro ${tail}`}, 'Meera', 'Fremont', ${["decor"]}, ${phone}, now(), 'PROFILE_DRAFT')`;
+    insert into vendors (contact_name, display_name, city, categories, phone, phone_verified_at, email, email_verified_at, onboarding_state)
+    values (${`Draft Pro ${tail}`}, 'Meera', 'Fremont', ${["decor"]}, ${phone}, now(), ${`draft-pro-${tail}@example.com`}, now(), 'PROFILE_DRAFT')`;
   await proSignIn(page, phone);
   await page.goto("/pro/profile");
   await expect(page.getByText("Changes save right away.")).toBeVisible();

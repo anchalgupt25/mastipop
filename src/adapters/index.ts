@@ -114,6 +114,14 @@ export function createSenders(opts: { mode: SendMode; outbox: Outbox; testDataRu
   };
 }
 
+/** Resend refused an email. Carries only the HTTP status: Resend's body can echo the address. */
+export class EmailProviderError extends Error {
+  constructor(readonly status: number) {
+    super(`Resend rejected the email (${status})`);
+    this.name = "EmailProviderError";
+  }
+}
+
 /** Sends email through Resend's HTTP API. Used only when SEND_MODE=live in production. */
 export function resendTransport(opts: { apiKey: string; from: string; replyTo?: string; fetch?: typeof fetch }): LiveEmail {
   const doFetch = opts.fetch ?? fetch;
@@ -123,7 +131,7 @@ export function resendTransport(opts: { apiKey: string; from: string; replyTo?: 
       headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: opts.from, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), to: [m.to], subject: m.subject, text: m.body, ...(m.html ? { html: m.html } : {}), tags: [{ name: "template", value: m.template }] }),
     });
-    if (!res.ok) throw new Error(`Resend rejected the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw new EmailProviderError(res.status);
   };
 }
 
