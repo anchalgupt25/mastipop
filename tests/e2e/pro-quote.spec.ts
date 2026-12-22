@@ -2,7 +2,7 @@
 // sees "New decor job for $X" from their own list, the family's picture and party (never the budget or
 // the family's name), says they're available, describes small changes, then confirms by tap.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

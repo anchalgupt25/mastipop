@@ -1,7 +1,7 @@
 // Golden path 1 (docs/test-plan-and-evals.md §2): a parent joins the waitlist (/waitlist) from a QR link,
 // and a duplicate email shows the same thank-you. Plus flow 01's page rules. Links between pages: site-links.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });

@@ -1,7 +1,8 @@
 // Host intake end to end (flow 02 + flow 06 email gate), with the scripted Mia (MIA_PROVIDER=scripted):
 // venue not booked → venues found → tentative pick → … → summary → email code → package.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 // A real 1×1 PNG, for the family's picture upload.
@@ -9,11 +10,6 @@ const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADU
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
-// Every run signs in from this computer, so clear its code history first: the hourly send limit
-// per IP (config.auth.otp_max_sends_per_hour) would otherwise block repeat runs.
-test.beforeAll(async () => {
-  await sql`delete from email_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-});
 
 const widget = (page: Page) => page.getByRole("region", { name: "Your answer" });
 const inDays = (n: number) => {

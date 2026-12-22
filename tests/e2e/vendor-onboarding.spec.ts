@@ -1,17 +1,12 @@
 // Vendor onboarding end to end (flow 05, golden path 2 up to Submit; the founder's /ops approval is
 // slice 3), with the scripted Mia (MIA_PROVIDER=scripted) and codes read from the log, never sent.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, ownAddress, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
-// The hourly send limit per IP would otherwise block repeat runs from this computer.
-test.beforeAll(async () => {
-  await sql`delete from vendor_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-});
-/** Tests that send several codes get their own pretend address, so they don't share the hourly limit. */
-const ownAddress = () => ({ "x-forwarded-for": `10.77.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
 
 const widget = (page: Page) => page.getByRole("region", { name: "Your answer" });
 const uniquePhone = () => `555${String(Date.now()).slice(-7)}`;
