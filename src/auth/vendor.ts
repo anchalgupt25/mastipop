@@ -1,7 +1,7 @@
 // Vendor sign-in (flow 06 § Vendors, business-rules §7): a 6-digit code by SMS, email as the backup.
 // Lockout, send limits per number/email (accepted sends only) and a looser one per IP, no account enumeration, 60-day device sessions,
 // and a fresh code after 30+ days without use. Every number comes from config.auth.
-import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { EmailProviderError, type Senders } from "@/adapters";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
@@ -78,7 +78,7 @@ function minutesUntilFree(times: Date[], max: number, now: Date): number {
  *
  * Limits (business-rules §7): otp_max_sends_per_hour per number or email, counting only sends the
  * provider accepted, and the much looser otp_max_sends_per_hour_per_ip per network address, counting
- * every try. The previous code stays valid until a new one has actually gone out.
+ * every try. Earlier codes keep working until they expire.
  */
 export async function sendVendorCode(
   deps: VendorAuthDeps,
@@ -154,11 +154,7 @@ export async function sendVendorCode(
     }
   }
 
-  // It went out: only now does it replace the earlier code.
-  await deps.db
-    .update(vendorCodes)
-    .set({ invalidatedAt: now })
-    .where(and(eq(vendorCodes.destination, destination), ne(vendorCodes.id, row.id), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
+  // Earlier codes still work until they expire (verifyVendorCode): emails can arrive out of order.
   return { status: "sent", destination, ...(code ? { logCode: code } : {}) };
 }
 
@@ -178,41 +174,60 @@ export async function verifyVendorCode(deps: VendorAuthDeps, input: { channel: C
   const lock = await lockedUntil(deps.db, destination, now);
   if (lock) return { status: "locked", minutes: Math.ceil((lock.getTime() - now.getTime()) / 60_000) };
 
-  const [row] = await deps.db
+  // Every code sent in the last otp_ttl_minutes that hasn't been used works, not only the newest: emails
+  // arrive late, so a pro who tapped Resend often types the code from the first email. Wrong tries count
+  // across all of them, so more live codes never means more guesses.
+  const live = await deps.db
     .select()
     .from(vendorCodes)
-    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)))
-    .orderBy(desc(vendorCodes.createdAt))
-    .limit(1);
-  if (!row) return { status: "invalid" };
-  if (row.expiresAt <= now) return { status: "expired" };
+    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt), gt(vendorCodes.createdAt, new Date(now.getTime() - minutes(a.otp_ttl_minutes)))))
+    .orderBy(desc(vendorCodes.createdAt));
+  const fresh = live.filter((r) => r.expiresAt > now);
+  if (!fresh.length) {
+    const [last] = await deps.db
+      .select({ id: vendorCodes.id })
+      .from(vendorCodes)
+      .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)))
+      .limit(1);
+    return last ? { status: "expired" } : { status: "invalid" };
+  }
+  const newest = fresh[0];
+  const tries = fresh.reduce((n, r) => n + r.attempts, 0);
 
   const code = String(input.code ?? "").trim();
-  let ok = /^\d+$/.test(code);
-  if (ok) {
-    if (row.codeHash) ok = sameHash(row.codeHash, hmac(`vendor:${destination}:${code}`));
-    else ok = !!(await (deps.sms ?? logSmsVerifier(deps.send)).check?.(destination, code));
+  let match: (typeof fresh)[number] | undefined;
+  if (/^\d+$/.test(code)) {
+    match = fresh.find((r) => r.codeHash && sameHash(r.codeHash, hmac(`vendor:${destination}:${code}`)));
+    // Twilio Verify holds its own code (only the newest request is live there).
+    if (!match && !newest.codeHash && (await (deps.sms ?? logSmsVerifier(deps.send)).check?.(destination, code))) match = newest;
   }
-  if (!ok) {
-    const attempts = row.attempts + 1;
-    if (attempts >= a.otp_max_attempts) {
+  if (!match) {
+    if (tries + 1 >= a.otp_max_attempts) {
       await deps.db
         .update(vendorCodes)
-        .set({ attempts, lockedUntil: new Date(now.getTime() + minutes(a.otp_lockout_minutes)), invalidatedAt: now })
-        .where(eq(vendorCodes.id, row.id));
+        .set({ attempts: newest.attempts + 1, lockedUntil: new Date(now.getTime() + minutes(a.otp_lockout_minutes)) })
+        .where(eq(vendorCodes.id, newest.id));
+      await deps.db
+        .update(vendorCodes)
+        .set({ invalidatedAt: now })
+        .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
       return { status: "locked", minutes: a.otp_lockout_minutes };
     }
-    await deps.db.update(vendorCodes).set({ attempts }).where(eq(vendorCodes.id, row.id));
+    await deps.db.update(vendorCodes).set({ attempts: newest.attempts + 1 }).where(eq(vendorCodes.id, newest.id));
     return { status: "invalid" };
   }
 
-  // Single use: only one request can consume it.
+  // Single use: only one request can consume it, and it ends every other code for this address.
   const claimed = await deps.db
     .update(vendorCodes)
     .set({ consumedAt: now })
-    .where(and(eq(vendorCodes.id, row.id), isNull(vendorCodes.consumedAt)))
+    .where(and(eq(vendorCodes.id, match.id), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)))
     .returning({ id: vendorCodes.id });
   if (!claimed.length) return { status: "invalid" };
+  await deps.db
+    .update(vendorCodes)
+    .set({ invalidatedAt: now })
+    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
 
   const [owner] = await deps.db
     .select({ id: vendors.id })

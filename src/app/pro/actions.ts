@@ -577,7 +577,8 @@ export async function submitAction(): Promise<VendorView> {
 // ---------- sign-in (flow 06) ----------
 
 export interface SignInView {
-  stage: "contact" | "code";
+  /** no_profile: the code proved the email, but no MastiPop profile has it. */
+  stage: "contact" | "code" | "no_profile";
   contact?: string;
   channel?: CodeChannel;
   shownAs?: string;
@@ -595,6 +596,8 @@ function channelFor(contact: string): CodeChannel {
 export async function startSignIn(contact: string): Promise<SignInView> {
   const raw = String(contact ?? "").trim().slice(0, 200);
   const channel = channelFor(raw);
+  // Texts are off until Twilio is set up: email only, checked here and not just on the page.
+  if (channel === "sms" && !config.auth.vendor_signin_by_text) return { stage: "contact", contact: raw, error: "Please use your email address. Signing in by text is paused for now." };
   const r = await sendVendorCode(authDeps(), { channel, to: raw, ip: await ip(), purpose: "signin" });
   if (r.status !== "sent") return { stage: "contact", contact: raw, error: sendErrorText(r, "signin"), ...(r.status === "rate_limited" ? { help: true } : {}) };
   return {
@@ -610,6 +613,7 @@ export async function finishSignIn(contact: string, code: string): Promise<SignI
   const channel = channelFor(String(contact));
   const destination = normaliseDestination(channel, String(contact)) ?? "";
   const shownAs = channel === "sms" ? maskPhone(destination) : destination;
+  if (channel === "sms" && !config.auth.vendor_signin_by_text) return { stage: "contact", error: "Please use your email address. Signing in by text is paused for now." };
   let r: Awaited<ReturnType<typeof verifyVendorCode>>;
   try {
     r = await verifyVendorCode(authDeps(), { channel, to: destination, code: String(code ?? "").slice(0, 10) });
@@ -629,12 +633,9 @@ export async function finishSignIn(contact: string, code: string): Promise<SignI
       vendorId = draft;
     }
   }
-  // No account yet: the code proved the number or email, so a new profile starts with it confirmed.
-  if (!vendorId) {
-    vendorId = await createVendor(deps());
-    await markVerified(deps(), vendorId, channel, destination);
-    await recordVendorMessage(db(), vendorId, "mia", (await getOnboarding(deps(), vendorId)).step.question);
-  }
+  // No profile has it. Say so rather than open a blank new profile, which looked like a lost one. The code
+  // proved the email is theirs, so telling them reveals nothing to anyone else.
+  if (!vendorId) return { stage: "no_profile", contact: destination, channel, shownAs };
   await startSession(vendorId);
   await logFunnel(db(), { sessionId: vendorId, event: "otp_verified", props: { channel }, source: "server" });
   return { stage: "code", done: true };

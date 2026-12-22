@@ -1,6 +1,6 @@
 "use client";
-// Flow 06 (vendors): one field, "Phone number or email", then a 6-digit code. The same message shows
-// whether or not the number has an account.
+// Flow 06 (vendors): one field, then a 6-digit code. Email only while texts are off
+// (auth.vendor_signin_by_text). The same message shows whether or not the email has an account.
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { finishSignIn, startSignIn, type SignInView } from "@/app/pro/actions";
@@ -19,7 +19,7 @@ function NeedHelp() {
   );
 }
 
-export function VendorSignIn({ codeTtlMinutes, resendCooldownSeconds }: { codeTtlMinutes: number; resendCooldownSeconds: number }) {
+export function VendorSignIn({ codeTtlMinutes, resendCooldownSeconds, byText }: { codeTtlMinutes: number; resendCooldownSeconds: number; byText: boolean }) {
   const [v, setV] = useState<SignInView>({ stage: "contact" });
   const [contact, setContact] = useState("");
   const [code, setCode] = useState("");
@@ -63,6 +63,31 @@ export function VendorSignIn({ codeTtlMinutes, resendCooldownSeconds }: { codeTt
     );
   }
 
+  if (v.stage === "no_profile") {
+    return (
+      <div className="plan-widget stack">
+        <p className="hint">
+          I couldn&rsquo;t find a MastiPop profile with {v.shownAs}. If you signed up with a different email, please try that one.
+        </p>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            setCode("");
+            setContact("");
+            setV({ stage: "contact" });
+          }}
+        >
+          Try another email
+        </button>
+        <p className="fine">
+          New to MastiPop? <a href="/pro">Start your profile</a>.
+        </p>
+        <NeedHelp />
+      </div>
+    );
+  }
+
   if (v.stage === "contact") {
     return (
       <form
@@ -72,8 +97,13 @@ export function VendorSignIn({ codeTtlMinutes, resendCooldownSeconds }: { codeTt
           send(contact);
         }}
       >
-        <label htmlFor="contact">Phone number or email</label>
-        <input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="username" placeholder="(408) 555-0142" />
+        <label htmlFor="contact">{byText ? "Phone number or email" : "Email"}</label>
+        {byText ? (
+          <input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="username" placeholder="(408) 555-0142" />
+        ) : (
+          <input id="contact" type="email" inputMode="email" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+        )}
+        {!byText && <p className="fine">Use the email you gave when you signed up.</p>}
         {v.error && (
           <p className="plan-error" role="alert">
             {v.error}
@@ -125,7 +155,7 @@ export function VendorSignIn({ codeTtlMinutes, resendCooldownSeconds }: { codeTt
             setV({ stage: "contact" });
           }}
         >
-          {v.channel === "sms" ? "Use email instead" : "Use my phone instead"}
+          {!byText ? "Use a different email" : v.channel === "sms" ? "Use email instead" : "Use my phone instead"}
         </button>
       </div>
     </form>

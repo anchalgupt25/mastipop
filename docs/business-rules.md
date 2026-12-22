@@ -207,6 +207,7 @@ Payouts are stated as a percent of the **pro's own price** (their quote), not of
 - Session lasts 60 days on that device. WhatsApp links use a single-use deep-link token that expires in 24 h and opens only that job.
 - Re-verify (a fresh code) before changing phone, email or payout details, and when signing in on a new device after 30+ days.
 - Codes: 6 digits, expire in 10 minutes, 5 tries, then a 15-minute lock.
+- Sign-in is by email only while texts are off (`vendor_signin_by_text`). Any unused code from the last 10 minutes works; the 5 tries count across them.
 - Sends: at most 5 an hour per number or email, counting only sends the provider accepted; at most 30 an hour per network address (`otp_max_sends_per_hour_per_ip`). Resend works again after 30 seconds.
 
 **Vendor P0: required before the first job offer**

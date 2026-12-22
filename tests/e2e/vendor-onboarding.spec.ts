@@ -431,7 +431,7 @@ test("a decorator completes the profile by chat alone and submits for review", a
   const again = await (await page.context().browser()!.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await again.goto("/pro/signin");
   const before = await latestCode(email);
-  await again.getByLabel("Phone number or email").fill(email);
+  await again.getByLabel("Email").fill(email);
   await again.getByRole("button", { name: "Send me a code" }).click();
   await again.getByLabel("6-digit code").fill(await newCode(email, before));
   await again.getByRole("button", { name: "Sign in" }).click();
@@ -444,12 +444,43 @@ test("a decorator completes the profile by chat alone and submits for review", a
   expect(pk.map((r) => r.base_cents)).toEqual([32000, 38000]);
 });
 
-test("a returning vendor signs in with a code; unknown numbers see the same screen", async ({ page }) => {
+test("sign-in is by email while texts are off; an unknown email gets the same screen, then no blank profile", async ({ browser }) => {
+  const page = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await page.goto("/pro/signin");
-  await page.getByLabel("Phone number or email").fill(uniquePhone());
+  // An email box: a phone number can't be sent (the phone's own check), and the server refuses it too.
+  await expect(page.getByLabel("Email")).toHaveAttribute("type", "email");
+  await page.getByLabel("Email").fill(uniquePhone());
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await expect(page.getByText(/I texted a 6-digit code to/)).toBeVisible();
+  await expect(page.getByText(/I texted|I emailed/)).toHaveCount(0);
+
+  const email = `nobody${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByText(/I emailed a 6-digit code to/)).toBeVisible();
   await noSeriousA11y(page);
+  await page.getByLabel("6-digit code").fill(await newCode(email, null));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`I couldn’t find a MastiPop profile with ${email}.`, { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try another email" })).toBeVisible();
+  expect(await sql`select id from vendors where lower(email) = ${email}`).toHaveLength(0);
+});
+
+test("a code from an earlier email still works after Resend (emails arrive late)", async ({ page }) => {
+  test.setTimeout(90_000); // it waits out the Resend cooldown
+  const email = `late${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
+  const [v] = await sql`insert into vendors (contact_name, email, email_verified_at, onboarding_state, submitted_at) values ('Late Email Pro', ${email}, now(), 'IN_REVIEW', now()) returning id`;
+  await page.goto("/pro/signin");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  const first = await newCode(email, null);
+  // They tap Resend before the first email arrives, then type the code from the first one.
+  await expect(page.getByRole("button", { name: "Resend", exact: true })).toBeEnabled({ timeout: 35_000 });
+  await page.getByRole("button", { name: "Resend", exact: true }).click();
+  await newCode(email, first);
+  await page.getByLabel("6-digit code").fill(first);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/pro$/);
+  await sql`update vendors set removed_at = now() where id = ${v.id}`;
 });
 
 test("an emailed sign-in code: check spam or Promotions, Resend waits a moment, and too many codes says how long", async ({ browser }) => {
@@ -457,7 +488,7 @@ test("an emailed sign-in code: check spam or Promotions, Resend waits a moment, 
   const page = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   const email = `signin${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
   await page.goto("/pro/signin");
-  await page.getByLabel("Phone number or email").fill(email);
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByText(/I emailed a 6-digit code to/)).toBeVisible();
   await expect(page.getByText("Check your spam or Promotions folder for “Your MastiPop code”.")).toBeVisible();
@@ -542,7 +573,7 @@ test("a pro who leaves part-way and signs in again lands on the question they le
   const later = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await later.goto("/pro/signin");
   const before = await latestCode(email);
-  await later.getByLabel("Phone number or email").fill(email);
+  await later.getByLabel("Email").fill(email);
   await later.getByRole("button", { name: "Send me a code" }).click();
   await later.getByLabel("6-digit code").fill(await newCode(email, before));
   await later.getByRole("button", { name: "Sign in" }).click();

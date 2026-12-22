@@ -53,16 +53,39 @@ describe("phone codes", () => {
     expect(await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.2`, purpose: "signin" })).toMatchObject({ status: "sent" });
   });
 
-  it(`codes expire after ${config.auth.otp_ttl_minutes} minutes; resending invalidates the old code`, async () => {
+  it(`codes expire after ${config.auth.otp_ttl_minutes} minutes`, async () => {
     const { outbox, deps, clock } = setup();
     const to = phone();
     await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.3`, purpose: "signin" });
-    const first = lastCode(outbox);
-    await sendVendorCode(deps, { channel: "sms", to, ip: `${NET}.3`, purpose: "signin" });
-    const second = lastCode(outbox);
-    if (first !== second) expect(await verifyVendorCode(deps, { channel: "sms", to, code: first })).toEqual({ status: "invalid" });
+    const code = lastCode(outbox);
     clock.advanceMinutes(config.auth.otp_ttl_minutes + 1);
-    expect(await verifyVendorCode(deps, { channel: "sms", to, code: second })).toEqual({ status: "expired" });
+    expect(await verifyVendorCode(deps, { channel: "sms", to, code })).toEqual({ status: "expired" });
+  });
+
+  it("after Resend the earlier code still works (emails arrive late), and using one ends the others", async () => {
+    const { outbox, deps, clock } = setup();
+    const to = `late-${n++}-${Date.now()}@example.com`;
+    await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.4`, purpose: "signin" });
+    const first = lastCode(outbox);
+    clock.advanceMinutes(2);
+    await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.4`, purpose: "signin" });
+    const second = lastCode(outbox);
+    expect(await verifyVendorCode(deps, { channel: "email", to, code: first })).toMatchObject({ status: "verified" });
+    if (second !== first) expect(await verifyVendorCode(deps, { channel: "email", to, code: second })).toEqual({ status: "invalid" });
+  });
+
+  it(`wrong tries count across every live code, so Resend never gives more guesses (${config.auth.otp_max_attempts} in all)`, async () => {
+    const { outbox, deps } = setup();
+    const to = `tries-${n++}-${Date.now()}@example.com`;
+    const codes: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await sendVendorCode(deps, { channel: "email", to, ip: `${NET}.5`, purpose: "signin" });
+      codes.push(lastCode(outbox));
+    }
+    const bad = ["000000", "111111", "222222", "333333"].find((c) => !codes.includes(c))!;
+    for (let i = 1; i < config.auth.otp_max_attempts; i++) expect(await verifyVendorCode(deps, { channel: "email", to, code: bad })).toEqual({ status: "invalid" });
+    expect(await verifyVendorCode(deps, { channel: "email", to, code: bad })).toEqual({ status: "locked", minutes: config.auth.otp_lockout_minutes });
+    for (const c of codes) expect(await verifyVendorCode(deps, { channel: "email", to, code: c })).toMatchObject({ status: "locked" });
   });
 
   it(`at most ${config.auth.otp_max_sends_per_hour} sends per number per hour, and says how long to wait`, async () => {

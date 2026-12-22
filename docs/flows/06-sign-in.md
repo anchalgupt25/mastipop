@@ -3,9 +3,9 @@
 > Status: DRAFT from the Nov 3 discussion. Rules and numbers are in `business-rules.md` §7.
 
 ## Vendors
-1. "Welcome back" screen: one field, "Phone number or email". Prefilled on a known device.
-2. Code sent: "I texted a 6-digit code to (408) ••• 0142." Links: Resend · Use email instead.
-3. Code accepted → Home. The session lasts 60 days on the device.
+1. "Welcome back" screen: one field, "Email" ("Use the email you gave when you signed up"), while texts are off (`auth.vendor_signin_by_text: false`, Dec 22, 2026). A phone number gets "Please use your email address. Signing in by text is paused for now." With texts on, the field is "Phone number or email".
+2. Code sent: "I emailed a 6-digit code to …" plus the spam hint. Links: Resend · Use a different email.
+3. Code accepted → Home. The session lasts 60 days on the device. If no profile has that email: "I couldn't find a MastiPop profile with …. If you signed up with a different email, please try that one." Buttons: Try another email · Start your profile. No blank profile is made.
 4. **Deep links:** a WhatsApp alert's "View job" opens that job directly using a single-use token (24 h). An expired token falls back to step 1, then returns to the job.
 5. **Step-up:** changing phone, email or payout details, or signing in on a new device after 30+ days of no activity, asks for a fresh code.
 
@@ -21,7 +21,7 @@
 
 ## Acceptance criteria
 - A wrong code shows an inline error; the 5th wrong try locks for 15 minutes and says so.
-- Codes expire after 10 minutes; resending invalidates the old code.
+- Codes expire after 10 minutes. Resending does not cancel the earlier code: any unused code from the last 10 minutes works (emails arrive late), and wrong tries count across all of them (5 in all). Using one ends the others.
 - A deep-link token works once; a second use asks for sign-in.
 - Changing the Zelle contact without a fresh code is rejected by the API, not just hidden in the UI.
 - Rate limits: at most 5 code sends per number or email per hour, counting only sends the provider accepted (a refused send never counts, and the earlier code stays valid). Per IP the limit is much looser (30 an hour, `otp_max_sends_per_hour_per_ip`), since phones on mobile data share one address. The message gives the real wait ("Please try again in 40 minutes") and the team's email.
