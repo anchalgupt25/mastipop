@@ -1,7 +1,8 @@
 // /ops price table (slice 7a), end to end: founder-only sign-in, add a pro and a price by hand,
 // see them in the list and the download. OPS_EMAILS is "ops@example.com" in playwright.config.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
@@ -13,8 +14,6 @@ const PRO = `E2E Chat Decor ${run}`;
 let vendorId = "";
 
 test.beforeAll(async () => {
-  await sql`delete from email_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-
   const [h] = await sql`insert into hosts (name, email) values (${PARENT}, ${`parent-${run}@example.com`}) returning id`;
   const [b] = await sql`insert into bookings (host_id, state) values (${h.id}, 'INTAKE') returning id`;
   const [s] = await sql`insert into intake_sessions (booking_id, host_id) values (${b.id}, ${h.id}) returning id`;

@@ -1,5 +1,5 @@
 // "MastiPop.com/Pro" typed or auto-capitalised in WhatsApp lands on the pro sign-up, not a 404 (Dec 15, 2026).
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("a capitalised /Pro link opens the pro sign-up", async ({ page }) => {
   await page.goto("/Pro");

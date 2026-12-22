@@ -2,7 +2,8 @@
 // opens it with no login, RSVPs with adults, kids and allergies, sees the address only after; the
 // parent sees the headcount with adults and kids apart, plus the guest's note.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });

@@ -2,14 +2,12 @@
 // deliver to the party venue (MastiPop prefers it); if yes, MastiPop's fees are filled in ($10 in their city,
 // $20 elsewhere in the Bay Area, from config) and they may change them. On a 390 px phone.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
-test.beforeAll(async () => {
-  await sql`delete from vendor_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-});
 
 async function latestCode(to: string, since: Date) {
   for (let i = 0; i < 20; i++) {

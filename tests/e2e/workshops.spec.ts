@@ -1,15 +1,13 @@
 // /workshops end to end on a phone: step 1 saves with its source, the optional step 2 joins the same
 // row, a bot is dropped, and the founder sees and downloads the sign-ups in /ops/workshops.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 const unique = (who: string) => `${who}${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`;
 
-test.beforeAll(async () => {
-  await sql`delete from email_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-});
 test.afterAll(() => sql.end());
 
 async function step1(page: Page, email: string) {

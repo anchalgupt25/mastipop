@@ -2,15 +2,12 @@
 // shows under Waiting for you; the founder asks for more; the pro signs in and answers in the app; the
 // founder sees the answer and approves. Messages are read from the log, never sent.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 
 const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
-test.beforeAll(async () => {
-  await sql`delete from email_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-  await sql`delete from vendor_codes where ip in ('::1', '127.0.0.1', '::ffff:127.0.0.1', 'unknown')`;
-});
 
 async function latestCode(to: string, since: Date) {
   for (let i = 0; i < 20; i++) {

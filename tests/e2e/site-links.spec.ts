@@ -1,7 +1,7 @@
 // Each audience has its own space (Dec 6 restructure, docs/flows/01-waitlist-site.md):
 // parents on / and /waitlist, pros on /pro (old /pros links land there), /workshop left free.
 // Runs on the 390 px phone from playwright.config.ts. Test builds have planning on, so the home button says "Plan my party".
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("home: for parents, one main button, no pro form or pro section", async ({ page }) => {
   await page.goto("/");

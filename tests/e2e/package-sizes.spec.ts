@@ -1,7 +1,7 @@
 // Flow 10 part 4 on a phone: decor quoted in two sizes, the full set picked (founder 2026-12-15); a
 // quiet "Feels like a lot?" keeps it simpler for exactly the difference; photography is an add-on, off.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 
