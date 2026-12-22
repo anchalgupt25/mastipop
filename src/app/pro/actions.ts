@@ -7,6 +7,7 @@ import { stageFor, type Stage } from "@/vendor/stages";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { config } from "@/config";
+import { sendErrorText } from "@/auth/send-error";
 import { vendors } from "@/db/schema";
 import { createVendorSession, draftForEmail, endVendorSession, maskPhone, normaliseDestination, sendVendorCode, vendorFromSession, verifyVendorCode, type CodeChannel } from "@/auth/vendor";
 import { resolveSendMode } from "@/adapters";
@@ -399,12 +400,6 @@ export async function markDone(flag: "profile_ok" | "prices_done" | "photos_skip
 
 // ---------- codes ----------
 
-const SEND_ERRORS: Record<string, string> = {
-  invalid_destination: "That doesn't look right. Please check it and try again.",
-  rate_limited: "That's a lot of codes in a short time. Please wait a bit and try again.",
-  send_failed: "I couldn't send a text to that number just now. Please check it and try again in a few minutes. The MastiPop team has been told.",
-};
-
 /** Sign-up texts off (pilot): save the mobile as typed; the founder confirms it with a call. */
 export async function savePhoneAction(raw: string): Promise<VendorView> {
   const id = await requireVendor();
@@ -421,8 +416,7 @@ export async function sendCode(channel: CodeChannel, to: string): Promise<Vendor
   const id = await requireVendor();
   if (channel !== "sms" && channel !== "email") return view(id);
   const r = await sendVendorCode(authDeps(), { channel, to, ip: await ip(), purpose: "verify", vendorId: id });
-  if (r.status === "locked") return view(id, undefined, { error: `Too many tries. Please wait ${r.minutes} minutes and try again.` });
-  if (r.status !== "sent") return view(id, undefined, { error: SEND_ERRORS[r.status] });
+  if (r.status !== "sent") return view(id, undefined, { error: sendErrorText(r, "signup") });
   await logFunnel(db(), { sessionId: id, event: "otp_sent", props: { channel }, source: "server" });
   const shownAs = channel === "sms" ? maskPhone(r.destination) : r.destination;
   return view(id, undefined, { code: { channel, to: r.destination, shownAs }, ...(showCodes() && r.logCode ? { devCode: r.logCode } : {}) });
@@ -589,6 +583,8 @@ export interface SignInView {
   shownAs?: string;
   devCode?: string;
   error?: string;
+  /** Show the team's contact under the error (too many codes). */
+  help?: boolean;
   done?: boolean;
 }
 
@@ -600,10 +596,7 @@ export async function startSignIn(contact: string): Promise<SignInView> {
   const raw = String(contact ?? "").trim().slice(0, 200);
   const channel = channelFor(raw);
   const r = await sendVendorCode(authDeps(), { channel, to: raw, ip: await ip(), purpose: "signin" });
-  if (r.status === "invalid_destination") return { stage: "contact", contact: raw, error: "Please enter a mobile number or an email address." };
-  if (r.status === "rate_limited") return { stage: "contact", contact: raw, error: SEND_ERRORS.rate_limited };
-  if (r.status === "locked") return { stage: "contact", contact: raw, error: `Too many tries. Please wait ${r.minutes} minutes and try again.` };
-  if (r.status === "send_failed") return { stage: "contact", contact: raw, error: "I couldn't send a text to that number just now. Please try your email instead, or try again in a few minutes." };
+  if (r.status !== "sent") return { stage: "contact", contact: raw, error: sendErrorText(r, "signin"), ...(r.status === "rate_limited" ? { help: true } : {}) };
   return {
     stage: "code",
     contact: r.destination,

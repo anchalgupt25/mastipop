@@ -452,6 +452,27 @@ test("a returning vendor signs in with a code; unknown numbers see the same scre
   await noSeriousA11y(page);
 });
 
+test("an emailed sign-in code: check spam or Promotions, Resend waits a moment, and too many codes says how long", async ({ browser }) => {
+  test.setTimeout(90_000); // it waits out the Resend cooldown
+  const page = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
+  const email = `signin${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
+  await page.goto("/pro/signin");
+  await page.getByLabel("Phone number or email").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByText(/I emailed a 6-digit code to/)).toBeVisible();
+  await expect(page.getByText("Check your spam or Promotions folder for “Your MastiPop code”.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Resend in \d+s$/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Resend", exact: true })).toBeEnabled({ timeout: 35_000 });
+  await noSeriousA11y(page);
+
+  // Four more sends this hour reach the limit for this email (5); the next one says how long to wait.
+  await sql`insert into vendor_codes (channel, destination, purpose, ip, created_at, expires_at)
+    select 'email', ${email}, 'signin', '10.9.9.9', now() - interval '20 minutes', now() - interval '10 minutes' from generate_series(1, 4)`;
+  await page.getByRole("button", { name: "Resend", exact: true }).click();
+  await expect(page.locator(".plan-error")).toHaveText(/That's a lot of codes in a short time\. Please try again in 40 minutes\./);
+  await expect(page.getByRole("link", { name: "Email the MastiPop team" })).toBeVisible();
+});
+
 test("works at 360 px wide with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/pro");

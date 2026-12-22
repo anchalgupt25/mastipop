@@ -123,6 +123,8 @@ const schema = z.object({
     otp_max_attempts: z.number().int(),
     otp_lockout_minutes: z.number(),
     otp_max_sends_per_hour: z.number().int(),
+    otp_max_sends_per_hour_per_ip: z.number().int().positive(),
+    otp_resend_cooldown_seconds: z.number().int().nonnegative(),
     vendor_session_days: z.number(),
     host_session_days: z.number(),
     host_invite_link_ttl_days: z.number(),

@@ -24,7 +24,8 @@
 - Codes expire after 10 minutes; resending invalidates the old code.
 - A deep-link token works once; a second use asks for sign-in.
 - Changing the Zelle contact without a fresh code is rejected by the API, not just hidden in the UI.
-- Rate limits: at most 5 code sends per number per hour, and per IP.
+- Rate limits: at most 5 code sends per number or email per hour, counting only sends the provider accepted (a refused send never counts, and the earlier code stays valid). Per IP the limit is much looser (30 an hour, `otp_max_sends_per_hour_per_ip`), since phones on mobile data share one address. The message gives the real wait ("Please try again in 40 minutes") and the team's email.
+- Emailed codes: the code screen says "Check your spam or Promotions folder for 'Your MastiPop code'". Resend waits 30 seconds (`otp_resend_cooldown_seconds`). If the email fails to send: "I couldn't send the email just now. Please try again in a minute." and an `email_send_failed` ops flag (Resend's status only).
 - No account enumeration: the same message shows whether or not the number exists.
 
 ## Host acceptance criteria

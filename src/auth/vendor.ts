@@ -1,8 +1,8 @@
 // Vendor sign-in (flow 06 § Vendors, business-rules §7): a 6-digit code by SMS, email as the backup.
-// Lockout, send limits per number/email and per IP, no account enumeration, 60-day device sessions,
+// Lockout, send limits per number/email (accepted sends only) and a looser one per IP, no account enumeration, 60-day device sessions,
 // and a fresh code after 30+ days without use. Every number comes from config.auth.
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
-import type { Senders } from "@/adapters";
+import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { EmailProviderError, type Senders } from "@/adapters";
 import type { Config } from "@/config";
 import type { Database } from "@/db";
 import { authDevices, opsFlags, vendorCodes, vendorLinks, vendors } from "@/db/schema";
@@ -52,14 +52,33 @@ async function lockedUntil(db: Database, destination: string, now: Date): Promis
 export type VendorSendResult =
   | { status: "sent"; destination: string; /** Only in log mode, for the dev page and tests. */ logCode?: string }
   | { status: "invalid_destination" }
-  | { status: "rate_limited" }
+  /** Too many codes this hour; `minutes` is how long until the next one can go. */
+  | { status: "rate_limited"; minutes: number }
   | { status: "locked"; minutes: number }
-  /** The text provider refused or was down. The founder gets an ops flag with its reason. */
-  | { status: "send_failed"; providerCode: number | null };
+  /** The text or email provider refused or was down. The founder gets an ops flag with its reason. */
+  | { status: "send_failed"; channel: CodeChannel; providerCode: number | null };
+
+/**
+ * A send the provider refused is kept (for the per-address count and the founder's records) but marked
+ * so it never counts toward the number or email's hourly limit: its expiry is set to the moment it was
+ * made, which a real code never has (expires_at = created_at + otp_ttl_minutes).
+ */
+const accepted = sql`${vendorCodes.expiresAt} > ${vendorCodes.createdAt}`;
+
+/** Minutes until enough sends drop out of the last hour for one more, at least 1. */
+function minutesUntilFree(times: Date[], max: number, now: Date): number {
+  const sorted = [...times].sort((x, y) => x.getTime() - y.getTime());
+  const freeAt = sorted[sorted.length - max].getTime() + minutes(60);
+  return Math.max(1, Math.ceil((freeAt - now.getTime()) / 60_000));
+}
 
 /**
  * Sends a code. The answer is the same whether or not an account exists (no enumeration); verifying an
  * unknown number at sign-in simply starts a new profile with that number confirmed.
+ *
+ * Limits (business-rules §7): otp_max_sends_per_hour per number or email, counting only sends the
+ * provider accepted, and the much looser otp_max_sends_per_hour_per_ip per network address, counting
+ * every try. The previous code stays valid until a new one has actually gone out.
  */
 export async function sendVendorCode(
   deps: VendorAuthDeps,
@@ -74,58 +93,72 @@ export async function sendVendorCode(
   if (lock) return { status: "locked", minutes: Math.ceil((lock.getTime() - now.getTime()) / 60_000) };
 
   const hourAgo = new Date(now.getTime() - minutes(60));
-  const [{ n: byDest }] = await deps.db
-    .select({ n: sql<number>`count(*)::int` })
+  const byDest = await deps.db
+    .select({ at: vendorCodes.createdAt })
     .from(vendorCodes)
-    .where(and(eq(vendorCodes.destination, destination), gt(vendorCodes.createdAt, hourAgo)));
-  const [{ n: byIp }] = await deps.db
-    .select({ n: sql<number>`count(*)::int` })
+    .where(and(eq(vendorCodes.destination, destination), gt(vendorCodes.createdAt, hourAgo), accepted));
+  const byIp = await deps.db
+    .select({ at: vendorCodes.createdAt })
     .from(vendorCodes)
     .where(and(eq(vendorCodes.ip, input.ip), gt(vendorCodes.createdAt, hourAgo)));
-  if (byDest >= a.otp_max_sends_per_hour || byIp >= a.otp_max_sends_per_hour) return { status: "rate_limited" };
-
-  await deps.db
-    .update(vendorCodes)
-    .set({ invalidatedAt: now })
-    .where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
+  const waits: number[] = [];
+  if (byDest.length >= a.otp_max_sends_per_hour) waits.push(minutesUntilFree(byDest.map((r) => r.at), a.otp_max_sends_per_hour, now));
+  if (byIp.length >= a.otp_max_sends_per_hour_per_ip) waits.push(minutesUntilFree(byIp.map((r) => r.at), a.otp_max_sends_per_hour_per_ip, now));
+  if (waits.length) return { status: "rate_limited", minutes: Math.max(...waits) };
 
   const sms = deps.sms ?? logSmsVerifier(deps.send);
   const providerHolds = input.channel === "sms" && sms.holdsCode;
   const code = providerHolds ? null : newCode(a.otp_digits);
-  await deps.db.insert(vendorCodes).values({
-    channel: input.channel,
-    destination,
-    purpose: input.purpose,
-    vendorId: input.vendorId,
-    codeHash: code ? hmac(`vendor:${destination}:${code}`) : null,
-    ip: input.ip,
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + minutes(a.otp_ttl_minutes)),
-  });
+  const [row] = await deps.db
+    .insert(vendorCodes)
+    .values({
+      channel: input.channel,
+      destination,
+      purpose: input.purpose,
+      vendorId: input.vendorId,
+      codeHash: code ? hmac(`vendor:${destination}:${code}`) : null,
+      ip: input.ip,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + minutes(a.otp_ttl_minutes)),
+    })
+    .returning({ id: vendorCodes.id });
+
+  /** The provider refused: this code is dead, never counts per destination, and the founder hears. */
+  const failed = async (kind: "sms_send_failed" | "email_send_failed", note: string, providerCode: number | null): Promise<VendorSendResult> => {
+    await deps.db.update(vendorCodes).set({ invalidatedAt: now, expiresAt: now }).where(eq(vendorCodes.id, row.id));
+    await deps.db.insert(opsFlags).values({ kind, entity: input.vendorId ? "vendor" : null, entityId: input.vendorId ?? null, note });
+    return { status: "send_failed", channel: input.channel, providerCode };
+  };
 
   if (input.channel === "sms") {
     try {
       await sms.send(destination, code);
     } catch (err) {
       const e = err instanceof SmsProviderError ? err : null;
-      await deps.db.update(vendorCodes).set({ invalidatedAt: now }).where(and(eq(vendorCodes.destination, destination), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
-      await deps.db.insert(opsFlags).values({
-        kind: "sms_send_failed",
-        entity: input.vendorId ? "vendor" : null,
-        entityId: input.vendorId ?? null,
-        note: e ? `Twilio ${e.status}${e.code ? ` code ${e.code}` : ""}: ${e.reason}` : "Twilio unreachable",
-      });
       console.error("sms code send failed", e?.status, e?.code);
-      return { status: "send_failed", providerCode: e?.code ?? null };
+      return failed("sms_send_failed", e ? `Twilio ${e.status}${e.code ? ` code ${e.code}` : ""}: ${e.reason}` : "Twilio unreachable", e?.code ?? null);
     }
   } else {
-    await deps.send.email({
-      to: destination,
-      template: "signin_code",
-      subject: `Your MastiPop code: ${code}`,
-      body: `${code} is your MastiPop code. It expires in ${a.otp_ttl_minutes} minutes. Don't share it.`,
-    });
+    try {
+      await deps.send.email({
+        to: destination,
+        template: "signin_code",
+        subject: `Your MastiPop code: ${code}`,
+        body: `${code} is your MastiPop code. It expires in ${a.otp_ttl_minutes} minutes. Don't share it.`,
+      });
+    } catch (err) {
+      // Never the address or the code: only Resend's status.
+      const status = err instanceof EmailProviderError ? err.status : null;
+      console.error("email code send failed", status);
+      return failed("email_send_failed", status ? `Resend ${status}` : "Resend unreachable", status);
+    }
   }
+
+  // It went out: only now does it replace the earlier code.
+  await deps.db
+    .update(vendorCodes)
+    .set({ invalidatedAt: now })
+    .where(and(eq(vendorCodes.destination, destination), ne(vendorCodes.id, row.id), isNull(vendorCodes.consumedAt), isNull(vendorCodes.invalidatedAt)));
   return { status: "sent", destination, ...(code ? { logCode: code } : {}) };
 }
 
