@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { approveBooking, bookingsList, proSaidYes, recordHostPayment, type OpsBooking } from "@/app/ops/actions";
+import { approveBooking, bookingsList, cancelTestRunAction, proSaidYes, recordHostPayment, type OpsBooking } from "@/app/ops/actions";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const STATE_WORDS: Record<string, string> = {
@@ -18,6 +18,7 @@ const STATE_WORDS: Record<string, string> = {
   CONFIRMED: "Pros confirmed: waiting for the host to book",
   BOOKED: "Booked",
   EXPIRED: "Hold ended",
+  INTAKE: "Planning with Mia",
 };
 const KIND: Record<string, string> = { deposit: "Deposit", pre_party: "Before the party", party_day: "Party day", direct: "Paid to baker directly", refund: "Refund" };
 
@@ -25,6 +26,8 @@ export function OpsBookings() {
   const [list, setList] = useState<OpsBooking[] | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const router = useRouter();
   const reload = () => start(async () => setList(await bookingsList()));
   useEffect(reload, []);
@@ -43,7 +46,11 @@ export function OpsBookings() {
 
   return (
     <div className="stack">
-      <h1 className="ops-title">Bookings ({list.length})</h1>
+      {/* Test runs stay out of the count (decisions 2026-12-22). */}
+      <h1 className="ops-title">
+        Bookings ({list.filter((b) => !b.testRun).length}){list.some((b) => b.testRun) ? ` · ${list.filter((b) => b.testRun).length} test ${list.filter((b) => b.testRun).length === 1 ? "run" : "runs"}` : ""}
+      </h1>
+      {done && <p role="status">{done}</p>}
       {list.some((b) => b.state === "PACKAGE_REVIEW") && (
         <p role="status">
           <strong>{list.filter((b) => b.state === "PACKAGE_REVIEW").length} waiting for your review.</strong> The parent sees their package once you approve it.
@@ -62,6 +69,7 @@ export function OpsBookings() {
               <Link href={`/ops/bookings/${b.id}`}>
                 #{b.ref ?? "—"} · {b.partyDate ?? "no date"} · {b.zip ?? ""}
               </Link>
+              {b.testRun && <span className="ops-test-tag">Test</span>}
             </h2>
             <span className="fine">{STATE_WORDS[b.state] ?? b.state}</span>
           </div>
@@ -122,6 +130,37 @@ export function OpsBookings() {
               Approve and ask the pros
             </button>
           )}
+          {b.testRun &&
+            (confirmCancel === b.id ? (
+              <div className="stack">
+                <p>Cancel this test run? Any asks still open are cancelled, and each pro who heard about it gets a short &ldquo;test is over&rdquo; message.</p>
+                <div className="chips">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={pending}
+                    onClick={() =>
+                      start(async () => {
+                        const r = await cancelTestRunAction(b.id);
+                        setConfirmCancel(null);
+                        setError(r.ok ? null : (r.error ?? "That didn't work."));
+                        setDone(r.ok ? `Test run #${b.ref ?? ""} cancelled. ${r.told ? `${r.told} ${r.told === 1 ? "pro was" : "pros were"} told.` : "No pros had heard about it."}` : null);
+                        setList(await bookingsList());
+                      })
+                    }
+                  >
+                    Yes, cancel it
+                  </button>
+                  <button type="button" className="chip" disabled={pending} onClick={() => setConfirmCancel(null)}>
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="chip" disabled={pending} onClick={() => setConfirmCancel(b.id)}>
+                Cancel test run
+              </button>
+            ))}
           {b.payments.length > 0 && (
             <div className="stack">
               <h3 className="ops-option-name">Payments</h3>

@@ -66,7 +66,10 @@ export function OpsBookingReview() {
       <Link className="linkish" href="/ops/bookings">
         ← All bookings
       </Link>
-      <h1 className="ops-title">Booking #{view.ref}</h1>
+      <h1 className="ops-title">
+        Booking #{view.ref}
+        {view.testRun && <span className="ops-test-tag">Test</span>}
+      </h1>
       <p className="fine">
         {b.occasion === "baby_shower" ? "Baby shower" : `Birthday${b.child?.age_turning ? `, turning ${b.child.age_turning}` : ""}`} · {b.date ?? "no date"} · {b.zip ?? ""} · {b.kids ?? "?"} kids
         {b.theme ? ` · ${b.theme}` : ""} · budget {b.budget_cents ? `${money(b.budget_cents)} (${b.budget_firm ? "firm" : "flexible"})` : b.budget_firm === false ? "flexible, no number" : "not set"}

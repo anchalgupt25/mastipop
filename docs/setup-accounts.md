@@ -371,6 +371,19 @@ The privacy policy needs a line before publishing: "If you connect Google Calend
 
 ---
 
+## 16. Tester links before launch (about 5 minutes; when friends test)
+
+**What it's for:** friends can try the whole parents' flow on mastipop.com while planning is still off for everyone else. Each tester gets a private link; every party they plan is a **test run**: they see "Test run. Nothing is booked or charged", every message to a pro says it's a test, and `/ops` tags it **Test** with a **Cancel test run** button.
+
+**Steps**
+1. Make one code per tester: 16 or more letters and digits, no spaces. A password manager's generator works (letters and digits only).
+2. Vercel → Project → Settings → Environment Variables → add `TESTER_CODES` for **Production**, as `name:code` pairs with commas, for example `priya:K3v9…,raj:7Qm2…`. Names are only for you.
+3. Redeploy.
+4. Send each tester their link: `https://mastipop.com/t/{their code}`. It works on the phone or computer they open it on; once they've saved their plan with their email, signing in anywhere works too.
+5. To stop someone testing, remove their pair and redeploy.
+
+**Good to know:** pros only get email while WhatsApp and texts aren't live. Zelle is real if someone actually sends money, so tell testers not to; record the "payment" yourself in `/ops`. Guests get real invites from the tester's own WhatsApp or texts, so they should only invite people who know it's a test.
+
 ## Check the live settings
 
 Open `https://mastipop.com/api/health`. It shows names only, never values:
@@ -399,5 +412,6 @@ After changing a setting in Vercel, redeploy before checking again.
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Sentry | 11 |
 | `META_APP_ID`, `META_APP_SECRET` | Meta | after 3 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CALENDAR_TOKEN_KEY` | Google Cloud | flow 11 |
+| `HOST_PLANNING`, `TESTER_CODES` (§16) | — | before launch |
 
 Slice 0 adds `.env.example` to the repo with every name above and no values.

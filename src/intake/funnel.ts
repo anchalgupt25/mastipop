@@ -23,6 +23,8 @@ export const FUNNEL_EVENTS = [
   "package_gate_verified",
   "package_gate_abandoned",
   "host_invite_link_open",
+  // test runs before launch (decisions 2026-12-22)
+  "tester_link_open",
   // flow 03 (package)
   "package_view",
   // founder review first (decisions 2026-12-10): the parent waits, then gets the package

@@ -46,7 +46,7 @@ const MIRROR: Partial<Record<Field, keyof typeof bookings.$inferInsert>> = {
 
 export async function startIntake(
   deps: IntakeDeps,
-  opts: { sessionId?: string; source: string; utm: Record<string, string>; device?: "phone" | "desktop"; hostId?: string; prefill?: Brief },
+  opts: { sessionId?: string; source: string; utm: Record<string, string>; device?: "phone" | "desktop"; hostId?: string; prefill?: Brief; testRun?: boolean },
 ): Promise<{ sessionId: string; bookingId: string; resumed: boolean }> {
   if (opts.sessionId && UUID.test(opts.sessionId)) {
     const [s] = await deps.db.select().from(intakeSessions).where(eq(intakeSessions.id, opts.sessionId));
@@ -57,7 +57,7 @@ export async function startIntake(
   }
   const [b] = await deps.db
     .insert(bookings)
-    .values({ hostId: opts.hostId, brief: (opts.prefill ?? {}) as Record<string, unknown> })
+    .values({ hostId: opts.hostId, brief: (opts.prefill ?? {}) as Record<string, unknown>, testRun: opts.testRun ?? false })
     .returning({ id: bookings.id });
   const [s] = await deps.db
     .insert(intakeSessions)
@@ -205,6 +205,10 @@ export async function attachToHost(deps: IntakeDeps, input: { sessionId: string;
   const s = await getIntake(deps, input.sessionId);
   await deps.db.update(intakeSessions).set({ hostId: input.hostId }).where(eq(intakeSessions.id, input.sessionId));
   await deps.db.update(bookings).set({ hostId: input.hostId }).where(eq(bookings.id, s.bookingId));
+  // A test run's family stays a tester on their account, so a return link or sign-in on another device
+  // still reaches planning (decisions 2026-12-22).
+  const [b] = await deps.db.select({ testRun: bookings.testRun }).from(bookings).where(eq(bookings.id, s.bookingId));
+  if (b?.testRun) await deps.db.update(hosts).set({ testerSince: sql`coalesce(${hosts.testerSince}, ${deps.clock.now().toISOString()}::timestamptz)` }).where(eq(hosts.id, input.hostId));
 }
 
 export async function completeIntake(deps: IntakeDeps, sessionId: string) {

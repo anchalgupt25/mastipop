@@ -17,6 +17,8 @@ export const hosts = pgTable("hosts", {
   phone: text("phone"),
   zip: text("zip"),
   source: text("source"),
+  /** Saved from a test run (decisions 2026-12-22): may plan while planning is off for the public. */
+  testerSince: timestamp("tester_since", { withTimezone: true }),
 });
 
 export const vendors = pgTable("vendors", {
@@ -120,6 +122,8 @@ export const bookings = pgTable("bookings", {
   asksAutoSendAt: timestamp("asks_auto_send_at", { withTimezone: true }),
   asksSentAt: timestamp("asks_sent_at", { withTimezone: true }),
   asksSentBy: text("asks_sent_by"),
+  /** Planned through a private tester link (decisions 2026-12-22): labelled everywhere, cancellable, left out of reports. */
+  testRun: boolean("test_run").notNull().default(false),
 });
 
 export const jobs = pgTable("jobs", {

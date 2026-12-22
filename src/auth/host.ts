@@ -196,6 +196,14 @@ export async function redeemInviteLink(deps: Pick<AuthDeps, "db" | "clock" | "co
   return { status: "ok", hostId, purpose: link.purpose, intakeSessionId: link.intakeSessionId, prefill: { ...link.prefill, email: link.email } };
 }
 
+/** Whose account a link is for, without using it up (null when there's no such link or account yet). */
+export async function peekInviteHost(deps: Pick<AuthDeps, "db">, token: string): Promise<string | null> {
+  const [link] = await deps.db.select({ email: magicLinks.email }).from(magicLinks).where(eq(magicLinks.tokenHash, hmac(`link:${token}`)));
+  if (!link) return null;
+  const [h] = await deps.db.select({ id: hosts.id }).from(hosts).where(eq(hosts.email, link.email));
+  return h?.id ?? null;
+}
+
 // ---------- device sessions ----------
 
 export async function createHostSession(deps: Pick<AuthDeps, "db" | "clock" | "config">, hostId: string): Promise<{ token: string; expiresAt: Date }> {

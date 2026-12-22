@@ -10,11 +10,12 @@ import { applyImport, listPros, nextSheetId, planImport, proDetail, removeOption
 import { OPTION_COLUMNS, VENDOR_COLUMNS, readOptionsCsv, readVendorsCsv, type RowProblem, type SheetOption, type SheetPro } from "@/ops/rate-card-sheet";
 import { serverDb } from "@/server/db";
 import { serverSenders } from "@/server/senders";
-import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, notInArray, or } from "drizzle-orm";
 import { bookings, hosts, opsAudit, vendorServices, vendors } from "@/db/schema";
 import { CATEGORIES, type Category } from "@/intake/fields";
 import { PRO_LEVELS, type ProLevel } from "@/package/build";
 import { approveForHost, changePro, reviewView, type ReviewView } from "@/server/package-review";
+import { cancelTestRun } from "@/server/test-runs";
 import { sampleProsAllowed } from "@/server/package";
 import { okQuotePrice } from "@/server/quotes";
 import { quoteMia } from "@/server/quote-mia";
@@ -212,6 +213,8 @@ export interface OpsBooking {
   id: string;
   ref: string | null;
   state: string;
+  /** Planned through a private tester link (decisions 2026-12-22): tagged, cancellable, left out of the count. */
+  testRun: boolean;
   /** Review step: when the parent was promised their package. */
   reviewDueText: string | null;
   partyDate: string | null;
@@ -238,7 +241,14 @@ export async function bookingsList(): Promise<OpsBooking[] | null> {
     .from(bookings)
     .leftJoin(hosts, eq(hosts.id, bookings.hostId))
     // Every booking past the package was held by a host; anything else is test or broken data.
-    .where(or(inArray(bookings.state, REVIEW_STATES), and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt))))
+    .where(
+      or(
+        inArray(bookings.state, REVIEW_STATES),
+        and(inArray(bookings.state, OPEN_STATES), isNotNull(bookings.heldAt)),
+        // Test runs show at every stage until cancelled, so the founder can end one any time.
+        and(eq(bookings.testRun, true), notInArray(bookings.state, ["CANCELLED", "CLOSED", "INTAKE"])),
+      ),
+    )
     .orderBy(desc(bookings.createdAt)) // newest first by real time (tests use a pretend clock for heldAt)
     .limit(100);
   const pays = await bookingPayments(db, rows.map((r) => r.b.id));
@@ -253,6 +263,7 @@ export async function bookingsList(): Promise<OpsBooking[] | null> {
       id: b.id,
       ref: b.ref,
       state: b.state,
+      testRun: b.testRun,
       reviewDueText: b.reviewDueAt ? friendlyLocal(b.reviewDueAt, config) : null,
       partyDate: b.partyDate ? String(b.partyDate) : null,
       zip: b.zip,
@@ -277,6 +288,13 @@ export async function approveBooking(bookingId: string): Promise<{ ok: boolean; 
   const actor = await requireOps();
   const r = await approvePackage(bookingDeps(), String(bookingId).slice(0, 64), actor);
   return r.ok ? { ok: true } : { ok: false, error: r.reason };
+}
+
+/** Ends a test run at any stage (decisions 2026-12-22). Real families' bookings are refused. */
+export async function cancelTestRunAction(bookingId: string): Promise<{ ok: boolean; error?: string; told?: number }> {
+  const actor = await requireOps();
+  const r = await cancelTestRun(bookingDeps(), String(bookingId).slice(0, 64), actor);
+  return r.ok ? { ok: true, told: r.told } : { ok: false, error: r.reason };
 }
 
 export async function proSaidYes(jobId: string): Promise<{ ok: boolean; error?: string }> {
